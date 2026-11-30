@@ -63,7 +63,7 @@ or run.
 | Project | What it does | Lesson for this plan |
 | --- | --- | --- |
 | [ruban-24/switchboard](https://github.com/ruban-24/switchboard) (retired) | Prompt classifier picks model and effort for Claude Code and Codex | The author retired it: coding complexity depends on surrounding code and conversation, not the prompt alone. **Decide after inspection, not from the prompt.** Keep the choice fixed through a conversation. |
-| [nobodyohm-web/claude-code-model-router](https://github.com/nobodyohm-web/claude-code-model-router) | Tier ladder, prompt hook hint, pinned tier subagents, dispatch ledger, postures | Instructions alone get forgotten; a **fail-open hint and pinned tier agents** make routing real. Subagent tokens are outside the main transcript. **Postures** move the starting rung. |
+| [nobodyohm-web/claude-code-model-router](https://github.com/nobodyohm-web/claude-code-model-router) | Tier ladder, prompt hook hint, pinned tier subagents, dispatch ledger, postures | Instructions alone get forgotten; a **fail-open hint and pinned tier agents** make routing real. Subagent tokens are outside the main transcript. **Postures** move the starting tier. |
 | [nedjamez/claude-code-model-router](https://github.com/nedjamez/claude-code-model-router) | `PreToolUse` hook fills a default model on Agent calls | **Floor, not cage**: fill the model only when absent; explicit wins. Fail-open hooks need a verification command. Windows `python3` can be a Store stub. |
 | [zjp1997720/codex-model-routing-team](https://github.com/zjp1997720/codex-model-routing-team) | Codex lead agent dispatches background tasks on chosen models | Reports that Codex native subagents expose no per-worker model or effort; observed locally too. Caps: concurrency, total tasks, no `ultra`, special-purpose models excluded. |
 | [BottleYo/model-economy](https://github.com/BottleYo/model-economy) | Codex plugin: risk-based model, task, and check assignment | Keep small jobs in the current task; keep review gates for high-risk work; state honestly that rules are not a platform scheduler. |
@@ -137,15 +137,19 @@ A level the chosen model does not support falls to the nearest supported level b
 
 ### Postures
 
-One plain setting for users who do not want to think about models:
+A posture is not an effort level. Effort says how hard the model reasons on one task; a
+posture is one standing preference that shifts the **starting tier** and the **ceiling** for
+every task. Canonical names are English only, and distinct from tier names, so `balanced`
+always means a tier:
 
-| Posture | Starting rung | Ceiling |
+| Posture | Starting tier | Ceiling |
 | --- | --- | --- |
-| `hemat` / economy | one tier lower where floors allow | `deep · high` |
-| `seimbang` / balanced (default) | table defaults | `deep · high` |
-| `kualitas` / quality-first | one tier higher for implementation and review | `deep · xhigh` |
+| `economy` | one tier lower where floors allow | `deep · high` |
+| `standard` (default) | table defaults | `deep · high` |
+| `quality` | one tier higher for implementation and review | `deep · xhigh` |
 
-Floors always apply. The user can switch posture in ordinary words ("pakai mode hemat").
+Floors always apply. The user may ask in any language ("pakai mode hemat"); the router maps
+the request to the canonical name and reports it in English.
 
 ### Default tier by workflow and phase
 
@@ -249,7 +253,7 @@ hook ships with a verification command.
 
 Adopted as defaults; change any of them before stage 1 if needed:
 
-1. Automatic ceiling `deep · high` (`deep · xhigh` under the quality posture); `max` and
+1. Automatic ceiling `deep · high` (`deep · xhigh` under the `quality` posture); `max` and
    `ultra` never automatic.
 2. One automatic escalation step per task, reported in the final answer.
 3. Main-session recommendation only on a large mismatch.
@@ -259,4 +263,4 @@ Adopted as defaults; change any of them before stage 1 if needed:
    and Codex configuration is never edited automatically.
 7. Unavailability errors are recorded immediately; the scheduled check stays at most daily.
 8. Active Claude Code probing is off by default.
-9. Default posture `seimbang` (balanced).
+9. Default posture `standard`. Posture, tier, and effort names are English only.

@@ -147,7 +147,7 @@ Done when tests pass and `package_skill_pack.py export` includes the script.
   - a balanced UI change;
   - deep debugging after two failed attempts;
   - the financial floor;
-  - an economy-posture request in casual Indonesian;
+  - a casual Indonesian request that maps to the `economy` posture;
   - a "no fable" declaration.
 - Unit tests for the scorer and corpus consistency.
 
@@ -266,7 +266,7 @@ Each gets its own plan and security review.
 
 | WP | Title | Status | Evidence |
 | --- | --- | --- | --- |
-| 0.1 | Host capability verification | Pending | — |
+| 0.1 | Host capability verification | Local checks done; live checks pending | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | 0.2 | Usage measurement tool | Pending | — |
 | 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
 | 1.1 | Routing reference and tier data | Pending | — |

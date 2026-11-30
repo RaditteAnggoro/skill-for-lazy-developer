@@ -1,0 +1,39 @@
+# Stage 0 evidence: host capabilities (WP0.1)
+
+Recorded 2026-11-30 for the [execution document](../ADAPTIVE_MODEL_ROUTING_EXECUTION.md).
+Local hosts: Claude Code CLI 2.1.322 (desktop app transcripts 2.1.330), Codex CLI 0.167.0,
+Codex Desktop transcripts 0.166–0.169, Codex Desktop model catalog written by 0.171.0.
+
+Status legend: **observed** (seen working on this machine), **schema** (exposed in a tool or
+config schema the model can use), **binary** (name present in the installed host binary, not
+exercised), **documented** (official docs only), **pending** (needs a live run).
+
+| Item | Claude Code | Codex |
+| --- | --- | --- |
+| Per-delegation model | **schema**: the Agent tool in this app exposes `model` with `sonnet`, `opus`, `haiku`, `fable` | **observed absent** in Codex Desktop 0.169: `spawn_agent` calls used only `task_name` and `message` (9 calls); subagents ran `gpt-6.2-sol` · `xhigh` |
+| Per-delegation effort | **schema**: Agent tool `effort` with `low`, `medium`, `high`, `xhigh`, `max` | Same as above |
+| Default subagent model/effort | **documented**: `CLAUDE_CODE_SUBAGENT_MODEL` | **binary**: `default_subagent_model`, `default_subagent_reasoning_effort` (user-level config; never edited automatically) |
+| Agent definition `model` / `effort` | **documented**; live dispatch **pending** | **documented** (`model`, `model_reasoning_effort` in agent TOML); live run **pending** |
+| Hook on delegation | **documented**: `PreToolUse` on Agent calls | **binary**: `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`; this user's Codex hooks file uses `SessionStart`, `UserPromptSubmit`, `Stop` |
+| Model availability source | **documented** aliases only; no list API on a subscription login | **observed**: Codex keeps a per-client, per-account catalog with `slug`, `display_name`, `description`, `visibility`, `supported_reasoning_levels`, `default_reasoning_level`, `context_window`; CLI and Desktop catalogs differ |
+| Effort ladder | `low`, `medium`, `high`, `xhigh`, `max` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` (luna models lack `ultra`) |
+
+## Codex decision for stage 2
+
+Per-delegation model and effort **cannot be relied on** in the observed Codex Desktop version:
+the spawn tool the model used carried no model or effort. Until a live run proves that an
+agent TOML or a newer spawn schema applies them, Codex stage 2 uses:
+
+1. `model_reasoning_effort` in generated role wrappers (harmless if ignored), and
+2. a **recommendation** to the user for the session or subagent default.
+
+The `PreToolUse` and `SubagentStart` names in the Codex binary make an opt-in Codex hook
+possible; it stays **pending** until a live run shows its payload and whether it can change
+the spawned agent's model.
+
+## Pending live checks (need consent and quota)
+
+- Claude Code: one dispatch each through an agent file with `model` and with `effort`,
+  confirming the model and effort recorded in the subagent transcript.
+- Codex: one scratch custom agent with `model_reasoning_effort`, and one `PreToolUse` hook
+  dump, after the usage limit resets (2026-12-01 08:22).
