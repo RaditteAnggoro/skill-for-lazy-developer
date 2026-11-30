@@ -85,6 +85,8 @@ summarizes agreement.
 | Missing credential, permission, dependency, service, or usage limit | Report the blocker; never escalate |
 | Task verified | Stop |
 
-One automatic escalation per task; ask before any further step. After the cause is found,
-implementation returns to `balanced`. Never edit Claude Code or Codex configuration to apply
-a choice.
+Decide with `model_routing.py escalate --log <failing output> --refuted <n> --fix-attempts <n>
+--escalations-used <n>`; it separates an environment blocker from a reasoning failure and
+prints only the action. One automatic escalation per task; ask before any further step.
+After the cause is found, implementation returns to `balanced`. Never edit Claude Code or
+Codex configuration to apply a choice.

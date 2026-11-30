@@ -4,6 +4,8 @@ Standard library only, so it runs wherever the skill is installed. It never call
 Usage:
   python3 model_routing.py choose --workflow systematic-debugging [--posture economy]
       [--phase plan] [--risk financial] [--escalated] [--multi-module] [--interpret] [--small]
+  python3 model_routing.py escalate [--log failing-output.txt] [--refuted 2] [--fix-attempts 2]
+      [--escalations-used 0] [--risk-found] [--contradictory] [--verified]
 On Windows, use `py -3` when `python3` is unavailable.
 """
 
@@ -130,6 +132,88 @@ def recommend(session_model, session_effort, workflow, policy=None, **flags):
             "direction": "higher" if gap < 0 else "lower", "reason": reason}
 
 
+# Environment blockers: escalating the model never fixes these, so they are reported instead.
+# HTTP codes count only after "HTTP" or before their reason phrase, so "expected status 403 but was 200"
+# stays a test failure.
+BLOCKERS = (
+    ("usage-limit", r"usage limit|rate limit(?:ed)?|quota (?:exceeded|exhausted|reached)|too many requests"
+                    r"|try again (?:at|in|later)|\bhttp\S*\W{0,3}429\b"),
+    ("credential", r"authentication (?:required|failed)|invalid api key|not logged in|login required"
+                   r"|\bhttp\S*\W{0,3}401\b|\b401\W{0,3}unauthori[sz]ed"),
+    ("permission", r"permission denied|operation not permitted|\beacces\b|\beperm\b|access (?:is )?denied"
+                   r"|\bhttp\S*\W{0,3}403\b|\b403\W{0,3}forbidden"),
+    ("dependency", r"no module named|modulenotfounderror|cannot find module|command not found"
+                   r"|could not resolve dependencies|unable to locate package|is not installed"),
+    ("service", r"connection refused|econnrefused|could not connect to|name or service not known"
+                r"|temporary failure in name resolution|service unavailable|\bhttp\S*\W{0,3}503\b"),
+)
+REASONING = r"assertionerror|assertion failed|\bfailed\b|\bfailures?\b|expected\b.{0,80}\b(?:got|but was|actual)\b" \
+            r"|traceback \(most recent call last\)|\berror:"
+LOG_LIMIT = 2 * 1024 * 1024
+
+
+def _strings(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from _strings(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from _strings(item)
+
+
+def _records(text):
+    """Split a log into records: one per JSON transcript line, else the whole text."""
+    lines = text.splitlines()
+    parsed = []
+    for line in lines:
+        try:
+            parsed.append(" ".join(_strings(json.loads(line))))
+        except ValueError:
+            parsed.append(None)
+    if lines and sum(item is not None for item in parsed) * 2 >= len(lines):
+        return [item for item in parsed if item]
+    return [text]
+
+
+def classify_failure(text):
+    """Classify the latest failing record: environment blocker, reasoning failure, or none."""
+    for record in reversed(_records(text or "")):
+        lowered = record.casefold()
+        for kind, pattern in BLOCKERS:
+            if re.search(pattern, lowered):
+                return {"class": "environment", "kind": kind}
+        if re.search(REASONING, lowered):
+            return {"class": "reasoning", "kind": None}
+    return {"class": "none", "kind": None}
+
+
+def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=0, risk_found=False,
+                      contradictory=False, verified=False, policy=None):
+    """Apply the escalation table in model-routing.md; never more than one automatic step."""
+    policy = policy or load_policy()
+    failure = failure or {"class": "unknown", "kind": None}  # no log given: trust the counts
+    if verified:
+        return {"action": "stop", "reason": "task verified"}
+    if failure["class"] == "environment":
+        return {"action": "report-blocker", "reason": "{} blocker; never escalate".format(failure["kind"])}
+    if risk_found:
+        return {"action": "add-risk", "reason": "risk discovered: rerun choose with --risk and extend verification"}
+    if contradictory:
+        return {"action": "independent-review", "reason": "contradictory findings: one independent deep-tier reviewer"}
+    trigger = None
+    if refuted >= 2:
+        trigger = "cause unknown after two refuted hypotheses"
+    elif fix_attempts >= 2 and failure["class"] in ("reasoning", "unknown"):
+        trigger = "the same test still fails after two fix attempts"
+    if trigger is None:
+        return {"action": "continue", "reason": "no escalation condition met"}
+    if escalations_used >= policy["limits"]["automatic_escalation_steps"]:
+        return {"action": "ask", "reason": trigger + "; automatic escalation already used, ask the user"}
+    return {"action": "escalate", "reason": trigger + "; rerun choose with --escalated once"}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Lazy Developer model routing policy")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -152,7 +236,29 @@ def main(argv=None):
     advise.add_argument("--risk", action="append", default=[])
     advise.add_argument("--small", action="store_true")
     advise.add_argument("--host", choices=["claude", "codex"], help="also name the host picker model and effort")
+    esc = sub.add_parser("escalate", help="apply the escalation table to the latest failure")
+    esc.add_argument("--log", help="failing output or transcript (text or JSONL); only its class is printed")
+    esc.add_argument("--refuted", type=int, default=0, help="hypotheses refuted so far")
+    esc.add_argument("--fix-attempts", type=int, default=0, help="fix attempts on the same failing test")
+    esc.add_argument("--escalations-used", type=int, default=0)
+    esc.add_argument("--risk-found", action="store_true")
+    esc.add_argument("--contradictory", action="store_true")
+    esc.add_argument("--verified", action="store_true")
+    esc.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "escalate":
+        failure = None
+        if args.log:
+            with open(args.log, "rb") as handle:
+                handle.seek(0, 2)
+                handle.seek(max(0, handle.tell() - LOG_LIMIT))
+                failure = classify_failure(handle.read().decode("utf-8", "replace"))
+        result = escalation_action(failure, args.refuted, args.fix_attempts, args.escalations_used,
+                                   args.risk_found, args.contradictory, args.verified)
+        if failure is not None:
+            result["failure"] = failure
+        print(json.dumps(result) if args.json else "{}: {}".format(result["action"], result["reason"]))
+        return 0
     if args.command == "recommend":
         advice = recommend(args.session_model, args.session_effort, args.workflow, posture=args.posture,
                            phase=args.phase, risks=args.risk, small=args.small)

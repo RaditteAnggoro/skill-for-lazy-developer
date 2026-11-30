@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Activate the escalation table: `model_routing.py escalate` classifies the latest failure in a
+  log or a Claude Code/Codex transcript as an environment blocker (usage limit, credential,
+  permission, dependency, service) or a reasoning failure, and returns one action (stop,
+  report the blocker, add risk, independent review, escalate once, or ask). It prints only the
+  class and action, never log text.
 - Add opt-in routing shadow mode (`routing_shadow.py`): after `enable`, the router records the
   `tier · effort` it would choose next to the model and effort that ran, without switching
   anything or storing prompt text; `report --markdown` gives agreement, mismatches, and
