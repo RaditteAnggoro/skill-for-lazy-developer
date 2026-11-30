@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "tiers": ["light", "balanced", "deep"],
+  "efforts": ["low", "medium", "high", "xhigh", "max"],
+  "host_only_efforts": {"codex": ["ultra"]},
+  "never_automatic_efforts": ["max", "ultra"],
+  "escalation_only_efforts": ["xhigh"],
+  "default_effort": {"light": "low", "balanced": "medium", "deep": "high"},
+  "default_posture": "standard",
+  "postures": {
+    "economy": {"shift": -1, "ceiling": {"tier": "deep", "effort": "high"}},
+    "standard": {"shift": 0, "ceiling": {"tier": "deep", "effort": "high"}},
+    "quality": {"shift": 1, "ceiling": {"tier": "deep", "effort": "xhigh"}, "shift_only_for": ["implementation", "review"]}
+  },
+  "risk_floor": {"tier": "deep", "effort": "high"},
+  "risk_flags": ["financial", "security", "data-integrity", "migration"],
+  "workflows": {
+    "adaptive-workflow": {"default": "light", "kind": "question"},
+    "architecture-map": {"default": "light", "kind": "analysis", "multi_module": "balanced"},
+    "browser-diagnostics": {"default": "balanced", "kind": "diagnosis"},
+    "browser-journey-testing": {"default": "balanced", "kind": "verification"},
+    "domain-modeling": {"default": "balanced", "kind": "analysis"},
+    "feature-discovery": {"default": "balanced", "kind": "analysis"},
+    "lean-senior-engineering": {"default": "balanced", "kind": "implementation"},
+    "release-readiness": {"default": "balanced", "kind": "review"},
+    "research-plan-implement": {"default": "balanced", "kind": "implementation", "phases": {"plan": "deep"}},
+    "skill-security-guard": {"default": "deep", "kind": "review", "floor": "deep"},
+    "spec-to-code-verification": {"default": "balanced", "kind": "review"},
+    "systematic-debugging": {"default": "balanced", "kind": "diagnosis"},
+    "transaction-safe-engineering": {"default": "deep", "kind": "review", "floor": "deep"},
+    "ui-design-intelligence": {"default": "balanced", "kind": "analysis"},
+    "ui-implementation": {"default": "balanced", "kind": "implementation"},
+    "ui-quality-verification": {"default": "balanced", "kind": "verification"},
+    "verification-before-completion": {"default": "light", "kind": "verification", "interpretation": "balanced"}
+  },
+  "hosts": {
+    "claude": {
+      "families": {"light": ["haiku"], "balanced": ["sonnet"], "deep": ["opus"]},
+      "pending_evaluation": {"deep": ["fable"]}
+    },
+    "codex": {
+      "families": {"light": ["luna"], "balanced": ["sol"], "deep": ["astra"]},
+      "excluded_families": ["terra"],
+      "model_mapping": "opt-in"
+    }
+  },
+  "limits": {
+    "automatic_escalation_steps": 1,
+    "max_concurrent_delegations": 3,
+    "max_delegations_per_task": 6
+  }
+}

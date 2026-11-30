@@ -1,0 +1,62 @@
+# Model routing: tier and effort
+
+Load this reference only when delegating work, when the user asks about models, effort, or
+postures, or when the session's model looks clearly mismatched with the task. Ordinary work
+in the current session does not need it.
+
+## Vocabulary (English only, shared by Claude Code and Codex)
+
+- **Tier:** `light`, `balanced`, `deep`. Families: Claude Code haiku, sonnet, opus; Codex
+  luna, sol, astra. Fable and special-purpose models (such as Codex terra) are not chosen
+  automatically.
+- **Effort:** `low`, `medium`, `high`, `xhigh`, `max` (Codex adds `ultra`). `xhigh` only
+  through escalation under the `quality` posture; `max` and `ultra` never automatically.
+- **Posture:** `economy`, `standard` (default), `quality`. It shifts the starting tier and
+  ceiling; it is not an effort level. Map a request in any language ("mode hemat") to the
+  canonical name.
+- Report a choice as `tier · effort`, for example `balanced · medium`.
+
+The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in
+`scripts/model_routing.py` computes a choice:
+
+```sh
+python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow systematic-debugging --risk financial
+```
+
+## Deciding
+
+1. Take a provisional tier from the primary workflow and phase.
+2. Confirm it after a short read-only inspection; decide on code evidence, not prompt wording.
+3. Apply flags: `--multi-module`, `--interpret`, `--phase`, and `--risk` for financial,
+   security, data-integrity, or migration work. Risk raises to the `deep · high` floor and
+   the posture never lowers a floor.
+4. If evidence for a decision is missing, stay on the current tier or ask once.
+
+## Using the choice
+
+- **Delegating on Claude Code:** pass the tier's model alias and effort on the Agent call.
+  An explicit user choice always wins.
+- **Delegating on Codex:** generated role wrappers set effort only. Per-subagent model
+  control is not reliable in the observed Codex versions, so recommend instead of claiming
+  a switch.
+- **Main session:** never claim to switch it. Recommend a tier in one sentence only when the
+  session is two tiers away from the task or runs `max`/`ultra` for light work.
+- Delegate only self-contained work that repays its task packet and cold start. At most
+  3 concurrent and 6 total delegations per task.
+- Keep one model per conversation or subagent; switching discards the prompt cache.
+- Large logs or many files need a model with enough context window.
+
+## Escalation
+
+| Condition | Action |
+| --- | --- |
+| Cause unknown after a bounded investigation (two hypotheses refuted) | `--escalated` once |
+| The same test fails after two fix attempts | `--escalated` once |
+| Financial, security, or data-integrity risk discovered | Add `--risk`; extend verification |
+| Contradictory review findings | Independent deep-tier reviewer |
+| Missing credential, permission, dependency, service, or usage limit | Report the blocker; never escalate |
+| Task verified | Stop |
+
+One automatic escalation per task; ask before any further step. After the cause is found,
+implementation returns to `balanced`. Never edit Claude Code or Codex configuration to apply
+a choice.

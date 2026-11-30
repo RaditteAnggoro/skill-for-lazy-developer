@@ -72,6 +72,10 @@ recorded with the rerun command.
 
 **Stage 0 exit:** WP0.1–WP0.3 done; the Codex decision is recorded.
 
+Recorded deviation: stage 1 started before WP0.3 because the Codex usage limit blocked
+live runs. The baseline arm stays pinned to revision `886f9e1`, which predates every
+routing behaviour change, so the comparison remains valid.
+
 ## Stage 1: vocabulary, policy, and daily catalog
 
 ### WP1.1 Routing reference and tier data
@@ -269,7 +273,7 @@ Each gets its own plan and security review.
 | 0.1 | Host capability verification | Local checks done; live checks pending | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | 0.2 | Usage measurement tool | Done | `scripts/measure_agent_usage.py`; reproduces P0 Codex totals (1,078 requests, 255.0 M input, 557 k output, 320 polls) and splits subagents |
 | 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
-| 1.1 | Routing reference and tier data | Pending | — |
+| 1.1 | Routing reference and tier data | Done | `model-routing.md`, `model-tiers.json`, `scripts/model_routing.py`; 20 policy tests; router +41 tokens; data mutations caught by tests |
 | 1.2 | Daily availability catalog | Pending | — |
 | 1.3 | Routing corpus with tiers | Pending | — |
 | 1.4 | Documentation | Pending | — |

@@ -129,6 +129,9 @@ browser work, live database access, remote repository work, or a failed provider
 [`tool-selection.md`](references/tool-selection.md) only when relevant. Preserve user
 scope, database safety, private data, and remote-action authorization.
 
+When delegating, or when the session model is clearly mismatched with the task, load
+[model-routing.md](references/model-routing.md) to choose a `tier · effort`; otherwise skip it.
+
 After choosing the smallest skill chain, consider a specialist role only when bounded
 independent evidence, safety-critical review, or context isolation is materially useful.
 Otherwise continue with one agent. Check actual host support and runtime permissions;

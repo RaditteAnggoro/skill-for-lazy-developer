@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the model routing policy: shared English vocabulary for Claude Code and Codex
+  (`light`/`balanced`/`deep` tiers, `low`–`max` effort, `economy`/`standard`/`quality`
+  postures), risk floors, one-step escalation, and a deterministic `model_routing.py choose`
+  command. The router loads it only when delegating or on a clear model mismatch.
 - Add `scripts/measure_agent_usage.py`: project-scoped, aggregate-only token and tool usage
   from Claude Code and Codex transcripts, with subagents counted separately and tokens split
   per model and effort.

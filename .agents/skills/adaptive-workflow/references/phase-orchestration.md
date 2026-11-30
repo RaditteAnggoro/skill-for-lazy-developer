@@ -30,7 +30,8 @@ spec-to-code-verification     requirement-to-evidence matrix
 verification-before-completion final checks and residual gaps
 ```
 
-Do not load every skill up front. Load each selected skill when its phase starts. Do not
+Do not load every skill up front. Load each selected skill when its phase starts. A delegated
+phase carries its own `tier · effort` from [model-routing.md](model-routing.md). Do not
 start a dependent UI phase before the backend contract is frozen; sequential orchestration
 is the default when phases share files, contracts, or data. Use parallel work only for
 genuinely independent, disjoint ownership.
