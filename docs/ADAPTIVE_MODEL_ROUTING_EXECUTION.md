@@ -1,0 +1,295 @@
+# Adaptive model routing: execution document
+
+Executes the [adaptive model routing plan](ADAPTIVE_MODEL_ROUTING_PLAN.md). Base revision
+`272d436`. Each work package (WP) lists the files it touches, what done means, and the
+checks that must pass. Stages run in order; a stage starts only after the previous stage's
+exit evidence exists.
+
+## Working rules
+
+- **Delivery:** one commit per completed work package, pushed directly to `main`, with
+  CHANGELOG and documentation updated in the same commit when behaviour changes.
+- **Checks for every WP:** `python scripts/validate_skills.py` and
+  `python -m unittest discover -s tests -v`. Add `python scripts/build_release.py` plus an
+  archive inspection when files under `.agents/skills/` or `adapters/` change.
+- **Hosts:** every behaviour change covers Claude Code and Codex. DSH receives advisory text
+  only until stage 4.
+- **Never automatic:** editing Claude Code or Codex configuration, installing hooks, adopting
+  third-party code, or spending live-evaluation quota. These run only when the user asks.
+- **Privacy:** transcripts are read locally with project-scoped selection; only aggregates
+  enter the repository.
+- **Progress record:** `.agents/artifacts/adaptive-model-routing/handoff.md` (gitignored),
+  updated at every WP boundary with WP ID, status, and evidence.
+
+## Stage 0: verification and baseline
+
+No behaviour change. Goal: replace assumptions with observed host behaviour and a baseline.
+
+### WP0.1 Host capability verification
+
+| Item | Method | Already observed |
+| --- | --- | --- |
+| Claude Code per-delegation model and effort | Agent tool schema in a current session; official sub-agents docs | The Agent tool in this app exposes `model` (`sonnet`, `opus`, `haiku`, `fable`) and `effort` |
+| Claude Code agent frontmatter `model` and `effort` | One dispatch to a test agent per field, with consent, in a scratch project | Documented only |
+| Codex per-subagent control | The `additional_tools` schema recorded in local Codex transcripts (no model call); then one scratch custom agent with `model_reasoning_effort` | Codex Desktop 0.169 `spawn_agent` took only `task_name` and `message`; subagents ran `gpt-6.2-sol` · `xhigh` |
+| Codex custom agent selection by the model | Same scratch run; check whether the spawn tool can name an agent type | Unknown |
+| Codex hooks for delegation | Codex hook event list for the installed version | Unknown |
+| Codex catalog format | Field names and value ranges in the local catalog files | `slug`, `display_name`, `description`, `visibility`, `supported_reasoning_levels`, `default_reasoning_level`, `context_window`, per client |
+
+Deliverable: `docs/adaptive-model-routing/STAGE0_EVIDENCE.md` with a verified / documented
+only / unavailable status per item, host versions, and sources.
+
+Done when every row has a status, and the Codex row decides between **delegation control**
+and **recommendation only** for stage 2.
+
+### WP0.2 Usage measurement tool
+
+- Promote the P0 transcript analyzer into `scripts/measure_agent_usage.py`. It selects files
+  by project scope, parses with bounded streaming, and emits aggregates only.
+- Add per-turn model and effort, subagent transcripts (counted separately), tokens per
+  request, and poll and tool statistics.
+- Tests: `tests/test_measure_agent_usage.py` with synthetic Claude Code and Codex transcript
+  fixtures. Assert that the scope filter reads headers only, that no prompt or output text
+  reaches the report, and that subagent tokens are separated.
+
+Done when the tool reproduces the P0 aggregates on the local transcripts and the fixture tests
+pass.
+
+### WP0.3 Baseline paired evaluation
+
+- Promote the P0 harness into `scripts/run_model_routing_eval.py`, with the synthetic
+  Java/Spring workspace generator under `tests/fixtures/model-routing/`.
+- Task set: two light tasks (explain a method, fix a doc typo), two balanced tasks (UI change,
+  focused fix), two deep tasks (unexplained failure, architecture question), and one
+  financial review task. Each task has a keyword oracle.
+- Arms in stage 0: fixed high effort (current habit) and host default.
+- Claude Code: design configuration isolation so the user-level skill install cannot leak
+  into either arm. If isolation is impossible, record the limitation and run Codex only.
+
+Done when at least three repetitions per arm and task are recorded per available host in
+`docs/adaptive-model-routing/BASELINE.md`, or the blocker (for example, a usage limit) is
+recorded with the rerun command.
+
+**Stage 0 exit:** WP0.1–WP0.3 done; the Codex decision is recorded.
+
+## Stage 1: vocabulary, policy, and daily catalog
+
+### WP1.1 Routing reference and tier data
+
+- `.agents/skills/adaptive-workflow/references/model-routing.md`: tiers, shared effort names,
+  postures, floors, the provisional-then-confirmed rule, delegation economics, the
+  one-model-per-conversation rule, context-window fit, escalation, abstain, caps, and the
+  user-facing line format (`balanced · medium`).
+- `.agents/skills/adaptive-workflow/references/model-tiers.json` (JSON, so the standard
+  library can read it):
+  - per host, the tier-to-family mapping and the effort ladder;
+  - excluded models and levels;
+  - default tier per workflow and phase, floors, and posture shifts;
+  - ceilings and caps.
+- Router `SKILL.md`: at most three sentences, plus a load condition for the reference.
+- `phase-orchestration.md`: one line saying each phase carries its own tier.
+
+Done when the reference and data agree (tested) and the router's always-loaded growth is at
+most 80 tokens.
+
+### WP1.2 Daily availability catalog
+
+`.agents/skills/adaptive-workflow/scripts/model_catalog.py` uses the standard library only
+and lives inside the skill, so the portable pack carries it to every project. Commands:
+
+| Command | Behaviour |
+| --- | --- |
+| `status` | Shows the cached resolution and its age; never refreshes |
+| `refresh` | Refreshes only if older than 24 hours, unless `--force` |
+| `resolve --host <claude\|codex> --tier <t> [--effort <e>]` | Prints one compact `model + effort` line, falling back to `inherit` |
+| `mark-unavailable --host --model` | Records an error-driven unavailability; makes no model request |
+| `declare --host --unavailable <alias>` | Records a user declaration such as "no fable" |
+| `disable` / `enable` | Turns the catalog off or on (the environment variable `LAZY_DEV_MODEL_CATALOG=off` also works) |
+
+Requirements:
+
+- **Location:** the cache file is `~/.cache/lazy-developer/model-catalog.json`;
+  `%LOCALAPPDATA%\lazy-developer\` on Windows.
+- **Keys:** host, client, and a hash of the account identity. No email, token, or raw
+  identity is stored.
+- **Codex source:** read-only parsing of the local catalog. An unknown schema or a stale
+  snapshot fails closed to `inherit`. Optional app-server `model/list` sits behind a flag.
+- **Claude Code source:** documented aliases, plus declarations and unavailability records.
+  Active probing is behind an explicit flag and off by default.
+- **Resolution:** the newest non-legacy, listed model in the tier's family. A requested
+  effort the model does not support falls to the nearest supported level below.
+- **Writes:** a lock file and an atomic replace. Two concurrent refreshes leave one valid
+  file.
+- **Launch:** documented for `python3` and Windows `py -3`. When no interpreter is found, the
+  skill uses `inherit` and says so.
+
+Tests: `tests/test_model_catalog.py`. All cases run against temporary home directories and
+synthetic Codex catalog fixtures, never the real home directory. They cover:
+
+- the 24-hour gate and `--force`;
+- error marks and declarations;
+- schema drift to `inherit`;
+- effort fallback;
+- concurrency;
+- privacy (no raw identity in the file);
+- Windows path selection;
+- `disable`.
+
+Done when tests pass and `package_skill_pack.py export` includes the script.
+
+### WP1.3 Routing corpus with tiers
+
+- `tests/routing_result.schema.json`: optional `tier` and `effort`.
+- `scripts/run_routing_evals.py`: score `tier` and `effort` when a case declares them, with
+  `accepted_tiers` alternatives like `accepted_supporting`.
+- `tests/routing_cases.yaml`: add expected tiers to existing cases. Add cases for:
+  - a light explanation;
+  - a balanced UI change;
+  - deep debugging after two failed attempts;
+  - the financial floor;
+  - an economy-posture request in casual Indonesian;
+  - a "no fable" declaration.
+- Unit tests for the scorer and corpus consistency.
+
+Done when unit tests pass. The live routing evaluation is run when quota allows; its outcome
+is recorded in `docs/VALIDATION.md`.
+
+### WP1.4 Documentation
+
+README section "Adaptive model routing". Add a CHANGELOG entry, plus a `docs/ADAPTERS.md`
+row for model and effort support per host.
+
+**Stage 1 exit:** WP1.1–WP1.4 committed; all checks pass.
+
+## Stage 2: delegation wiring and recommendation
+
+### WP2.1 Role tiers
+
+- `.agents/roles/schema.yaml`: optional `reasoning_tier` (`light`, `balanced`, `deep`) and
+  `effort`. Update `scripts/validate_roles.py` to enforce the vocabulary and floors.
+- Initial values:
+
+  | Role | Tier · effort |
+  | --- | --- |
+  | `ld-codebase-explorer` | light · low |
+  | `ld-independent-test-reviewer` | balanced · medium |
+  | `ld-workflow-tool-evaluator` | balanced · medium |
+  | `ld-financial-integrity-reviewer` | deep · high |
+
+- `scripts/render_agent_adapters.py`:
+  - Claude Code wrappers get `model: <alias>` and `effort:`.
+  - Codex wrappers get `model_reasoning_effort`, plus `model` only with
+    `--with-model-mapping`, which reads the catalog at render time.
+  - `--check` stays deterministic without the catalog.
+- Tests: extend `tests/test_role_adapter_render.py` and `tests/test_agent_roles.py`.
+
+### WP2.2 Delegation policy
+
+- `references/delegation-policy.md`:
+  - choose the tier when delegating;
+  - Claude Code passes `model` and `effort` on the Agent call;
+  - Codex uses the stage 0 decision (custom agent or recommendation only);
+  - caps: at most 3 concurrent and 6 total delegations per task; no `max` or `ultra`;
+  - delegate only when the task packet is small relative to the expected work.
+- Tests: extend `tests/test_delegation_policy.py` and `tests/delegation_cases.yaml` with tier
+  cases.
+
+### WP2.3 Recommendation and snippets
+
+- Main-session recommendation rule in `model-routing.md`: one sentence, only when the
+  session's tier is two rungs away from the task's tier or uses `max`/`ultra` for light work.
+- One line each in `AGENTS.snippet.md`, `adapters/claude/CLAUDE.snippet.md`, and
+  `adapters/dsh/AGENTS.dsh.md` (advisory). Snippet budgets stay within current tests.
+
+### WP2.4 Opt-in enforcement hooks
+
+- Claude Code: a `PreToolUse` hook for Agent calls fills `model` and `effort` from the posture
+  default only when they are absent ("floor, not cage"). It fails open, and appends tier,
+  model, and effort (never prompt text) to a local ledger under the Lazy Developer cache
+  directory.
+- Codex: add an equivalent only if WP0.1 found a suitable hook event; otherwise document the
+  gap.
+- Installed only through `scripts/install_claude_adapter.py --with-routing-hooks` (and the
+  Codex installer if supported), with backup, `check`, and `uninstall`. Never installed as a
+  side effect.
+- Each hook has a documented verification command.
+- Tests: hook scripts as JSON-in, JSON-out units:
+  - explicit model untouched;
+  - absent model filled;
+  - malformed input passes through;
+  - ledger contains no prompt text.
+
+**Stage 2 exit:** WP2.1–WP2.4 committed; checks pass; wrappers re-render with `--check`.
+
+## Stage 3: shadow mode, escalation, evaluation
+
+### WP3.1 Shadow mode
+
+The router records its recommended `tier · effort` next to what actually ran in the ledger,
+without changing anything, for at least 50 real tasks or two weeks. Report agreement,
+mismatches, and suspected under-tiering in `docs/adaptive-model-routing/SHADOW.md`.
+
+### WP3.2 Escalation activation
+
+Enable the escalation table in `model-routing.md`. Add unit tests over synthetic transcripts
+that classify a reasoning failure versus an environment blocker (missing dependency,
+permission, service, or usage limit).
+
+### WP3.3 Paired evaluation
+
+Run `scripts/run_model_routing_eval.py` with three arms (fixed high, host default, tiered under
+each posture), at least three repetitions, alternating order, and subagent tokens counted.
+Report per task class and as a cost-quality curve in
+`docs/adaptive-model-routing/EVALUATION.md`.
+
+Done when the plan's decision rule is evaluated and the result, positive or negative, is
+recorded.
+
+### WP3.4 Reviewed defaults
+
+If the decision rule passes, submit default changes through the
+[learning proposal policy](../.agents/skills/adaptive-workflow/references/learning-proposal-policy.md)
+and apply them after human review. Otherwise revise `model-tiers.json` and rerun WP3.3.
+
+**Stage 3 exit:** evaluation recorded; defaults adopted or revised with reasons.
+
+## Stage 4: separate decisions
+
+- **Main-session switching:** a runtime client on Codex app server or the Claude Agent SDK,
+  only if stage 3 shows the main session as the remaining bottleneck.
+- **DSH:** review a model-dispatch plugin with `skill-security-guard`, pin a DSH version,
+  then add a verified adapter.
+
+Each gets its own plan and security review.
+
+## Tracking
+
+| WP | Title | Status | Evidence |
+| --- | --- | --- | --- |
+| 0.1 | Host capability verification | Pending | — |
+| 0.2 | Usage measurement tool | Pending | — |
+| 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
+| 1.1 | Routing reference and tier data | Pending | — |
+| 1.2 | Daily availability catalog | Pending | — |
+| 1.3 | Routing corpus with tiers | Pending | — |
+| 1.4 | Documentation | Pending | — |
+| 2.1 | Role tiers | Pending | — |
+| 2.2 | Delegation policy | Pending | — |
+| 2.3 | Recommendation and snippets | Pending | — |
+| 2.4 | Opt-in enforcement hooks | Pending | — |
+| 3.1 | Shadow mode | Pending | — |
+| 3.2 | Escalation activation | Pending | — |
+| 3.3 | Paired evaluation | Pending | — |
+| 3.4 | Reviewed defaults | Pending | — |
+
+## Definition of done
+
+The plan's goals G1–G7 are met with recorded evidence:
+
+- tiers are chosen automatically for delegated work on both hosts;
+- tokens per correct task are lower without a correctness loss on the evaluated set;
+- availability is current within a day;
+- users see one vocabulary;
+- every default change went through review.
+
+A negative evaluation result is a valid outcome and is recorded rather than hidden.
