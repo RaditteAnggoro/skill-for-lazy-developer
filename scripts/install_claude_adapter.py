@@ -26,6 +26,11 @@ EVENTS = {
 }
 
 
+ROUTING_SOURCE = ROOT / "integrations/claude/model_routing_hook.py"
+ROUTING_POLICY = ROOT / ".agents/skills/adaptive-workflow/references/model-tiers.json"
+ROUTING_MARKER = "lazy-developer/model_routing_hook.py"
+
+
 class AdapterError(RuntimeError):
     pass
 
@@ -262,6 +267,119 @@ def rollback(home, backup):
     return {"home": str(home), "backup": str(backup), "restored": restored}
 
 
+def routing_paths(home):
+    directory = Path(home) / "lazy-developer"
+    return directory, directory / "model_routing_hook.py", directory / "model_routing_config.json"
+
+
+def routing_config():
+    policy = json.loads(ROUTING_POLICY.read_text(encoding="utf-8"))
+    aliases = {tier: names[0] for tier, names in policy["hosts"]["claude"]["families"].items()}
+    return {"default_tier": "balanced", "aliases": aliases}
+
+
+def _our_routing_handler(handler):
+    return (isinstance(handler, dict) and handler.get("type") == "command"
+            and isinstance(handler.get("command"), str) and ROUTING_MARKER in handler["command"])
+
+
+def _strip_routing(hooks):
+    cleaned = {}
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            raise AdapterError("hooks.{} must be an array".format(event))
+        kept_groups = []
+        for group in groups:
+            handlers = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(handlers, list):
+                raise AdapterError("hooks.{} group is missing a handlers array".format(event))
+            kept = [handler for handler in handlers if not _our_routing_handler(handler)]
+            if kept:
+                kept_groups.append({**group, "hooks": kept})
+        if kept_groups:
+            cleaned[event] = kept_groups
+    return cleaned
+
+
+def _routing_group(home):
+    _, script, _ = routing_paths(home)
+    return {"matcher": "Agent", "hooks": [{
+        "type": "command", "command": "{} {}".format(shlex.quote(_python()), shlex.quote(str(script))),
+        "timeout": 5, "statusMessage": "Choosing a subagent model tier"}]}
+
+
+def install_routing(home, dry_run=False):
+    """Install the opt-in model routing hook; never called by other installers."""
+    home = Path(home).resolve()
+    directory, script, config_path = routing_paths(home)
+    settings_file = settings_path(home)
+    settings = _read_json(settings_file, {})
+    hooks = settings.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise AdapterError("settings.json hooks must be an object")
+    cleaned = _strip_routing(hooks)
+    cleaned.setdefault("PreToolUse", []).append(_routing_group(home))
+    updated = dict(settings, hooks=cleaned)
+    config = routing_config()
+    if dry_run:
+        return {"changed": True, "dry_run": True, "home": str(home)}
+    current = (updated == settings and script.is_file() and script.read_bytes() == ROUTING_SOURCE.read_bytes()
+               and _read_json(config_path, None) == config)
+    if current:
+        return {"changed": False, "home": str(home), "backup": None}
+    backup = _backup(home, [settings_file, config_path])
+    directory.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(ROUTING_SOURCE, script)
+    _write_json(config_path, config)
+    _write_json(settings_file, updated)
+    return {"changed": True, "home": str(home), "backup": backup, "hook": str(script),
+            "verify": "echo '{\"tool_name\":\"Agent\",\"tool_input\":{\"prompt\":\"x\"}}' | "
+                      + "{} {}".format(shlex.quote(_python()), shlex.quote(str(script)))}
+
+
+def check_routing(home):
+    home = Path(home).resolve()
+    _, script, config_path = routing_paths(home)
+    errors = []
+    if not script.is_file():
+        errors.append("missing routing hook: {}".format(script))
+    elif script.read_bytes() != ROUTING_SOURCE.read_bytes():
+        errors.append("routing hook is out of date; run install-routing")
+    if _read_json(config_path, None) != routing_config():
+        errors.append("routing config missing or out of date")
+    hooks = _read_json(settings_path(home), {}).get("hooks", {})
+    groups = hooks.get("PreToolUse", []) if isinstance(hooks, dict) else []
+    found = [group for group in groups if isinstance(group, dict)
+             for handler in group.get("hooks", []) if _our_routing_handler(handler)]
+    if len(found) != 1 or found[0].get("matcher") != "Agent":
+        errors.append("PreToolUse must have exactly one Agent routing hook (found {})".format(len(found)))
+    return {"home": str(home), "ok": not errors, "errors": errors}
+
+
+def uninstall_routing(home, dry_run=False):
+    home = Path(home).resolve()
+    directory, script, config_path = routing_paths(home)
+    settings_file = settings_path(home)
+    settings = _read_json(settings_file, {})
+    hooks = settings.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise AdapterError("settings.json hooks must be an object")
+    updated = dict(settings, hooks=_strip_routing(hooks))
+    if dry_run:
+        return {"changed": True, "dry_run": True, "home": str(home)}
+    backup = _backup(home, [settings_file, config_path, script])
+    if settings_file.exists():
+        _write_json(settings_file, updated)
+    for path in (script, config_path):
+        if path.exists():
+            path.unlink()
+    try:
+        directory.rmdir()
+    except OSError:
+        pass
+    return {"changed": True, "home": str(home), "backup": backup}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -277,6 +395,12 @@ def main(argv=None):
             command.add_argument("--dry-run", action="store_true")
         if name == "uninstall":
             command.add_argument("--dry-run", action="store_true")
+    for name in ("install-routing", "check-routing", "uninstall-routing"):
+        command = subparsers.add_parser(name, help="opt-in model routing hook for subagents")
+        command.add_argument("--claude-home", type=Path)
+        command.add_argument("--json", action="store_true")
+        if name != "check-routing":
+            command.add_argument("--dry-run", action="store_true")
     rollback_parser = subparsers.add_parser("rollback")
     rollback_parser.add_argument("--claude-home", type=Path)
     rollback_parser.add_argument("--backup", type=Path, required=True)
@@ -285,6 +409,15 @@ def main(argv=None):
 
     home = claude_home(args.claude_home)
     try:
+        if args.command in ("install-routing", "check-routing", "uninstall-routing"):
+            if args.command == "check-routing":
+                result = check_routing(home)
+            elif args.command == "install-routing":
+                result = install_routing(home, args.dry_run)
+            else:
+                result = uninstall_routing(home, args.dry_run)
+            print(json.dumps(result, ensure_ascii=False, indent=2 if args.json else None))
+            return 0 if result.get("ok", True) else 1
         if args.command == "check":
             result = check(home, args.engram_bin, args.project)
             if args.json:

@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add an opt-in Claude Code `PreToolUse` hook that gives general-purpose subagents the
+  default tier's model when none is named (explicit models and named subagents untouched),
+  without a permission decision, fail-open, with a prompt-free local ledger and
+  `install-routing`/`check-routing`/`uninstall-routing` commands. Codex stays without a hook
+  until its payload is verified.
 - Add `model_routing.py recommend`: one-sentence main-session advice only when the session is
   two tiers away, uses `max`/`ultra` for light work, or sits below a risk floor; never a
   switch. The Codex, Claude Code, and DSH snippets each gain one routing line.

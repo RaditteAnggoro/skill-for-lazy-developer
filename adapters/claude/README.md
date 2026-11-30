@@ -11,6 +11,29 @@ Claude Code already injects the list of installed skills, so the full routing ta
 user-level `~/.claude/CLAUDE.md`) instead. It keeps routing, host-skill overlap, resume,
 handoff shape, and tone rules, and links to the shared voice reference.
 
+## Optional model routing hook
+
+An opt-in `PreToolUse` hook gives a general-purpose subagent the default tier's model
+(`balanced` → `sonnet`) when the Agent call names no model, so it does not silently inherit
+an expensive session model. It is a floor, not a cage: an explicit model or a named
+subagent type (such as the `ld-*` roles) is left unchanged.
+
+```sh
+python scripts/install_claude_adapter.py install-routing --claude-home "$HOME/.claude" --dry-run
+python scripts/install_claude_adapter.py install-routing --claude-home "$HOME/.claude"
+python scripts/install_claude_adapter.py check-routing --claude-home "$HOME/.claude"
+python scripts/install_claude_adapter.py uninstall-routing --claude-home "$HOME/.claude"
+```
+
+- It never returns a permission decision, so deny and ask rules and the normal permission
+  flow still apply. It always exits 0 and fails open.
+- The Agent tool input has no effort field, so the hook sets the model only.
+- It skips aliases the daily catalog marks unavailable or that you declared absent.
+- The local ledger (`~/.cache/lazy-developer/routing-ledger.jsonl`) stores time, subagent
+  type, model, and whether it was filled, never prompts or descriptions.
+- `LAZY_DEV_ROUTING_HOOK=off` disables it; `LAZY_DEV_SUBAGENT_TIER=light` changes the default.
+- The install prints a `verify` command; run it once to confirm the hook outputs a model.
+
 ## Hooks
 
 - `SessionStart`: recalls a bounded Engram context before the first prompt.
