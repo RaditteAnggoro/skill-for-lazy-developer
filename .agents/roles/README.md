@@ -27,3 +27,14 @@ single-agent read-only fallback instead of dispatching it.
 
 Single-agent fallback is required on hosts without supported delegation. DSH may use the
 role as a sequential review rubric and must label it `execution_mode=single-agent-role-guided`.
+
+## Reasoning tier
+
+A role may declare `reasoning_tier` (`light`, `balanced`, `deep`) and `effort` (`low` to
+`xhigh`) from the [model routing reference](../skills/adaptive-workflow/references/model-routing.md).
+Financial and security roles must stay at `deep · high` or above. Generated Claude Code
+wrappers carry the tier's model alias and effort. Codex wrappers carry
+`model_reasoning_effort` only; `render_agent_adapters.py --host codex --write
+--with-model-mapping` adds a model from the local daily catalog for a user-local install,
+and such mapped wrappers are not committed.
+

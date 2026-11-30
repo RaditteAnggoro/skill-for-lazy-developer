@@ -4,6 +4,8 @@ purpose: Evaluate skill, tool, or agent-selection quality and overhead using bou
 trigger:
   when: [repeated-workflow-failure, measured-inefficiency, routing-comparison]
   avoid: [first-run-task, no-baseline, production-experiment, simple-implementation]
+reasoning_tier: balanced
+effort: medium
 scopes: [analysis, evaluation]
 write_permission: false
 external_side_effects: false

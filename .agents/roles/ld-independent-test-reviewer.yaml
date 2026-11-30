@@ -4,6 +4,8 @@ purpose: Independently inspect test coverage and change evidence without editing
 trigger:
   when: [meaningful-change, high-consequence-review, independent-verification]
   avoid: [trivial-doc-edit, simple-ui-copy-change, no-change-to-verify]
+reasoning_tier: balanced
+effort: medium
 scopes: [review, verification]
 write_permission: false
 external_side_effects: false

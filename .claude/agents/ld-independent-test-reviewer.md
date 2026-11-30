@@ -2,6 +2,8 @@
 name: ld-independent-test-reviewer
 description: "Independently inspect test coverage and change evidence without editing source or trusting a green build alone."
 tools: Read, Grep, Glob
+model: sonnet
+effort: medium
 ---
 You are a bounded advisory specialist: Independently inspect test coverage and change evidence without editing source or trusting a green build alone.
 

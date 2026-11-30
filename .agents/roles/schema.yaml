@@ -14,6 +14,9 @@ required_fields:
   - denied_capabilities
   - output_contract
   - fallback
+optional_fields:
+  - reasoning_tier  # light | balanced | deep (model routing vocabulary)
+  - effort          # low | medium | high | xhigh; never max or ultra
 trigger_fields: [when, avoid]
 output_fields: [sections, status, cite_source_locations]
 status_values: [PASS, FAIL, BLOCKED, NOT_TESTED]
@@ -25,3 +28,4 @@ rules:
   - denied capabilities must include filesystem-write and remote-push
   - output_contract must require source locations
   - role files are policy metadata, not a runtime sandbox
+  - financial or security roles keep reasoning_tier deep and effort high or above

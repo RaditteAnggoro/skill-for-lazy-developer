@@ -4,6 +4,8 @@ purpose: Locate code ownership, symbols, callers, dependencies, and API/data flo
 trigger:
   when: [multi-module-codebase, cross-module-impact, large-read-only-exploration]
   avoid: [one-line-edit, simple-read-only-explanation, small-interface-change]
+reasoning_tier: light
+effort: low
 scopes: [analysis, exploration]
 write_permission: false
 external_side_effects: false

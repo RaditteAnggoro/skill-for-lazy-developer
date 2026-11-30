@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Give specialist roles a reasoning tier: Claude Code wrappers carry the model alias and
+  effort, Codex wrappers carry `model_reasoning_effort` only (model mapping is an explicit,
+  user-local render option), and financial or security roles cannot drop below `deep · high`.
 - Document adaptive model routing in the README and the host compatibility matrix,
   including what each host supports today.
 - Score `tier` and `effort` in the routing evaluation: the result schema requires them,

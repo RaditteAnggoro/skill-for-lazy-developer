@@ -23,7 +23,38 @@ FIELDS = {
     "external_side_effects", "required_evidence", "allowed_capabilities",
     "optional_capabilities", "denied_capabilities", "output_contract", "fallback",
 }
+OPTIONAL_FIELDS = {"reasoning_tier", "effort"}
 SCOPES = {"analysis", "review", "verification", "exploration", "evaluation"}
+POLICY = Path(__file__).resolve().parents[1] / ".agents/skills/adaptive-workflow/references/model-tiers.json"
+# Roles triggered by money, ledger, or security work must stay at the routing risk floor.
+FLOOR_TRIGGER = re.compile(r"financial|money|ledger|posting|reconcil|security|secret")
+
+
+def routing_policy():
+    return json.loads(POLICY.read_text(encoding="utf-8"))
+
+
+def validate_tier(data, policy=None):
+    errors = []
+    if not OPTIONAL_FIELDS & set(data):
+        return errors
+    policy = policy or routing_policy()
+    tier, effort = data.get("reasoning_tier"), data.get("effort")
+    automatic = [e for e in policy["efforts"] if e not in policy["never_automatic_efforts"]]
+    if tier not in policy["tiers"]:
+        errors.append("reasoning_tier must be one of " + ", ".join(policy["tiers"]))
+        return errors
+    if effort is not None and effort not in automatic:
+        errors.append("effort must be one of " + ", ".join(automatic))
+        return errors
+    effort = effort or policy["default_effort"][tier]
+    triggers = " ".join((data.get("trigger") or {}).get("when") or [])
+    floor = policy["risk_floor"]
+    if FLOOR_TRIGGER.search(triggers) and (
+            policy["tiers"].index(tier) < policy["tiers"].index(floor["tier"])
+            or policy["efforts"].index(effort) < policy["efforts"].index(floor["effort"])):
+        errors.append("financial or security roles need at least {} · {}".format(floor["tier"], floor["effort"]))
+    return errors
 STATUSES = {"PASS", "FAIL", "BLOCKED", "NOT_TESTED"}
 
 
@@ -31,7 +62,7 @@ def validate_role(data, filename="<role>"):
     errors = []
     if not isinstance(data, dict):
         return [filename + ": role must be a mapping"]
-    unknown = sorted(set(data) - FIELDS)
+    unknown = sorted(set(data) - FIELDS - OPTIONAL_FIELDS)
     missing = sorted(FIELDS - set(data))
     if unknown:
         errors.append("unknown fields: " + ", ".join(unknown))
@@ -81,6 +112,7 @@ def validate_role(data, filename="<role>"):
             errors.append("output must cite source locations")
     if not isinstance(data.get("fallback"), str) or not data["fallback"].strip():
         errors.append("fallback must be nonempty")
+    errors.extend(validate_tier(data))
     return ["{}: {}".format(filename, error) for error in errors]
 
 
