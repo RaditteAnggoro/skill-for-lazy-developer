@@ -40,6 +40,7 @@ from model_routing import load_policy  # noqa: E402
 SCHEMA_VERSION = 1
 TTL = timedelta(hours=24)
 LOCK_STALE_SECONDS = 60
+STALE_WINDOW = timedelta(days=7)
 SLUG = re.compile(r"^gpt-(\d+(?:\.\d+)?)-([a-z]+)$")
 
 
@@ -151,7 +152,9 @@ def parse_codex_catalog(data, excluded):
             "generation": [int(part) for part in match.group(1).split(".")],
             "efforts": _efforts(item), "default_effort": item.get("default_reasoning_level"),
             "context_window": item.get("context_window"),
-            "legacy": description.casefold().startswith("legacy"),
+            "display": item.get("display_name") or item["slug"],
+            # A retiring model (the catalog names its upgrade) counts as legacy.
+            "legacy": description.casefold().startswith("legacy") or bool(item.get("upgrade")),
         })
     return models, None
 
@@ -163,7 +166,7 @@ def resolve_families(models, families, unavailable):
         preferred = [m for m in candidates if not m["legacy"]] or candidates
         if preferred:
             best = max(preferred, key=lambda m: m["generation"])
-            resolved[tier] = {"model": best["slug"], "efforts": best["efforts"]}
+            resolved[tier] = {"model": best["slug"], "display": best["display"], "efforts": best["efforts"]}
         else:
             resolved[tier] = {"model": "inherit", "efforts": []}
     return resolved
@@ -185,6 +188,7 @@ def codex_entries(codex_home, policy, previous):
         unavailable = dict(old.get("unavailable", {}))
         entry = {"host": "codex", "client": client, "source": "codex local catalog",
                  "client_version": (data or {}).get("client_version") if isinstance(data, dict) else None,
+                 "fetched_at": (data or {}).get("fetched_at") if isinstance(data, dict) else None,
                  "unavailable": unavailable, "declared_unavailable": old.get("declared_unavailable", []),
                  "models": [m["slug"] for m in models]}
         if error:
@@ -201,11 +205,12 @@ def claude_entry(policy, previous):
     key = "claude|default|local"
     old = previous.get(key, {})
     families = policy["hosts"]["claude"]["families"]
+    display = policy["hosts"]["claude"].get("display", {})
     blocked = set(old.get("unavailable", {})) | set(old.get("declared_unavailable", []))
     resolved = {}
     for tier, aliases in families.items():
         choice = next((alias for alias in aliases if alias not in blocked), "inherit")
-        resolved[tier] = {"model": choice, "efforts": [e for e in policy["efforts"]]}
+        resolved[tier] = {"model": choice, "display": display.get(choice, choice), "efforts": list(policy["efforts"])}
     return {key: {"host": "claude", "client": "default", "source": "documented aliases",
                   "unavailable": old.get("unavailable", {}),
                   "declared_unavailable": old.get("declared_unavailable", []), "resolved": resolved}}
@@ -253,7 +258,8 @@ def update_entries(directory, host, change, policy=None):
                     if host == "claude":
                         options = policy["hosts"]["claude"]["families"][tier]
                         choice = next((a for a in options if a not in blocked), "inherit")
-                        entry["resolved"][tier] = {"model": choice, "efforts": current["efforts"]}
+                        display = policy["hosts"]["claude"].get("display", {}).get(choice, choice)
+                        entry["resolved"][tier] = {"model": choice, "display": display, "efforts": current["efforts"]}
                     else:
                         entry["resolved"][tier] = {"model": "inherit", "efforts": []}
         write_catalog(path, catalog)
@@ -273,25 +279,51 @@ def resolve(directory, codex_home, host, tier, effort=None, client=None, env=Non
     policy = policy or load_policy()
     effort = effort or policy["default_effort"][tier]
     if disabled(directory, env):
-        return {"model": "inherit", "effort": effort, "reason": "catalog disabled"}
+        return {"model": "inherit", "effort": effort, "display": "inherit", "reason": "catalog disabled"}
     catalog, _ = refresh(directory, codex_home, now=now, policy=policy)
     entries = [e for e in catalog["entries"].values() if e.get("host") == host
                and (client is None or e.get("client") == client)]
+    entries = drop_stale(entries)
     if not entries:
-        return {"model": "inherit", "effort": effort, "reason": "no catalog entry"}
+        return {"model": "inherit", "effort": effort, "display": "inherit", "reason": "no catalog entry"}
     choices = [e["resolved"].get(tier, {"model": "inherit", "efforts": []}) for e in entries]
     models = {choice["model"] for choice in choices}
     if len(models) == 1:
         model = models.pop()
+        display = choices[0].get("display", model)
         supported = [level for level in choices[0]["efforts"] if all(level in c["efforts"] for c in choices)]
         reason = entries[0].get("error") or "catalog {}".format(entries[0].get("checked_at"))
     else:
-        # Several clients (for example CLI and desktop) disagree: never guess which one is running.
-        model, supported, reason = "inherit", [], "clients disagree; pass --client"
+        # Several fresh catalogs (for example two accounts) disagree: never guess which one is running.
+        model, display, supported, reason = "inherit", "inherit", [], "clients disagree; pass --client"
     chosen_effort = pick_effort(effort, supported, policy["efforts"] + ["ultra"])
     if host == "codex" and env.get("LAZY_DEV_CODEX_MODEL_MAPPING", "").casefold() != "on":
-        model, reason = "inherit", "Codex model mapping is opt-in; effort only"
-    return {"model": model, "effort": chosen_effort, "reason": reason}
+        # Effort only, but still name the model the picker would show for this tier.
+        return {"model": "inherit", "effort": chosen_effort, "display": display,
+                "reason": "Codex model mapping is opt-in; effort only"}
+    return {"model": model, "effort": chosen_effort, "display": display, "reason": reason}
+
+
+def drop_stale(entries, window=STALE_WINDOW):
+    """Keep entries fetched within `window` of the freshest one; others are old snapshots."""
+    stamps = {}
+    for entry in entries:
+        try:
+            stamps[id(entry)] = datetime.fromisoformat(str(entry.get("fetched_at")).replace("Z", "+00:00"))
+        except ValueError:
+            pass
+    if len(stamps) < 2:
+        return entries
+    freshest = max(stamps.values())
+    return [e for e in entries if id(e) not in stamps or freshest - stamps[id(e)] <= window]
+
+
+def picker_label(result):
+    """Format like the host model pickers, for example `Sonnet 5.5 · Medium`."""
+    name = result.get("display") or result["model"]
+    if name == "inherit":
+        name = "session model"
+    return "{} · {}".format(name, result["effort"].capitalize())
 
 
 def default_codex_home(env=None):
@@ -311,6 +343,7 @@ def main(argv=None, env=None):
     res.add_argument("--tier", choices=["light", "balanced", "deep"], required=True)
     res.add_argument("--effort")
     res.add_argument("--client")
+    res.add_argument("--display", action="store_true", help="print the name shown in the host model picker")
     mark = sub.add_parser("mark-unavailable")
     mark.add_argument("--host", choices=["claude", "codex"], required=True)
     mark.add_argument("--model", required=True)
@@ -346,7 +379,7 @@ def main(argv=None, env=None):
         print("refreshed" if refreshed else "fresh (checked within 24 hours)")
     elif args.command == "resolve":
         result = resolve(directory, codex_home, args.host, args.tier, args.effort, args.client, env)
-        print("{} · {}".format(result["model"], result["effort"]))
+        print(picker_label(result) if args.display else "{} · {}".format(result["model"], result["effort"]))
     elif args.command == "mark-unavailable":
         update_entries(directory, args.host,
                        lambda entry: entry.setdefault("unavailable", {}).__setitem__(args.model, now_utc().isoformat()))

@@ -15,7 +15,7 @@ exercised), **documented** (official docs only), **pending** (needs a live run).
 | Default subagent model/effort | **documented**: `CLAUDE_CODE_SUBAGENT_MODEL` | **binary**: `default_subagent_model`, `default_subagent_reasoning_effort` (user-level config; never edited automatically) |
 | Agent definition `model` / `effort` | **documented**; live dispatch **pending** | **documented** (`model`, `model_reasoning_effort` in agent TOML); live run **pending** |
 | Hook on delegation | **documented**: `PreToolUse` on Agent calls | **binary**: `PreToolUse`, `PostToolUse`, `SubagentStart`, `SubagentStop`; this user's Codex hooks file uses `SessionStart`, `UserPromptSubmit`, `Stop` |
-| Model availability source | **documented** aliases only; no list API on a subscription login | **observed**: Codex keeps a per-client, per-account catalog with `slug`, `display_name`, `description`, `visibility`, `supported_reasoning_levels`, `default_reasoning_level`, `context_window`; CLI and Desktop catalogs differ |
+| Model availability source | **documented** aliases only; no list API on a subscription login | **observed**: Codex keeps a per-account catalog with `slug`, `display_name`, `description`, `visibility`, `supported_reasoning_levels`, `default_reasoning_level`, `context_window`, `upgrade` (set on retiring models); the active `models_cache.json` matches the Codex model picker, while `models_cache.codex_work_desktop.json` is an older snapshot (fetched 2026-11-03) |
 | Effort ladder | `low`, `medium`, `high`, `xhigh`, `max` | `low`, `medium`, `high`, `xhigh`, `max`, `ultra` (luna models lack `ultra`) |
 
 ## Codex decision for stage 2
@@ -37,3 +37,13 @@ the spawned agent's model.
   confirming the model and effort recorded in the subagent transcript.
 - Codex: one scratch custom agent with `model_reasoning_effort`, and one `PreToolUse` hook
   dump, after the usage limit resets (2026-12-01 08:22).
+
+## Correction (2026-11-30)
+
+An earlier version of this page and the plan described the two local Codex catalogs as
+"CLI" and "Desktop" catalogs that list different models. That was wrong: the second file is
+an older snapshot. The Codex model picker shows GPT-6.2 as current, matching the fresh
+catalog, and `model_catalog.py` now ignores catalogs fetched more than a week before the
+freshest one. The Claude Code picker on the same day showed Opus 5.5, Sonnet 5.5, Haiku 5.5,
+and Fable 5.2 (requires usage credits).
+

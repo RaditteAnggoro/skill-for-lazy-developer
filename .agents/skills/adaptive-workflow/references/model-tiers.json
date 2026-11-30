@@ -37,7 +37,9 @@
   "hosts": {
     "claude": {
       "families": {"light": ["haiku"], "balanced": ["sonnet"], "deep": ["opus"]},
-      "pending_evaluation": {"deep": ["fable"]}
+      "pending_evaluation": {"deep": ["fable"]},
+      "display": {"haiku": "Haiku 5.5", "sonnet": "Sonnet 5.5", "opus": "Opus 5.5", "fable": "Fable 5.2"},
+      "display_checked": "2026-11-30 Claude Code model picker"
     },
     "codex": {
       "families": {"light": ["luna"], "balanced": ["sol"], "deep": ["astra"]},

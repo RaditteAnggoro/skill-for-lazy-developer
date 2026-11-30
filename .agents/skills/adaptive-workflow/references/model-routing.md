@@ -14,7 +14,9 @@ in the current session does not need it.
 - **Posture:** `economy`, `standard` (default), `quality`. It shifts the starting tier and
   ceiling; it is not an effort level. Map a request in any language ("mode hemat") to the
   canonical name.
-- Report a choice as `tier · effort`, for example `balanced · medium`.
+- Report a choice as `tier · effort`, for example `balanced · medium`. When naming a host model,
+  use the name its model picker shows (`resolve --display`), for example `Sonnet 5.5 · Medium`
+  in Claude Code or `GPT-6.2-Sol · Medium` in Codex.
 
 The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in
 `scripts/model_routing.py` computes a choice:
@@ -43,7 +45,8 @@ python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host
 ```
 
 It prints `model · effort`, or `inherit` when the catalog is disabled, stale in format, or
-ambiguous (pass `--client` for Codex CLI versus desktop). When a host rejects a model, run
+ambiguous (pass `--client` when two fresh Codex catalogs disagree; snapshots older than a week
+are ignored). When a host rejects a model, run
 `mark-unavailable --host <host> --model <name>`; when the user says a model is not on their
 plan, run `declare --host <host> --unavailable <name>`. Codex names a model only when the
 user enabled `LAZY_DEV_CODEX_MODEL_MAPPING=on`; otherwise apply effort only.

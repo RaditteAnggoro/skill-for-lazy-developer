@@ -90,7 +90,7 @@ docs (subagents, config reference, app server), local CLIs (Claude Code 2.1.322,
 | Choice per delegation | `model` alias and effort on the Agent call | Documented resolution order exists, **but the observed `spawn_agent` tool took only `task_name` and `message`; subagents ran at `gpt-6.2-sol` · `xhigh`** | — |
 | Skill frontmatter model or effort | Only for `/skill-name` or `context: fork` | Not documented | — |
 | Switch the main session automatically | Not available to an agent | Only through an app-server client | Plugin APIs |
-| Discover available models | Aliases only; no list API on a subscription login | Codex refreshes a local catalog per account and client; app-server `model/list` | — |
+| Discover available models | Aliases only; no list API on a subscription login | Codex refreshes a local catalog per account (older snapshot files may remain); app-server `model/list` | — |
 | Built-in quality routing | None | None | — |
 
 **Consequence:** automatic switching first applies to **delegated work**. The main session

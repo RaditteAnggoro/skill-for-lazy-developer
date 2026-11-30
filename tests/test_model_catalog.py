@@ -22,7 +22,8 @@ NOW = datetime(2026, 11, 30, 12, 0, tzinfo=timezone.utc)
 
 
 def model(slug, efforts, description="Current model.", visibility="list"):
-    return {"slug": slug, "description": description, "visibility": visibility,
+    display = "-".join(part.upper() if part == "gpt" else part.capitalize() for part in slug.split("-"))
+    return {"slug": slug, "display_name": display, "description": description, "visibility": visibility,
             "supported_reasoning_levels": [{"effort": e} for e in efforts], "default_reasoning_level": efforts[0],
             "context_window": 200000}
 
@@ -50,7 +51,8 @@ class CatalogTestCase(unittest.TestCase):
 
     def write_codex(self, name, models, **extra):
         data = {"fetched_at": "2026-11-30T00:00:00Z", "client_version": "0.171.0", "identity": IDENTITY,
-                "models": models, **extra}
+                "models": models}
+        data.update(extra)
         (self.codex / name).write_text(json.dumps(data), encoding="utf-8")
 
     def resolve(self, host, tier, effort=None, client=None, env=None, now=NOW):
@@ -85,7 +87,7 @@ class ResolutionTests(CatalogTestCase):
         self.assertEqual(entry["resolved"]["balanced"]["model"], "gpt-6.1-sol")
 
     def test_codex_is_effort_only_unless_mapping_is_enabled(self):
-        self.assertEqual(self.resolve("codex", "balanced"), {"model": "inherit", "effort": "medium",
+        self.assertEqual(self.resolve("codex", "balanced"), {"model": "inherit", "effort": "medium", "display": "GPT-6.2-Sol",
                                                              "reason": "Codex model mapping is opt-in; effort only"})
         mapped = self.resolve("codex", "deep", env={**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"})
         self.assertEqual((mapped["model"], mapped["effort"]), ("gpt-6.2-astra", "high"))
@@ -110,6 +112,30 @@ class ResolutionTests(CatalogTestCase):
         self.assertEqual(self.resolve("codex", "balanced", env=env)["model"], "inherit")
         self.assertEqual(self.resolve("codex", "balanced", client="codex_work_desktop", env=env)["model"], "gpt-6.1-sol")
         self.assertEqual(self.resolve("codex", "light", env=env)["model"], "gpt-6-luna")  # clients agree
+
+    def test_old_snapshot_is_ignored_when_a_fresh_catalog_exists(self):
+        self.write_codex("models_cache.codex_work_desktop.json", [model("gpt-6.1-sol", FULL)],
+                         fetched_at="2026-11-03T04:48:58Z", client_version="0.166.0")
+        env = {**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"}
+        self.assertEqual(self.resolve("codex", "balanced", env=env)["model"], "gpt-6.2-sol")
+        self.assertEqual(catalog.drop_stale([{"fetched_at": "bad"}, {"fetched_at": None}]),
+                         [{"fetched_at": "bad"}, {"fetched_at": None}])
+
+    def test_retiring_models_count_as_legacy(self):
+        retiring = dict(model("gpt-6.3-sol", FULL), upgrade={"model": "gpt-6.2-sol"})
+        self.write_codex("models_cache.json", [retiring, model("gpt-6.2-sol", FULL)])
+        env = {**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"}
+        self.assertEqual(self.resolve("codex", "balanced", env=env)["model"], "gpt-6.2-sol")
+
+    def test_picker_labels_match_host_pickers(self):
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "balanced", "--display"), "Sonnet 5.5 · Medium")
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "Opus 5.5 · High")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep", "--display"), "GPT-6.2-Astra · High")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep"), "inherit · high")
+        self.cli("mark-unavailable", "--host", "claude", "--model", "opus")
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "session model · High")
+        off = {**self.env, "LAZY_DEV_MODEL_CATALOG": "off"}
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "light", "--display", env=off), "session model · Low")
 
     def test_unknown_codex_format_fails_closed(self):
         (self.codex / "models_cache.json").write_text(json.dumps({"identity": IDENTITY, "items": []}), encoding="utf-8")
@@ -182,7 +208,7 @@ class SafetyTests(CatalogTestCase):
 
     def test_disabled_catalog_writes_nothing(self):
         env = {**self.env, "LAZY_DEV_MODEL_CATALOG": "off"}
-        self.assertEqual(self.resolve("claude", "deep", env=env), {"model": "inherit", "effort": "high",
+        self.assertEqual(self.resolve("claude", "deep", env=env), {"model": "inherit", "effort": "high", "display": "inherit",
                                                                    "reason": "catalog disabled"})
         self.assertFalse(self.cache.exists())
         self.cli("disable")
