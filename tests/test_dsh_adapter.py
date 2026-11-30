@@ -20,7 +20,9 @@ class DshAdapterTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        shutil.copytree(ROOT / ".agents", self.root / ".agents")
+        # Local artifacts are gitignored and may be cloud placeholders; the adapter only needs skills.
+        shutil.copytree(ROOT / ".agents", self.root / ".agents",
+                        ignore=shutil.ignore_patterns("artifacts", "__pycache__"))
         (self.root / "AGENTS.md").write_text(
             "# Project rules\n\nKeep this line.\n", encoding="utf-8"
         )

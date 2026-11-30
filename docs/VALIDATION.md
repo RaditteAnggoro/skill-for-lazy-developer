@@ -510,3 +510,10 @@ not statistically meaningful.
 - Replies used `gua`/`lo` without mixing registers in every Indonesian message inspected.
 - The final-answer shape scorer (`score_final_answer`) is checked against sample
   answers in `tests/final_answer_cases.yaml`, not against live model handoffs.
+
+## Native efficiency P0
+
+Transcript baseline, Java chunking evaluation, the native-first execution guidance, and the
+agy-fast decision are recorded in
+[native-efficiency-p0/BASELINE_AND_FINDINGS.md](native-efficiency-p0/BASELINE_AND_FINDINGS.md).
+The live paired Codex comparison was blocked by the account usage limit.

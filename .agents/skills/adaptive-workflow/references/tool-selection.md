@@ -48,6 +48,46 @@ without observed evidence.
   data. Confirm the tool's scope and permissions before invocation. Hosts with a
   fixed inventory can still defer tool use until it provides the required evidence.
 
+## Execution efficiency
+
+Every extra model request resends the whole context, so fewer round-trips matter more
+than shorter commands. These rules never relax a tool's approval or sandbox.
+
+- **Group independent calls.** When the host accepts several tool calls in one turn, send
+  reads, searches, and status checks that do not depend on each other together. Keep a
+  call sequential when its arguments come from an earlier result, when it writes what
+  another call reads, or when order matters. In Claude Code, put the independent tool
+  calls in one message. In Codex, issue them as parallel tool calls, or run independent
+  read-only commands in one shell or code-mode call.
+- **Read large sources in steps.** Locate the file or symbol, search for the method or
+  class, read that line range, then expand to the enclosing type, callers, and tests
+  only as the question needs. Do not reread an unchanged range already in context.
+  For Java, include the annotations above the method and on the class, the superclass
+  or interface that declares it, and the bean wiring that decides whether a Spring
+  proxy applies (self-invocation bypasses it). A method excerpt cannot prove
+  transaction correctness; follow `transaction-safe-engineering` for that claim.
+- **Wait instead of polling.** For a command expected to run longer than a few seconds,
+  use the host's blocking wait, a wait window sized to the expected runtime, or a
+  completion notification. Avoid loops of one-second polls; each poll is a full model
+  request. In Claude Code, give the command a timeout that covers its runtime, or run it in
+  the background and act on the completion notice. In Codex, set the command's and the
+  follow-up poll's `yield_time_ms` to the expected runtime instead of the 1-second default
+  pattern observed in transcripts.
+- **Keep build output readable.** Prefer the project wrapper (`./mvnw`, `./gradlew`;
+  `mvnw.cmd`, `gradlew.bat` on Windows). For Maven, `-B -ntp` removes interactive and
+  download noise without hiding errors; add `-e` when a failure needs the cause chain.
+  Use `-q` only for a check whose failure you will reread from reports. For Gradle,
+  `--console=plain` removes progress redraws; `--quiet` suits a pass/fail check, and
+  `--stacktrace` a failure investigation. On a test failure, read the relevant
+  `target/surefire-reports`, `target/failsafe-reports`, or `build/test-results` file
+  instead of rerunning verbosely, and keep the first failure and its stack trace
+  intact. Never filter out compiler, test, or transaction errors to shorten output.
+- **Schedule builds safely.** Do not run two Maven or Gradle builds at once against
+  the same module outputs, local repository writes, database, or fixture. Run checks
+  concurrently only when their outputs, ports, and data are verified to be separate.
+  Quote `-D` properties for PowerShell (`"-Dtest=FooTest"`), and use the path and
+  wrapper syntax of the actual shell (PowerShell, cmd, Git Bash, or a POSIX shell).
+
 Unknown means not yet verified, not unavailable: discover it when the task needs the
 capability. If discovery cannot resolve the state, use an adequate fallback or report
 the missing evidence rather than claiming the server is absent.

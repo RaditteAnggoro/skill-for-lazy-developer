@@ -2,6 +2,8 @@
 
 Use `adaptive-workflow` to route unnamed tasks to skills in `.agents/skills/`.
 Announce the route, load relevant skills and references, and prefer adequate native tools.
+Send independent read-only tool calls together in one turn when the host allows it, and wait
+for long commands with a blocking wait or notification instead of repeated short polls.
 
 Route by outcome and consequence:
 

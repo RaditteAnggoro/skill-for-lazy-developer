@@ -29,6 +29,21 @@ architecture, security, and transaction integrity.
 
 [Context architecture](docs/context-intelligence-v4/04_PROPOSED_CONTEXT_ARCHITECTURE.md) · [Tool selection](.agents/skills/adaptive-workflow/references/tool-selection.md) · [Security boundaries](docs/context-intelligence-v4/09_SECURITY_LICENSE_REVIEW.md)
 
+### Native execution efficiency
+
+Claude Code and Codex get the same guidance for doing less redundant work. Tool approvals
+stay unchanged.
+
+| Practice | What the agent does |
+| --- | --- |
+| **Fewer round-trips** | Sends independent read-only tool calls together. A call that needs an earlier result stays sequential. |
+| **Waits instead of polls** | Uses a timeout or background completion (Claude Code) or a wait window sized to the command (Codex) instead of one-second polls. In the measured Codex sessions, polls were 30% of model requests. |
+| **Stepwise source reads** | Finds the file or symbol, then reads the line range, then expands as needed. For Java, this includes annotations, the superclass, and proxy wiring. |
+| **Readable builds** | Uses project wrappers, `mvn -B -ntp`, and Gradle `--console=plain`. Failures are read from test reports, and errors are never filtered out. |
+
+The live before/after comparison has not run yet, so no saving is claimed.
+[Baseline and findings](docs/native-efficiency-p0/BASELINE_AND_FINDINGS.md) · [P1 decision](docs/native-efficiency-p0/P1_DECISION.md)
+
 ### Enterprise financial engineering
 
 The router loads `transaction-safe-engineering` when a task involves financial or

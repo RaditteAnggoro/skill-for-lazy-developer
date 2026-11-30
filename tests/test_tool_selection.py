@@ -50,6 +50,42 @@ class ToolSelectionContractTests(unittest.TestCase):
         self.assertIn('only when relevant', text)
         self.assertIn('Tool choices do not count as additional skills', text)
 
+    def test_reference_covers_execution_efficiency_without_weakening_approvals(self):
+        text = ' '.join(REFERENCE.read_text(encoding='utf-8').split())
+        for phrase in ('## Execution efficiency', 'never relax a tool\'s approval or sandbox',
+                       'Keep a call sequential when its arguments come from an earlier result',
+                       'Read large sources in steps', 'self-invocation bypasses it',
+                       'A method excerpt cannot prove transaction correctness',
+                       'Avoid loops of one-second polls', '`-B -ntp`', '`target/surefire-reports`',
+                       '`--console=plain`', '`--stacktrace`',
+                       'Never filter out compiler, test, or transaction errors',
+                       'Do not run two Maven or Gradle builds at once', 'PowerShell'):
+            self.assertIn(phrase, text)
+        self.assertNotIn('shell-execution MCP', text)
+
+    def test_router_and_snippet_carry_only_the_short_rule(self):
+        router = ' '.join((ROOT / '.agents/skills/adaptive-workflow/SKILL.md').read_text(encoding='utf-8').split())
+        snippet = ' '.join((ROOT / 'AGENTS.snippet.md').read_text(encoding='utf-8').split())
+        for text in (router, snippet):
+            self.assertIn('independent read-only', text)
+            self.assertIn('instead of repeated short polls', text)
+            self.assertNotIn('surefire', text)
+        self.assertIn('large source files, build or test runs', router)
+        self.assertLessEqual(len(snippet.split()), 640)
+
+    def test_efficiency_rules_cover_claude_code_and_codex(self):
+        reference = ' '.join(REFERENCE.read_text(encoding='utf-8').split())
+        for phrase in ('In Claude Code, put the independent tool calls in one message',
+                       'In Codex, issue them as parallel tool calls',
+                       'In Claude Code, give the command a timeout',
+                       '`yield_time_ms`'):
+            self.assertIn(phrase, reference)
+        claude = ' '.join((ROOT / 'adapters/claude/CLAUDE.snippet.md').read_text(encoding='utf-8').split())
+        codex = ' '.join((ROOT / 'AGENTS.snippet.md').read_text(encoding='utf-8').split())
+        for text in (claude, codex):
+            self.assertIn('independent read-only tool calls', text)
+            self.assertIn('instead of repeated short polls', text)
+
 
 if __name__ == '__main__':
     unittest.main()

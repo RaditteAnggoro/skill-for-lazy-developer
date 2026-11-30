@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Add native-first execution guidance for Claude Code and Codex: group independent
+  read-only tool calls, read large sources in steps (with Java/Spring context), wait on
+  long commands instead of short polls, keep Maven/Gradle output readable, and avoid
+  competing builds. Record the transcript baseline, Java chunking evaluation, and P1
+  decision in `docs/native-efficiency-p0/`.
 - Use a phase trace table only for work with two or more phases; single-phase answers
   close with one evidence sentence. Order the handoff as result, evidence, excluded
   items, then anything waiting on the user as the last line.

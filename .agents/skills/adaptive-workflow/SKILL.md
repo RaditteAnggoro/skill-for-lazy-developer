@@ -120,8 +120,12 @@ duplicate work. Tool choices do not count as additional skills. Never assume a l
 MCP is connected, authenticated, or successful. Do not install or configure one as a
 side effect. Fall back safely and report missing evidence when needed.
 
-For code intelligence, current documentation, browser work, live database access,
-remote repository work, or a failed provider, load the shared
+Send independent read-only calls together in one turn when the host allows it; keep a
+call separate when it needs an earlier result. Wait for a long-running command with the
+host's blocking wait or notification instead of repeated short polls.
+
+For code intelligence, large source files, build or test runs, current documentation,
+browser work, live database access, remote repository work, or a failed provider, load the shared
 [`tool-selection.md`](references/tool-selection.md) only when relevant. Preserve user
 scope, database safety, private data, and remote-action authorization.
 
