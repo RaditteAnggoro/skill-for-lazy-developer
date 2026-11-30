@@ -67,6 +67,13 @@ pinned Codex models changed, re-render the role wrappers.
 - Keep one model per conversation or subagent; switching discards the prompt cache.
 - Large logs or many files need a model with enough context window.
 
+## Shadow mode
+
+Only when the user turned it on (`scripts/routing_shadow.py enable`): after each delegated task,
+run `routing_shadow.py record --host <host> --workflow <skill> --ran-model <model> --ran-effort
+<effort>` with the `choose` flags you used. It records and never switches; `report --markdown`
+summarizes agreement.
+
 ## Escalation
 
 | Condition | Action |

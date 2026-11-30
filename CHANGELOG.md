@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add opt-in routing shadow mode (`routing_shadow.py`): after `enable`, the router records the
+  `tier · effort` it would choose next to the model and effort that ran, without switching
+  anything or storing prompt text; `report --markdown` gives agreement, mismatches, and
+  suspected under-tiering. No real tasks are recorded yet.
 - Codex labels now match the Codex model picker (`GPT-6.2 Sol · Medium`). The earlier
   version-grouped form (`GPT-6.2 (GPT-6.2-Sol) · Medium`) followed a ChatGPT picker capture.
 - Codex now gets a model and a thinking effort, like Claude Code: resolution names a model by

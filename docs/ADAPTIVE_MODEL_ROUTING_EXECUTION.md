@@ -282,7 +282,7 @@ Each gets its own plan and security review.
 | 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
 | 2.3 | Recommendation and snippets | Done | Deterministic `model_routing.py recommend`; one line in the Codex, Claude Code, and DSH snippets (snippets at budget: 638/640 words, 12/12 lines); 5 mutations caught |
 | 2.4 | Opt-in enforcement hooks | Done for Claude Code; Codex deferred | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex hook names exist in the binary but the payload is unverified, so no Codex hook ships yet |
-| 3.1 | Shadow mode | Pending | — |
+| 3.1 | Shadow mode | Tooling done; collection pending (50 tasks or two weeks) | `routing_shadow.py` enable/record/report; opt-in marker; ledger without free text; 6 tests; 6 mutations caught; [SHADOW.md](adaptive-model-routing/SHADOW.md) |
 | 3.2 | Escalation activation | Pending | — |
 | 3.3 | Paired evaluation | Pending | — |
 | 3.4 | Reviewed defaults | Pending | — |

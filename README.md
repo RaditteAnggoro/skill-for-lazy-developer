@@ -67,6 +67,8 @@ vocabulary, reported as `tier · effort`:
   the Agent call; Codex role wrappers carry `model` and `model_reasoning_effort`. Names follow the
   pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 Sol · Medium`. The main session
   gets a recommendation, not a switch. Live evaluation has not run yet, so no saving is claimed.
+- **Shadow mode (opt-in):** `routing_shadow.py enable` records what the router would choose next
+  to what ran, without switching anything; `report --markdown` summarizes agreement.
 
 ```sh
 python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --small
