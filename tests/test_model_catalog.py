@@ -140,8 +140,8 @@ class ResolutionTests(CatalogTestCase):
     def test_picker_labels_match_host_pickers(self):
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "balanced", "--display"), "Sonnet 5.5 · Medium")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "Opus 5.5 · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep", "--display"), "GPT-6.2 (GPT-6.2-Astra) · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "light", "--display"), "GPT-6 (GPT-6-Luna) · Low")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep", "--display"), "GPT-6.2 Astra · High")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "light", "--display"), "GPT-6 Luna · Low")
         self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep"), "gpt-6.2-astra · high")
         self.cli("mark-unavailable", "--host", "claude", "--model", "opus")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "session model · High")

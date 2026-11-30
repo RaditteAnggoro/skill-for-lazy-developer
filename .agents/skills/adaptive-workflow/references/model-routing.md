@@ -16,7 +16,7 @@ in the current session does not need it.
   canonical name.
 - Report a choice as `tier · effort`, for example `balanced · medium`. When naming a host model,
   use the name its model picker shows (`resolve --display`), for example `Sonnet 5.5 · Medium`
-  in Claude Code or `GPT-6.2-Sol · Medium` in Codex.
+  in Claude Code or `GPT-6.2 Sol · Medium` in Codex.
 
 The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in
 `scripts/model_routing.py` computes a choice:

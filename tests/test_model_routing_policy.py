@@ -193,7 +193,7 @@ class RecommendTests(unittest.TestCase):
             (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
             env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
             with mock.patch.dict(os.environ, env):
-                for host, expected in (("codex", "suggest GPT-6 (GPT-6-Luna) · Low [light · low]"),
+                for host, expected in (("codex", "suggest GPT-6 Luna · Low [light · low]"),
                                        ("claude", "suggest Haiku 5.5 · Low [light · low]")):
                     stream = io.StringIO()
                     with redirect_stdout(stream):

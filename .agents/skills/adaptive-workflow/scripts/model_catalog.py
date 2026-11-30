@@ -303,10 +303,9 @@ def resolve(directory, codex_home, host, tier, effort=None, client=None, env=Non
     return {"model": model, "effort": chosen_effort, "display": display, "reason": reason}
 
 
-def picker_group(slug):
-    """Codex pickers group models by version (gpt-6.2-sol -> GPT-6.2)."""
-    match = SLUG.match(slug or "")
-    return "GPT-" + match.group(1) if match else None
+# The Codex picker lists each model flat and separates version and variant with a space
+# (catalog display "GPT-6.2-Sol" -> picker "GPT-6.2 Sol").
+CODEX_PICKER_NAME = re.compile(r"^(GPT-\d+(?:\.\d+)?)-(?=[A-Za-z])")
 
 
 def drift(directory, codex_home, env=None, policy=None):
@@ -342,9 +341,7 @@ def picker_label(result):
     name = result.get("display") or result["model"]
     if name == "inherit":
         name = "session model"
-    group = picker_group(result.get("model"))
-    if group and group != name:
-        name = "{} ({})".format(group, name)
+    name = CODEX_PICKER_NAME.sub(r"\1 ", name)
     return "{} · {}".format(name, result["effort"].capitalize())
 
 

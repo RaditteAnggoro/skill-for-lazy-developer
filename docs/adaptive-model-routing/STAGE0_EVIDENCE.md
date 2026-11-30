@@ -47,6 +47,17 @@ catalog, and `model_catalog.py` now ignores catalogs fetched more than a week be
 freshest one. The Claude Code picker on the same day showed Opus 5.5, Sonnet 5.5, Haiku 5.5,
 and Fable 5.2 (requires usage credits).
 
+## Correction: Codex picker names (2026-11-30)
+
+The first picker labels (`GPT-6.2 (GPT-6.2-Sol) · Medium`) were derived from a ChatGPT
+model picker capture, which groups models by version. The Codex Desktop picker lists each
+model on its own line in catalog `priority` order, omits `hide` models, and separates version
+and variant with a space: Default, GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Terra, GPT-6.1 Sol,
+GPT-6 Astra, GPT-6 Sol, GPT-6 Luna, GPT-5.6 Sol, GPT-5.6 Terra, and more below the fold.
+Effort is chosen separately (the composer chip reads `GPT-5.6 Terra Medium`). Labels now use
+the catalog `display_name` with that space, for example `GPT-6.2 Sol · Medium`. Which slider
+position maps to which effort level was not verified.
+
 ## Decision update (2026-11-30)
 
 At the user's request, Codex now gets a model and a thinking effort, like Claude Code. Role

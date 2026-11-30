@@ -65,7 +65,7 @@ vocabulary, reported as `tier · effort`:
   settings.
 - **Today:** both hosts get a model and a thinking effort. Claude Code delegations carry them on
   the Agent call; Codex role wrappers carry `model` and `model_reasoning_effort`. Names follow the
-  pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 (GPT-6.2-Sol) · Medium`. The main session
+  pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 Sol · Medium`. The main session
   gets a recommendation, not a switch. Live evaluation has not run yet, so no saving is claimed.
 
 ```sh
