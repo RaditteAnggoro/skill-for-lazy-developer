@@ -32,6 +32,21 @@ python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workf
    the posture never lowers a floor.
 4. If evidence for a decision is missing, stay on the current tier or ask once.
 
+## Availability
+
+Resolve the host model just before delegating; the shared catalog checks availability at
+most once a day across projects and makes no model request:
+
+```sh
+python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier deep
+```
+
+It prints `model · effort`, or `inherit` when the catalog is disabled, stale in format, or
+ambiguous (pass `--client` for Codex CLI versus desktop). When a host rejects a model, run
+`mark-unavailable --host <host> --model <name>`; when the user says a model is not on their
+plan, run `declare --host <host> --unavailable <name>`. Codex names a model only when the
+user enabled `LAZY_DEV_CODEX_MODEL_MAPPING=on`; otherwise apply effort only.
+
 ## Using the choice
 
 - **Delegating on Claude Code:** pass the tier's model alias and effort on the Agent call.

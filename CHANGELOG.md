@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add the daily model availability catalog (`model_catalog.py`): one cross-project cache
+  checked at most once per 24 hours, read-only Codex catalogs per client and hashed account,
+  Claude Code aliases with plan declarations, immediate unavailability records, fail-closed
+  `inherit`, and effort-only Codex resolution unless model mapping is enabled.
 - Add the model routing policy: shared English vocabulary for Claude Code and Codex
   (`light`/`balanced`/`deep` tiers, `low`–`max` effort, `economy`/`standard`/`quality`
   postures), risk floors, one-step escalation, and a deterministic `model_routing.py choose`
