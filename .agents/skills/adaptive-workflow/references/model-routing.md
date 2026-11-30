@@ -27,7 +27,8 @@ python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workf
 
 1. Take a provisional tier from the primary workflow and phase.
 2. Confirm it after a short read-only inspection; decide on code evidence, not prompt wording.
-3. Apply flags: `--multi-module`, `--interpret`, `--phase`, and `--risk` for financial,
+3. Apply flags: `--small` for a small, well-defined edit, `--multi-module`, `--interpret`,
+   `--phase`, and `--risk` for financial,
    security, data-integrity, or migration work. Risk raises to the `deep · high` floor and
    the posture never lowers a floor.
 4. If evidence for a decision is missing, stay on the current tier or ask once.

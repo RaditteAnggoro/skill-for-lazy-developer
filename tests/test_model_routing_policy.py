@@ -123,10 +123,19 @@ class ChooseTests(unittest.TestCase):
             for posture in policy["postures"]:
                 for escalated in (False, True):
                     for risks in ((), ("financial",)):
-                        result = choose(name, posture, risks=risks, escalated=escalated, multi_module=True,
-                                        interpret=True, phase="plan")
-                        self.assertNotIn(result["effort"], ("max", "ultra"))
-                        self.assertIn(result["tier"], policy["tiers"])
+                        for small in (False, True):
+                            result = choose(name, posture, risks=risks, escalated=escalated, multi_module=True,
+                                            interpret=True, phase="plan", small=small)
+                            self.assertNotIn(result["effort"], ("max", "ultra"))
+                            self.assertIn(result["tier"], policy["tiers"])
+
+    def test_small_changes_drop_to_light_except_protected_or_diagnostic_work(self):
+        self.assertEqual(self.label("lean-senior-engineering", small=True), "light · low")
+        self.assertEqual(self.label("ui-implementation", small=True), "light · low")
+        self.assertEqual(self.label("transaction-safe-engineering", small=True), "deep · high")
+        self.assertEqual(self.label("lean-senior-engineering", small=True, risks=["migration"]), "deep · high")
+        self.assertEqual(self.label("systematic-debugging", small=True), "balanced · medium")
+        self.assertEqual(self.label("architecture-map", small=True, multi_module=True), "balanced · medium")
 
     def test_unknown_inputs_fall_back_safely(self):
         result = choose("not-a-skill", "turbo")

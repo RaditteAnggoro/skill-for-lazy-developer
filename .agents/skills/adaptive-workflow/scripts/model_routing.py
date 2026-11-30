@@ -3,7 +3,7 @@
 Standard library only, so it runs wherever the skill is installed. It never calls a model.
 Usage:
   python3 model_routing.py choose --workflow systematic-debugging [--posture economy]
-      [--phase plan] [--risk financial] [--escalated] [--multi-module] [--interpret]
+      [--phase plan] [--risk financial] [--escalated] [--multi-module] [--interpret] [--small]
 On Windows, use `py -3` when `python3` is unavailable.
 """
 
@@ -25,7 +25,7 @@ def _clamp(index, size):
 
 
 def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_module=False,
-           interpret=False, policy=None):
+           interpret=False, small=False, policy=None):
     """Return the tier, effort, and reasons for one unit of work."""
     policy = policy or load_policy()
     tiers, efforts = policy["tiers"], policy["efforts"]
@@ -45,6 +45,9 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_
     if interpret and "interpretation" in entry:
         tier = entry["interpretation"]
         reasons.append("results need interpretation")
+    if small and entry.get("kind") in policy["small_change_kinds"]:
+        tier = tiers[0]
+        reasons.append("small, well-defined change")
 
     name = posture or policy["default_posture"]
     if name not in policy["postures"]:
@@ -101,10 +104,11 @@ def main(argv=None):
     pick.add_argument("--escalated", action="store_true")
     pick.add_argument("--multi-module", action="store_true")
     pick.add_argument("--interpret", action="store_true")
+    pick.add_argument("--small", action="store_true")
     pick.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     result = choose(args.workflow, args.posture, args.phase, args.risk, args.escalated,
-                    args.multi_module, args.interpret)
+                    args.multi_module, args.interpret, args.small)
     print(json.dumps(result) if args.json else result["label"])
     return 0
 

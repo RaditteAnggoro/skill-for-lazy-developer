@@ -60,13 +60,32 @@
     "user_message": {
       "type": "string",
       "minLength": 1
+    },
+    "tier": {
+      "type": "string",
+      "enum": [
+        "light",
+        "balanced",
+        "deep"
+      ]
+    },
+    "effort": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "xhigh"
+      ]
     }
   },
   "required": [
     "interaction",
     "primary",
     "supporting",
-    "user_message"
+    "user_message",
+    "tier",
+    "effort"
   ],
   "additionalProperties": false
 }

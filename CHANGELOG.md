@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Score `tier` and `effort` in the routing evaluation: the result schema requires them,
+  eleven cases declare expectations checked against the policy, and a `--small` flag keeps
+  small edits at `light · low` without lowering risk floors.
 - Add the daily model availability catalog (`model_catalog.py`): one cross-project cache
   checked at most once per 24 hours, read-only Codex catalogs per client and hashed account,
   Claude Code aliases with plan declarations, immediate unavailability records, fail-closed

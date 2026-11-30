@@ -13,6 +13,7 @@
     "quality": {"shift": 1, "ceiling": {"tier": "deep", "effort": "xhigh"}, "shift_only_for": ["implementation", "review"]}
   },
   "risk_floor": {"tier": "deep", "effort": "high"},
+  "small_change_kinds": ["implementation", "verification"],
   "risk_flags": ["financial", "security", "data-integrity", "migration"],
   "workflows": {
     "adaptive-workflow": {"default": "light", "kind": "question"},

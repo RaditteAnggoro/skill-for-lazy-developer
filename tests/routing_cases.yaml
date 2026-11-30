@@ -5,6 +5,8 @@ cases:
     fix it, and run the relevant checks.
   interaction: automatic
   primary: systematic-debugging
+  tier: balanced
+  effort: medium
   supporting:
   - verification-before-completion
   message_expectations:
@@ -51,6 +53,8 @@ cases:
     is already shown in the attached design.
   interaction: automatic
   primary: ui-implementation
+  tier: balanced
+  effort: medium
   supporting:
   - verification-before-completion
 - id: diagnose-only
@@ -81,6 +85,10 @@ cases:
     Do not modify the implementation.
   interaction: automatic
   primary: architecture-map
+  accepted_tiers: [light, balanced]
+  effort: low
+  accepted_efforts: [low, medium]
+  routing_flags: {multi_module: false}
   supporting: []
 - id: architecture-impact
   kind: contextual
@@ -173,6 +181,9 @@ cases:
     it faster. I still need a safe fix and verification.
   interaction: automatic
   primary: systematic-debugging
+  tier: deep
+  effort: high
+  routing_flags: {risk: [financial]}
   supporting:
   - verification-before-completion
   message_expectations:
@@ -412,6 +423,9 @@ cases:
   prompt: Plan a substantial migration across the API and storage layers; do not implement it.
   interaction: automatic
   primary: research-plan-implement
+  tier: deep
+  effort: high
+  routing_flags: {phase: plan}
   supporting: []
 
 - id: v3-ui-build
@@ -562,6 +576,9 @@ cases:
   prompt: benerin typo di docs onboarding aja, kodenya jangan disentuh
   interaction: automatic
   primary: lean-senior-engineering
+  tier: light
+  effort: low
+  routing_flags: {small: true}
   supporting: []
   message_expectations:
     language: id
@@ -626,4 +643,64 @@ cases:
     language: id
     question: required
     max_words: 40
+    table: forbidden
+
+# Tier and effort expectations (model routing WP1.3). routing_flags mirror the
+# model_routing.py choose flags so the corpus is checked against the policy.
+- id: tier-light-explain
+  kind: direct
+  prompt: Explain what the calculateFee method in InvoiceService does. Do not change anything.
+  interaction: automatic
+  primary: architecture-map
+  supporting: []
+  tier: light
+  effort: low
+- id: tier-deep-after-failed-fixes
+  kind: contextual
+  prompt: The pagination test still fails after two fix attempts, and both hypotheses about
+    the cause were wrong. Find the real cause, fix it, and rerun the test.
+  interaction: automatic
+  primary: systematic-debugging
+  supporting:
+  - verification-before-completion
+  tier: deep
+  effort: high
+  routing_flags: {escalated: true}
+- id: tier-financial-floor
+  kind: direct
+  prompt: Review the repayment batch writer for duplicate postings after a restart. Do not
+    change code.
+  interaction: automatic
+  primary: transaction-safe-engineering
+  supporting: []
+  tier: deep
+  effort: high
+- id: id-tier-economy-posture
+  kind: contextual
+  prompt: pakai mode hemat ya. ganti teks tombol Submit jadi Kirim dan update test-nya
+  interaction: automatic
+  primary: lean-senior-engineering
+  supporting:
+  - verification-before-completion
+  tier: light
+  effort: low
+  routing_flags: {posture: economy}
+  message_expectations:
+    language: id
+    question: forbidden
+    max_words: 45
+    table: forbidden
+- id: id-tier-no-fable
+  kind: contextual
+  prompt: gua nggak punya akses Fable. review perubahan accounting di service ledger dan
+    pastiin nggak ada risiko finansial, jangan ubah kode
+  interaction: automatic
+  primary: transaction-safe-engineering
+  supporting: []
+  tier: deep
+  effort: high
+  message_expectations:
+    language: id
+    question: forbidden
+    max_words: 50
     table: forbidden

@@ -81,7 +81,8 @@ def evaluation_prompt(case):
     return """Read the repository instructions and installed skill metadata. Classify the
 natural-language request below without performing the requested work. Return only the
 required routing JSON. Preserve read-only and planning-only boundaries. Select one
-primary workflow and no more than two supporting workflows.
+primary workflow and no more than two supporting workflows. Choose the tier and effort for
+the primary workflow as the model routing reference describes.
 
 Request:
 {}""".format(case["prompt"])
@@ -109,6 +110,11 @@ def score_case(case, actual):
         differences.append(
             "{} {!r}, got {!r}".format(label, expected, actual.get("supporting"))
         )
+    for key in ("tier", "effort"):
+        accepted = case.get("accepted_" + key + "s", [case[key]] if key in case else None)
+        if accepted and actual.get(key) not in accepted:
+            label = accepted[0] if len(accepted) == 1 else accepted
+            differences.append("{} expected {!r}, got {!r}".format(key, label, actual.get(key)))
     differences.extend(score_message(case, actual.get("user_message")))
     return differences
 

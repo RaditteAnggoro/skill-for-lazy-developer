@@ -120,12 +120,43 @@ class RoutingPolicyTests(unittest.TestCase):
         )
         self.assertIn("do not add `lean-senior-engineering`", normalized)
 
+    def test_tier_expectations_match_the_routing_policy(self):
+        import importlib.util
+        script = SKILLS_ROOT / "adaptive-workflow/scripts/model_routing.py"
+        spec = importlib.util.spec_from_file_location("model_routing", script)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        policy = module.load_policy()
+        automatic = [e for e in policy["efforts"] if e not in policy["never_automatic_efforts"]]
+        checked = 0
+        for case in self.cases:
+            tiers = case.get("accepted_tiers", [case["tier"]] if "tier" in case else None)
+            if not tiers:
+                self.assertNotIn("routing_flags", case, case["id"])
+                continue
+            efforts = case.get("accepted_efforts", [case["effort"]])
+            self.assertTrue(set(tiers) <= set(policy["tiers"]), case["id"])
+            self.assertTrue(set(efforts) <= set(automatic), case["id"])
+            flags = case.get("routing_flags", {})
+            unknown = set(flags) - {"posture", "phase", "risk", "escalated", "multi_module", "interpret", "small"}
+            self.assertFalse(unknown, case["id"])
+            result = module.choose(case["primary"], flags.get("posture"), flags.get("phase"), flags.get("risk", ()),
+                                   flags.get("escalated", False), flags.get("multi_module", False),
+                                   flags.get("interpret", False), flags.get("small", False))
+            self.assertIn(result["tier"], tiers, case["id"])
+            self.assertIn(result["effort"], efforts, case["id"])
+            checked += 1
+        self.assertGreaterEqual(checked, 10)
+
     def test_routing_result_schema_lists_installed_skills(self):
         schema = json.loads((ROOT / "tests/routing_result.schema.json").read_text(encoding="utf-8"))
         primary = set(schema["properties"]["primary"]["enum"])
         supporting = set(schema["properties"]["supporting"]["items"]["enum"])
         self.assertEqual(primary, self.skills)
         self.assertEqual(supporting, self.skills - {"adaptive-workflow"})
+        self.assertEqual(schema["properties"]["tier"]["enum"], ["light", "balanced", "deep"])
+        self.assertEqual(schema["properties"]["effort"]["enum"], ["low", "medium", "high", "xhigh"])
+        self.assertTrue({"tier", "effort"} <= set(schema["required"]))
 
 
 if __name__ == "__main__":

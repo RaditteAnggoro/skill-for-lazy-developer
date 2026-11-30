@@ -88,6 +88,25 @@ class RoutingEvalRunnerTests(unittest.TestCase):
         actual["supporting"] = ["systematic-debugging"]
         self.assertEqual(len(score_case(case, actual)), 1)
 
+    def test_scores_tier_and_effort_only_when_declared(self):
+        case = {"interaction": "automatic", "primary": "systematic-debugging", "supporting": []}
+        actual = dict(case, tier="deep", effort="xhigh", user_message="Investigating the failure.")
+        self.assertEqual(score_case(case, actual), [])
+        case.update(tier="balanced", effort="medium")
+        self.assertEqual(len(score_case(case, actual)), 2)
+        actual.update(tier="balanced", effort="medium")
+        self.assertEqual(score_case(case, actual), [])
+        case = dict(case, accepted_tiers=["light", "balanced"], accepted_efforts=["low", "medium"])
+        del case["tier"], case["effort"]
+        actual.update(tier="light", effort="low")
+        self.assertEqual(score_case(case, actual), [])
+        actual["tier"] = "deep"
+        self.assertEqual(score_case(case, actual), ["tier expected ['light', 'balanced'], got 'deep'"])
+
+    def test_prompt_asks_for_tier_and_effort(self):
+        from scripts.run_routing_evals import evaluation_prompt
+        self.assertIn("tier and effort", evaluation_prompt({"prompt": "x"}))
+
     def test_message_grader_rejects_boilerplate_and_redundant_question(self):
         case = {
             "message_expectations": {
