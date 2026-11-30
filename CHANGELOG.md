@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Document adaptive model routing in the README and the host compatibility matrix,
+  including what each host supports today.
 - Score `tier` and `effort` in the routing evaluation: the result schema requires them,
   eleven cases declare expectations checked against the policy, and a `--small` flag keeps
   small edits at `light · low` without lowering risk floors.

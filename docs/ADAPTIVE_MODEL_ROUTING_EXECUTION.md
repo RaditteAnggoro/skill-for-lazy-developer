@@ -276,7 +276,7 @@ Each gets its own plan and security review.
 | 1.1 | Routing reference and tier data | Done | `model-routing.md`, `model-tiers.json`, `scripts/model_routing.py`; 20 policy tests; router +41 tokens; data mutations caught by tests |
 | 1.2 | Daily availability catalog | Done | `scripts/model_catalog.py`; 20 tests incl. 8-process concurrency; 8 code mutations caught; resolves real CLI and desktop catalogs differently |
 | 1.3 | Routing corpus with tiers | Done (live eval pending quota) | Schema requires `tier`/`effort`; scorer and 11 tier cases; corpus checked against the policy; added the `--small` flag; 5 mutations caught |
-| 1.4 | Documentation | Pending | — |
+| 1.4 | Documentation | Done | README section, `docs/ADAPTERS.md` rows, CHANGELOG |
 | 2.1 | Role tiers | Pending | — |
 | 2.2 | Delegation policy | Pending | — |
 | 2.3 | Recommendation and snippets | Pending | — |

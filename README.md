@@ -44,6 +44,36 @@ stay unchanged.
 The live before/after comparison has not run yet, so no saving is claimed.
 [Baseline and findings](docs/native-efficiency-p0/BASELINE_AND_FINDINGS.md) · [P1 decision](docs/native-efficiency-p0/P1_DECISION.md)
 
+### Adaptive model routing (in progress)
+
+Lazy Developer matches model capability and reasoning effort to the work, so a task finishes
+correctly with fewer input and output tokens. Claude Code and Codex share one English
+vocabulary, reported as `tier · effort`:
+
+| Tier | Typical work | Default | Claude Code | Codex |
+| --- | --- | --- | --- | --- |
+| `light` | Explain, locate, small edit, known checks | `low` | haiku | luna |
+| `balanced` | Everyday coding, UI, focused fixes | `medium` | sonnet | sol |
+| `deep` | Unexplained failures, architecture, financial or security review | `high` | opus | astra |
+
+- **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
+  any language, such as "pakai mode hemat".
+- **Risk floors** keep financial, security, data-integrity, and migration work at
+  `deep · high`. Escalation moves one step, and `max` or `ultra` is never chosen automatically.
+- **Availability** is checked at most once a day in one cache shared by every project. It
+  respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
+  settings.
+- **Today:** Claude Code delegations can carry the chosen model and effort. Codex applies
+  effort only, because per-subagent model control was not observed. The main session gets a
+  recommendation, not a switch. Live evaluation has not run yet, so no saving is claimed.
+
+```sh
+python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --small
+python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier deep
+```
+
+[Plan](docs/ADAPTIVE_MODEL_ROUTING_PLAN.md) · [Execution and status](docs/ADAPTIVE_MODEL_ROUTING_EXECUTION.md) · [Routing reference](.agents/skills/adaptive-workflow/references/model-routing.md)
+
 ### Enterprise financial engineering
 
 The router loads `transaction-safe-engineering` when a task involves financial or

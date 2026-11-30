@@ -18,6 +18,9 @@ without an adapter and what each host needs.
 | Automatic recall | Codex `SessionStart` | Claude `SessionStart` | DSH pre-step with prompt |
 | Handoff | Codex `Stop` conditional | Claude `Stop` conditional | DSH `agent/turn-stopping` conditional |
 | Specialist roles | Project `.codex/agents/*.toml` | Project `.claude/agents/*.md` | Single-agent role-guided fallback; no verified subagent API |
+| Model routing vocabulary | `tier · effort` (`light`/`balanced`/`deep`, `low`–`xhigh`) | Same | Same, advisory only |
+| Per-delegation model and effort | Effort only; per-subagent model not observed in Desktop 0.169 ([evidence](adaptive-model-routing/STAGE0_EVIDENCE.md)) | Agent call `model` alias and `effort` | Not verified |
+| Model availability | Local per-client catalog, read daily by `model_catalog.py` | Documented aliases plus plan declarations | Not verified |
 
 ## Optional specialist roles
 
