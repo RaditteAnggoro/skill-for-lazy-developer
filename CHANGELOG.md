@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `scripts/measure_agent_usage.py`: project-scoped, aggregate-only token and tool usage
+  from Claude Code and Codex transcripts, with subagents counted separately and tokens split
+  per model and effort.
 - Add native-first execution guidance for Claude Code and Codex: group independent
   read-only tool calls, read large sources in steps (with Java/Spring context), wait on
   long commands instead of short polls, keep Maven/Gradle output readable, and avoid

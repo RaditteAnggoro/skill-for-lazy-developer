@@ -27,13 +27,13 @@ reproduced. Raw analysis and the analyzer stayed in a session scratchpad outside
 | Claude Code | `~/.claude/projects/<project-slug>/<session>.jsonl` | `assistant.message.usage` per `requestId` (cache read/creation), `tool_use` / `tool_result` blocks |
 
 Scope was this repository only. Codex files were selected by reading **only the header line**;
-4 of 8 local rollouts matched and the other 4 bodies were never parsed. The only Claude Code
+4 of 8 local rollouts matched and the other 4 bodies were never parsed. The 4 matching rollouts are one main session and three subagent threads (corrected 2026-11-30 with `scripts/measure_agent_usage.py`, which reproduces these totals). The only Claude Code
 transcript for this project is the session that ran the analysis, measured part-way through.
 Schemas were checked by counting event types first, not assumed.
 
 ## 3. Observed baseline
 
-| Metric | Codex (4 sessions) | Claude Code (1 session, partial) |
+| Metric | Codex (1 session + 3 subagent threads) | Claude Code (1 session, partial) |
 | --- | --- | --- |
 | User turns / model requests | 33 / 1,078 | 15 / 103 |
 | Tool calls | 1,212 `exec`, 35 other function calls, 57 MCP | 83 Bash, 7 Write, 2 Edit, 2 Read, 13 other |

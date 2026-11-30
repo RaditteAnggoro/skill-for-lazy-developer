@@ -267,7 +267,7 @@ Each gets its own plan and security review.
 | WP | Title | Status | Evidence |
 | --- | --- | --- | --- |
 | 0.1 | Host capability verification | Local checks done; live checks pending | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md) |
-| 0.2 | Usage measurement tool | Pending | — |
+| 0.2 | Usage measurement tool | Done | `scripts/measure_agent_usage.py`; reproduces P0 Codex totals (1,078 requests, 255.0 M input, 557 k output, 320 polls) and splits subagents |
 | 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
 | 1.1 | Routing reference and tier data | Pending | — |
 | 1.2 | Daily availability catalog | Pending | — |
