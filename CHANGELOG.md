@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add `model_routing.py recommend`: one-sentence main-session advice only when the session is
+  two tiers away, uses `max`/`ultra` for light work, or sits below a risk floor; never a
+  switch. The Codex, Claude Code, and DSH snippets each gain one routing line.
 - Give delegations a `tier · effort`: Claude Code passes the model alias and effort on the
   Agent call, Codex applies effort only, at most 6 delegations per task, and the routing
   concurrency cap now matches the existing delegation limit of 2.

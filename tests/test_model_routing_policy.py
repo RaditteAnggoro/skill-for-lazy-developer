@@ -154,6 +154,45 @@ class ChooseTests(unittest.TestCase):
         self.assertEqual(json.loads(stream.getvalue())["label"], "balanced · medium")
 
 
+class RecommendTests(unittest.TestCase):
+    recommend = staticmethod(model_routing.recommend)
+
+    def test_session_models_map_to_tiers_for_both_hosts(self):
+        policy = model_routing.load_policy()
+        cases = {"claude-opus-5-5": "deep", "claude-sonnet-5-5": "balanced", "claude-haiku-5-5": "light",
+                 "claude-fable-5-2": "deep", "gpt-6.2-sol": "balanced", "gpt-6.2-astra": "deep",
+                 "gpt-6-luna": "light", "gpt-6.1-terra": None, "some-other-model": None, None: None}
+        for model, tier in cases.items():
+            self.assertEqual(model_routing.session_tier(model, policy), tier, model)
+
+    def test_recommends_only_on_large_mismatch_or_floor(self):
+        self.assertEqual(self.recommend("claude-opus-5-5", "high", "lean-senior-engineering", small=True)["suggest"],
+                         "light · low")
+        self.assertEqual(self.recommend("gpt-6.2-sol", "ultra", "adaptive-workflow")["reason"], "ultra effort for light work")
+        floor = self.recommend("claude-sonnet-5-5", "medium", "transaction-safe-engineering")
+        self.assertEqual((floor["suggest"], floor["direction"]), ("deep · high", "higher"))
+        risky = self.recommend("gpt-6-luna", "low", "lean-senior-engineering", risks=["security"])
+        self.assertEqual(risky["reason"], "below the risk floor")
+        for args in (("claude-sonnet-5-5", "medium", "lean-senior-engineering"),
+                     ("claude-opus-5-5", "high", "systematic-debugging"),
+                     ("claude-sonnet-5-5", "medium", "adaptive-workflow"),
+                     ("gpt-6.2-sol", "xhigh", "adaptive-workflow"),
+                     ("gpt-6.1-terra", "ultra", "adaptive-workflow"),
+                     ("claude-opus-5-5", "high", "transaction-safe-engineering")):
+            self.assertIsNone(self.recommend(*args), args)
+
+    def test_cli_recommend_never_claims_a_switch(self):
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            model_routing.main(["recommend", "--session-model", "claude-opus-5-5", "--session-effort", "high",
+                                "--workflow", "ui-implementation", "--small"])
+        self.assertEqual(stream.getvalue().strip(), "suggest light · low (session deep · high; two tiers away)")
+        stream = io.StringIO()
+        with redirect_stdout(stream):
+            model_routing.main(["recommend", "--session-model", "claude-sonnet-5-5", "--workflow", "ui-implementation"])
+        self.assertEqual(stream.getvalue().strip(), "no recommendation")
+
+
 class TokenBudgetTests(unittest.TestCase):
     def test_router_growth_stays_small_and_reference_loads_on_demand(self):
         before = subprocess.run(["git", "show", ROUTER_BASE + ":.agents/skills/adaptive-workflow/SKILL.md"],
@@ -175,12 +214,14 @@ class TokenBudgetTests(unittest.TestCase):
                        "Never edit Claude Code or Codex configuration"):
             self.assertIn(phrase, text)
 
-    def test_snippets_did_not_grow(self):
-        for path in ("AGENTS.snippet.md", "adapters/claude/CLAUDE.snippet.md"):
+    def test_always_loaded_snippets_grow_by_one_short_line_at_most(self):
+        for path in ("AGENTS.snippet.md", "adapters/claude/CLAUDE.snippet.md", "adapters/dsh/AGENTS.dsh.md"):
             before = subprocess.run(["git", "show", ROUTER_BASE + ":" + path], cwd=ROOT, capture_output=True, text=True)
             if before.returncode != 0:
                 self.skipTest("base revision unavailable in this checkout")
-            self.assertEqual(count_tokens((ROOT / path).read_text(encoding="utf-8"))[0], count_tokens(before.stdout)[0], path)
+            growth = count_tokens((ROOT / path).read_text(encoding="utf-8"))[0] - count_tokens(before.stdout)[0]
+            self.assertLessEqual(growth, 45, path)
+            self.assertIn("tier · effort", (ROOT / path).read_text(encoding="utf-8"), path)
 
 
 if __name__ == "__main__":

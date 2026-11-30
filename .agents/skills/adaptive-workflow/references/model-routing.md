@@ -55,8 +55,9 @@ user enabled `LAZY_DEV_CODEX_MODEL_MAPPING=on`; otherwise apply effort only.
 - **Delegating on Codex:** generated role wrappers set effort only. Per-subagent model
   control is not reliable in the observed Codex versions, so recommend instead of claiming
   a switch.
-- **Main session:** never claim to switch it. Recommend a tier in one sentence only when the
-  session is two tiers away from the task or runs `max`/`ultra` for light work.
+- **Main session:** never claim to switch it. Run `model_routing.py recommend --session-model
+  <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
+  only when it prints one (two tiers away, `max`/`ultra` for light work, or below a risk floor).
 - Delegate only self-contained work that repays its task packet and cold start. At most
   2 concurrent (the delegation policy limit) and 6 total delegations per task.
 - Keep one model per conversation or subagent; switching discards the prompt cache.

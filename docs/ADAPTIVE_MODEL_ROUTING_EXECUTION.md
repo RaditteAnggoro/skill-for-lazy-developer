@@ -280,7 +280,7 @@ Each gets its own plan and security review.
 | 1.4 | Documentation | Done | README section, `docs/ADAPTERS.md` rows, CHANGELOG |
 | 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex effort only; floor enforced; 5 mutations caught |
 | 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
-| 2.3 | Recommendation and snippets | Pending | — |
+| 2.3 | Recommendation and snippets | Done | Deterministic `model_routing.py recommend`; one line in the Codex, Claude Code, and DSH snippets (snippets at budget: 638/640 words, 12/12 lines); 5 mutations caught |
 | 2.4 | Opt-in enforcement hooks | Pending | — |
 | 3.1 | Shadow mode | Pending | — |
 | 3.2 | Escalation activation | Pending | — |

@@ -3,6 +3,7 @@
 Claude Code already lists installed skills, so this snippet does not repeat the routing table.
 - Unnamed task: use `adaptive-workflow` to pick one primary and at most two supporting skills per phase; announce the route in one sentence and continue.
 - Host skills (`code-review`, `simplify`, `security-review`, `engineering:*`): use one only when the user names it; otherwise use this pack. Never load both for one task.
+- Delegations carry `tier · effort` (model alias and effort on the Agent call); suggest, never switch, the session model. Rules: `.agents/skills/adaptive-workflow/references/model-routing.md`.
 - Preserve boundaries such as diagnose only; ask one question only when a missing decision blocks safe progress.
 - Put independent read-only tool calls in one message; wait for long commands with a sized timeout or background completion instead of repeated short polls.
 - `lanjut` / `gas` / `next` alone: check `.agents/artifacts/*/handoff.md` first and continue its named or next phase without re-routing or asking.

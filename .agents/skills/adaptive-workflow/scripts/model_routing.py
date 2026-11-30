@@ -9,6 +9,7 @@ On Windows, use `py -3` when `python3` is unavailable.
 
 import argparse
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -93,6 +94,41 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_
             "label": "{} · {}".format(tier, effort), "reasons": reasons}
 
 
+def session_tier(model, policy):
+    """Map a session model name (for example claude-opus-5-5 or gpt-6.2-sol) to a tier."""
+    words = set(re.split(r"[^a-z0-9]+", (model or "").casefold()))
+    for host in policy["hosts"].values():
+        for groups in (host["families"], host.get("pending_evaluation", {})):
+            for tier, families in groups.items():
+                if words & set(families):
+                    return tier
+    return None
+
+
+def recommend(session_model, session_effort, workflow, policy=None, **flags):
+    """Return a recommendation for the main session, or None when it fits well enough."""
+    policy = policy or load_policy()
+    task = choose(workflow, policy=policy, **flags)
+    current = session_tier(session_model, policy)
+    if current is None:
+        return None  # unknown or special-purpose model: never nag
+    tiers = policy["tiers"]
+    gap = tiers.index(current) - tiers.index(task["tier"])
+    protected = "floor" in policy["workflows"].get(workflow, {}) or bool(
+        set(flags.get("risks") or ()) & set(policy["risk_flags"]))
+    reason = None
+    if protected and gap < 0:
+        reason = "below the risk floor"
+    elif abs(gap) >= 2:
+        reason = "two tiers away"
+    elif session_effort in policy["never_automatic_efforts"] and task["tier"] == tiers[0]:
+        reason = "{} effort for light work".format(session_effort)
+    if reason is None:
+        return None
+    return {"suggest": task["label"], "session": "{} · {}".format(current, session_effort or "default"),
+            "direction": "higher" if gap < 0 else "lower", "reason": reason}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Lazy Developer model routing policy")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -106,7 +142,21 @@ def main(argv=None):
     pick.add_argument("--interpret", action="store_true")
     pick.add_argument("--small", action="store_true")
     pick.add_argument("--json", action="store_true")
+    advise = sub.add_parser("recommend", help="advise on the main session model, never switch it")
+    advise.add_argument("--session-model", required=True)
+    advise.add_argument("--session-effort")
+    advise.add_argument("--workflow", required=True)
+    advise.add_argument("--posture")
+    advise.add_argument("--phase")
+    advise.add_argument("--risk", action="append", default=[])
+    advise.add_argument("--small", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "recommend":
+        advice = recommend(args.session_model, args.session_effort, args.workflow, posture=args.posture,
+                           phase=args.phase, risks=args.risk, small=args.small)
+        print("no recommendation" if advice is None else
+              "suggest {suggest} (session {session}; {reason})".format(**advice))
+        return 0
     result = choose(args.workflow, args.posture, args.phase, args.risk, args.escalated,
                     args.multi_module, args.interpret, args.small)
     print(json.dumps(result) if args.json else result["label"])

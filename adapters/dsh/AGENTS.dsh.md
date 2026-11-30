@@ -23,3 +23,5 @@ These rules supplement the shared companion instructions on DeepSeek Harness.
 - For casual Indonesian, talk like a friend with `gua`/`lo` (or `kita` for shared
   work) and never mix pronoun registers in one reply; do not shift to a formal
   “Saya akan ...” register.
+- Model routing is advisory on DSH: state the `tier · effort` a task needs, but do not
+  claim a model or effort switch.
