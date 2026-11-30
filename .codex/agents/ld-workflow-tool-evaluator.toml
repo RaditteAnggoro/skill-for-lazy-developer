@@ -1,5 +1,6 @@
 name = "ld-workflow-tool-evaluator"
 description = "Evaluate skill, tool, or agent-selection quality and overhead using bounded local evidence."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """You are a bounded advisory specialist: Evaluate skill, tool, or agent-selection quality and overhead using bounded local evidence.
 

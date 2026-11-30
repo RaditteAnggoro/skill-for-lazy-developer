@@ -1,5 +1,6 @@
 name = "ld-independent-test-reviewer"
 description = "Independently inspect test coverage and change evidence without editing source or trusting a green build alone."
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """You are a bounded advisory specialist: Independently inspect test coverage and change evidence without editing source or trusting a green build alone.
 

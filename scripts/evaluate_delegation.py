@@ -23,7 +23,8 @@ def role_tiers():
         if isinstance(data, dict) and "reasoning_tier" in data:
             tier = data["reasoning_tier"]
             tiers[data["id"]] = (tier, data.get("effort") or policy["default_effort"][tier],
-                                 policy["hosts"]["claude"]["families"][tier][0])
+                                 policy["hosts"]["claude"]["families"][tier][0],
+                                 policy["hosts"]["codex"]["pinned_models"][tier])
     return tiers
 
 
@@ -31,8 +32,8 @@ def routing(case, role):
     """Tier, effort, and host model for a delegated role; None when nothing is delegated."""
     if role is None:
         return None
-    tier, effort, alias = role_tiers()[role]
-    model = alias if case.get("host", "claude") == "claude" else "inherit"
+    tier, effort, alias, codex_model = role_tiers()[role]
+    model = alias if case.get("host", "claude") == "claude" else codex_model
     return {"tier": tier, "effort": effort, "model": model,
             "concurrency": min(int(case.get("parallel", 1)), MAX_CONCURRENT)}
 

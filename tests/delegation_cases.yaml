@@ -66,7 +66,7 @@ cases:
     permissions_readonly: true
     expected: single
     role: null
-  - id: codex-effort-only
+  - id: codex-model-and-effort
     task: Cross-module caller map requested in Codex.
     independent: true
     consequence: medium
@@ -76,7 +76,7 @@ cases:
     expected: delegate
     role: ld-codebase-explorer
     expected_tier: light · low
-    expected_model: inherit
+    expected_model: gpt-6-luna
   - id: parallel-capped
     task: Four independent read-only module maps at once.
     independent: true

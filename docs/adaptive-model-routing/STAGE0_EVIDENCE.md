@@ -47,3 +47,12 @@ catalog, and `model_catalog.py` now ignores catalogs fetched more than a week be
 freshest one. The Claude Code picker on the same day showed Opus 5.5, Sonnet 5.5, Haiku 5.5,
 and Fable 5.2 (requires usage credits).
 
+## Decision update (2026-11-30)
+
+At the user's request, Codex now gets a model and a thinking effort, like Claude Code. Role
+wrappers carry a pinned `model` and `model_reasoning_effort`; `model_catalog.py drift` compares
+the pins with the daily catalog. The observed Desktop 0.169 spawn tool still accepts neither,
+so a general spawned subagent cannot be switched; the router states the intended
+`model · effort` instead of claiming a switch. Live confirmation that Codex applies a wrapper's
+model remains pending until the usage limit resets.
+

@@ -20,7 +20,7 @@ class RoleAdapterRenderTests(unittest.TestCase):
             data = tomli.loads(text)
             self.assertEqual(data["name"], role_id)
             self.assertIn("developer_instructions", data)
-            self.assertNotIn("model", data)
+            self.assertIn(data["model"], {"gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra"})
             self.assertNotIn("sandbox_mode", data)
 
     def test_claude_wrappers_parse_and_are_read_only(self):

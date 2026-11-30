@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Codex now gets a model and a thinking effort, like Claude Code: resolution names a model by
+  default, role wrappers carry a pinned `model` with `model_reasoning_effort`, `model_catalog.py
+  drift` flags pins that no longer match the daily catalog, and labels follow the pickers
+  (`GPT-6.2 (GPT-6.2-Sol) · Medium`). `recommend --host` names the host model and effort.
 - Show host picker names in routing output (`resolve --display`, for example `Sonnet 5.5 ·
   Medium` or `GPT-6.2-Sol · Medium`), ignore Codex catalog snapshots older than a week, treat
   retiring Codex models as legacy, and correct the earlier CLI-versus-Desktop catalog claim.

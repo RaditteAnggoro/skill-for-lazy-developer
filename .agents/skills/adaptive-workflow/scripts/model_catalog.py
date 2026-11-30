@@ -19,7 +19,7 @@ Usage:
   python3 model_catalog.py declare --host claude --unavailable fable
   python3 model_catalog.py disable | enable
 Environment: LAZY_DEV_MODEL_CATALOG=off disables it; LAZY_DEV_CACHE_DIR overrides the
-location; LAZY_DEV_CODEX_MODEL_MAPPING=on lets Codex resolution name a model.
+location; LAZY_DEV_CODEX_MODEL_MAPPING=off makes Codex resolution effort-only.
 On Windows, use `py -3` when `python3` is unavailable.
 """
 
@@ -297,11 +297,30 @@ def resolve(directory, codex_home, host, tier, effort=None, client=None, env=Non
         # Several fresh catalogs (for example two accounts) disagree: never guess which one is running.
         model, display, supported, reason = "inherit", "inherit", [], "clients disagree; pass --client"
     chosen_effort = pick_effort(effort, supported, policy["efforts"] + ["ultra"])
-    if host == "codex" and env.get("LAZY_DEV_CODEX_MODEL_MAPPING", "").casefold() != "on":
-        # Effort only, but still name the model the picker would show for this tier.
-        return {"model": "inherit", "effort": chosen_effort, "display": display,
-                "reason": "Codex model mapping is opt-in; effort only"}
+    if host == "codex" and env.get("LAZY_DEV_CODEX_MODEL_MAPPING", "").casefold() == "off":
+        return {"model": "inherit", "effort": chosen_effort, "display": "inherit",
+                "reason": "Codex model mapping turned off; effort only"}
     return {"model": model, "effort": chosen_effort, "display": display, "reason": reason}
+
+
+def picker_group(slug):
+    """Codex pickers group models by version (gpt-6.2-sol -> GPT-6.2)."""
+    match = SLUG.match(slug or "")
+    return "GPT-" + match.group(1) if match else None
+
+
+def drift(directory, codex_home, env=None, policy=None):
+    """Compare the pinned Codex models (used by committed wrappers) with today's catalog."""
+    env = os.environ if env is None else env
+    policy = policy or load_policy()
+    pins = policy["hosts"]["codex"].get("pinned_models", {})
+    changes = {}
+    for tier, pinned in pins.items():
+        current = resolve(directory, codex_home, "codex", tier, env=dict(env, LAZY_DEV_CODEX_MODEL_MAPPING="on"),
+                          policy=policy)["model"]
+        if current not in ("inherit", pinned):
+            changes[tier] = {"pinned": pinned, "catalog": current}
+    return changes
 
 
 def drop_stale(entries, window=STALE_WINDOW):
@@ -323,6 +342,9 @@ def picker_label(result):
     name = result.get("display") or result["model"]
     if name == "inherit":
         name = "session model"
+    group = picker_group(result.get("model"))
+    if group and group != name:
+        name = "{} ({})".format(group, name)
     return "{} · {}".format(name, result["effort"].capitalize())
 
 
@@ -350,6 +372,7 @@ def main(argv=None, env=None):
     declare = sub.add_parser("declare")
     declare.add_argument("--host", choices=["claude", "codex"], required=True)
     declare.add_argument("--unavailable", required=True)
+    sub.add_parser("drift", help="compare pinned Codex wrapper models with today's catalog")
     sub.add_parser("disable")
     sub.add_parser("enable")
     args = parser.parse_args(argv)
@@ -377,6 +400,10 @@ def main(argv=None, env=None):
     elif args.command == "refresh":
         _, refreshed = refresh(directory, codex_home, force=args.force)
         print("refreshed" if refreshed else "fresh (checked within 24 hours)")
+    elif args.command == "drift":
+        changes = drift(directory, codex_home, env)
+        print(json.dumps(changes, indent=2) if changes else "pinned Codex models match the catalog")
+        return 1 if changes else 0
     elif args.command == "resolve":
         result = resolve(directory, codex_home, args.host, args.tier, args.effort, args.client, env)
         print(picker_label(result) if args.display else "{} · {}".format(result["model"], result["effort"]))

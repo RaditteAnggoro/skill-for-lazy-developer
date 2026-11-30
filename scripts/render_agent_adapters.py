@@ -46,7 +46,9 @@ def _instruction(role):
 def render_codex(role, model=None):
     instruction = _instruction(role).replace('"""', '\\"\\"\\"')
     _, effort = _tier(role)
-    # Effort only by default: per-subagent model control was not observed in Codex Desktop.
+    # Model and effort for every tiered role: pinned models, or today's catalog with --with-model-mapping.
+    if model is None and "reasoning_tier" in role:
+        model = routing_policy()["hosts"]["codex"]["pinned_models"][role["reasoning_tier"]]
     routing = ('model = "{}"\n'.format(model) if model else "") + (
         'model_reasoning_effort = "{}"\n'.format(effort) if effort else "")
     return (
@@ -82,7 +84,7 @@ def codex_model_mapping(role):
     env = dict(catalog.os.environ, LAZY_DEV_CODEX_MODEL_MAPPING="on")
     result = catalog.resolve(catalog.cache_dir(env), catalog.default_codex_home(env), "codex",
                              role["reasoning_tier"], role.get("effort"), env.get("LAZY_DEV_CODEX_CLIENT"), env)
-    return None if result["model"] == "inherit" else result["model"]
+    return None if result["model"] == "inherit" else result["model"]  # None falls back to the pinned model
 
 
 def rendered(host, model_mapping=False):
@@ -112,8 +114,8 @@ def main(argv=None):
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--write", action="store_true")
     parser.add_argument("--with-model-mapping", action="store_true",
-                        help="Codex only, with --write: name models from the local daily catalog. "
-                             "Mapped wrappers are user-local; commit only unmapped wrappers.")
+                        help="Codex only, with --write: take models from today's local catalog instead of the "
+                             "pinned models. Such wrappers are user-local; commit only pinned wrappers.")
     args = parser.parse_args(argv)
     if args.with_model_mapping and (args.host != "codex" or not args.write):
         parser.error("--with-model-mapping requires --host codex --write")

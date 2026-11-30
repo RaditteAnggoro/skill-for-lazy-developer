@@ -278,7 +278,7 @@ Each gets its own plan and security review.
 | 1.2 | Daily availability catalog | Done | `scripts/model_catalog.py`; 20 tests incl. 8-process concurrency; 8 code mutations caught; later: stale snapshots ignored, retiring models treated as legacy, picker names via `--display` |
 | 1.3 | Routing corpus with tiers | Done (live eval pending quota) | Schema requires `tier`/`effort`; scorer and 11 tier cases; corpus checked against the policy; added the `--small` flag; 5 mutations caught |
 | 1.4 | Documentation | Done | README section, `docs/ADAPTERS.md` rows, CHANGELOG |
-| 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex effort only; floor enforced; 5 mutations caught |
+| 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex pinned model + effort (changed 2026-11-30); floor enforced; 5 mutations caught |
 | 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
 | 2.3 | Recommendation and snippets | Done | Deterministic `model_routing.py recommend`; one line in the Codex, Claude Code, and DSH snippets (snippets at budget: 638/640 words, 12/12 lines); 5 mutations caught |
 | 2.4 | Opt-in enforcement hooks | Done for Claude Code; Codex deferred | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex hook names exist in the binary but the payload is unverified, so no Codex hook ships yet |

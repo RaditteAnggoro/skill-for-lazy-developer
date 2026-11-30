@@ -48,18 +48,19 @@ It prints `model · effort`, or `inherit` when the catalog is disabled, stale in
 ambiguous (pass `--client` when two fresh Codex catalogs disagree; snapshots older than a week
 are ignored). When a host rejects a model, run
 `mark-unavailable --host <host> --model <name>`; when the user says a model is not on their
-plan, run `declare --host <host> --unavailable <name>`. Codex names a model only when the
-user enabled `LAZY_DEV_CODEX_MODEL_MAPPING=on`; otherwise apply effort only.
+plan, run `declare --host <host> --unavailable <name>`. Both hosts get a model and an effort;
+`LAZY_DEV_CODEX_MODEL_MAPPING=off` makes Codex effort-only. After a refresh, run `drift`; if the
+pinned Codex models changed, re-render the role wrappers.
 
 ## Using the choice
 
 - **Delegating on Claude Code:** pass the tier's model alias and effort on the Agent call.
   An explicit user choice always wins.
-- **Delegating on Codex:** generated role wrappers set effort only. Per-subagent model
-  control is not reliable in the observed Codex versions, so recommend instead of claiming
-  a switch.
-- **Main session:** never claim to switch it. Run `model_routing.py recommend --session-model
-  <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
+- **Delegating on Codex:** use a role whose wrapper sets `model` and `model_reasoning_effort`.
+  When the spawn tool takes neither (observed in Codex Desktop 0.169), state the intended
+  `model · effort` in the task and do not claim the subagent switched.
+- **Main session:** never claim to switch it. Run `model_routing.py recommend --host <claude|codex>
+  --session-model <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
   only when it prints one (two tiers away, `max`/`ultra` for light work, or below a risk floor).
 - Delegate only self-contained work that repays its task packet and cold start. At most
   2 concurrent (the delegation policy limit) and 6 total delegations per task.

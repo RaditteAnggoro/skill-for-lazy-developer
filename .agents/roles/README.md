@@ -33,8 +33,8 @@ role as a sequential review rubric and must label it `execution_mode=single-agen
 A role may declare `reasoning_tier` (`light`, `balanced`, `deep`) and `effort` (`low` to
 `xhigh`) from the [model routing reference](../skills/adaptive-workflow/references/model-routing.md).
 Financial and security roles must stay at `deep · high` or above. Generated Claude Code
-wrappers carry the tier's model alias and effort. Codex wrappers carry
-`model_reasoning_effort` only; `render_agent_adapters.py --host codex --write
---with-model-mapping` adds a model from the local daily catalog for a user-local install,
-and such mapped wrappers are not committed.
+wrappers carry the tier's model alias and effort. Codex wrappers carry the
+tier's pinned `model` and `model_reasoning_effort`; `render_agent_adapters.py --host codex --write
+--with-model-mapping` takes models from today's local catalog for a user-local install, and such
+wrappers are not committed.
 

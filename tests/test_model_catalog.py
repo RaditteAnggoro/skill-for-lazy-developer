@@ -86,11 +86,21 @@ class ResolutionTests(CatalogTestCase):
         entry = next(e for e in data["entries"].values() if e["host"] == "codex")
         self.assertEqual(entry["resolved"]["balanced"]["model"], "gpt-6.1-sol")
 
-    def test_codex_is_effort_only_unless_mapping_is_enabled(self):
-        self.assertEqual(self.resolve("codex", "balanced"), {"model": "inherit", "effort": "medium", "display": "GPT-6.2-Sol",
-                                                             "reason": "Codex model mapping is opt-in; effort only"})
-        mapped = self.resolve("codex", "deep", env={**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"})
-        self.assertEqual((mapped["model"], mapped["effort"]), ("gpt-6.2-astra", "high"))
+    def test_codex_names_model_and_effort_unless_turned_off(self):
+        chosen = self.resolve("codex", "deep")
+        self.assertEqual((chosen["model"], chosen["effort"], chosen["display"]), ("gpt-6.2-astra", "high", "GPT-6.2-Astra"))
+        off = self.resolve("codex", "balanced", env={**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "off"})
+        self.assertEqual((off["model"], off["effort"]), ("inherit", "medium"))
+
+    def test_drift_compares_pins_with_the_catalog(self):
+        self.assertEqual(catalog.drift(self.cache, self.codex, self.env), {})
+        self.assertEqual(self.cli("drift"), "pinned Codex models match the catalog")
+        self.write_codex("models_cache.json", [model("gpt-6.3-sol", FULL), model("gpt-6.2-astra", FULL),
+                                               model("gpt-6-luna", FULL)])
+        catalog.refresh(self.cache, self.codex, force=True, now=NOW)
+        self.assertEqual(catalog.drift(self.cache, self.codex, self.env),
+                         {"balanced": {"pinned": "gpt-6.2-sol", "catalog": "gpt-6.3-sol"}})
+        self.assertEqual(catalog.main(["drift"], self.env), 1)
 
     def test_claude_uses_aliases_and_never_picks_fable_automatically(self):
         for tier, alias in (("light", "haiku"), ("balanced", "sonnet"), ("deep", "opus")):
@@ -130,8 +140,9 @@ class ResolutionTests(CatalogTestCase):
     def test_picker_labels_match_host_pickers(self):
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "balanced", "--display"), "Sonnet 5.5 · Medium")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "Opus 5.5 · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep", "--display"), "GPT-6.2-Astra · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep"), "inherit · high")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep", "--display"), "GPT-6.2 (GPT-6.2-Astra) · High")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "light", "--display"), "GPT-6 (GPT-6-Luna) · Low")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "deep"), "gpt-6.2-astra · high")
         self.cli("mark-unavailable", "--host", "claude", "--model", "opus")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "deep", "--display"), "session model · High")
         off = {**self.env, "LAZY_DEV_MODEL_CATALOG": "off"}

@@ -181,6 +181,26 @@ class RecommendTests(unittest.TestCase):
                      ("claude-opus-5-5", "high", "transaction-safe-engineering")):
             self.assertIsNone(self.recommend(*args), args)
 
+    def test_cli_recommend_names_host_picker_model_and_effort(self):
+        import os, tempfile
+        from unittest import mock
+        with tempfile.TemporaryDirectory() as tmp:
+            codex = Path(tmp) / "codex"
+            codex.mkdir()
+            levels = [{"effort": e} for e in ("low", "medium", "high")]
+            models = [{"slug": s, "display_name": d, "visibility": "list", "supported_reasoning_levels": levels}
+                      for s, d in (("gpt-6-luna", "GPT-6-Luna"), ("gpt-6.2-sol", "GPT-6.2-Sol"))]
+            (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
+            env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
+            with mock.patch.dict(os.environ, env):
+                for host, expected in (("codex", "suggest GPT-6 (GPT-6-Luna) · Low [light · low]"),
+                                       ("claude", "suggest Haiku 5.5 · Low [light · low]")):
+                    stream = io.StringIO()
+                    with redirect_stdout(stream):
+                        model_routing.main(["recommend", "--session-model", "gpt-6.2-astra", "--session-effort", "high",
+                                            "--workflow", "lean-senior-engineering", "--small", "--host", host])
+                    self.assertTrue(stream.getvalue().startswith(expected), stream.getvalue())
+
     def test_cli_recommend_never_claims_a_switch(self):
         stream = io.StringIO()
         with redirect_stdout(stream):

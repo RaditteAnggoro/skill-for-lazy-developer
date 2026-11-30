@@ -257,7 +257,8 @@ Adopted as defaults; change any of them before stage 1 if needed:
    `ultra` never automatic.
 2. One automatic escalation step per task, reported in the final answer.
 3. Main-session recommendation only on a large mismatch.
-4. Codex: effort-only by default; model mapping opt-in.
+4. Codex: model and effort by default, like Claude Code (user decision, 2026-11-30); wrappers
+   use pinned models checked daily for drift; `LAZY_DEV_CODEX_MODEL_MAPPING=off` opts out.
 5. DSH: advisory only until stage 4.
 6. The availability cache is a Lazy Developer file in the user cache directory; Claude Code
    and Codex configuration is never edited automatically.

@@ -44,6 +44,7 @@ class RoleTierValidationTests(unittest.TestCase):
         self.assertEqual(validate_role(data, "no-tier.yaml"), [])
         self.assertNotIn("model:", render.render_claude(data))
         self.assertNotIn("model_reasoning_effort", render.render_codex(data))
+        self.assertNotIn("model =", render.render_codex(data))
 
     def test_invalid_tier_and_never_automatic_effort_are_rejected(self):
         for change, message in (({"reasoning_tier": "turbo"}, "reasoning_tier"),
@@ -74,12 +75,12 @@ class WrapperRenderTests(unittest.TestCase):
             self.assertEqual(data["tools"], "Read, Grep, Glob")
             self.assertNotEqual(data["model"], "fable")
 
-    def test_codex_wrappers_are_effort_only_by_default(self):
+    def test_codex_wrappers_carry_pinned_model_and_effort(self):
         generated = render.rendered("codex")
-        for role_id, (_, effort, _) in EXPECTED_TIERS.items():
+        pins = {"light": "gpt-6-luna", "balanced": "gpt-6.2-sol", "deep": "gpt-6.2-astra"}
+        for role_id, (tier, effort, _) in EXPECTED_TIERS.items():
             data = tomli.loads(generated[role_id])
-            self.assertEqual(data["model_reasoning_effort"], effort, role_id)
-            self.assertNotIn("model", data)
+            self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], effort), role_id)
 
     def test_committed_wrappers_match_unmapped_render(self):
         for host in ("claude", "codex"):
@@ -102,7 +103,7 @@ class WrapperRenderTests(unittest.TestCase):
                 (codex / "models_cache.json").write_text("{broken", encoding="utf-8")
                 with mock.patch.dict(os.environ, {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache2")}):
                     fallback = render.rendered("codex", model_mapping=True)
-                self.assertNotIn("model", tomli.loads(fallback["ld-codebase-explorer"]))
+                self.assertEqual(tomli.loads(fallback["ld-codebase-explorer"])["model"], "gpt-6-luna")
 
     def test_model_mapping_is_codex_write_only(self):
         for argv in (["--host", "codex", "--check", "--with-model-mapping"],

@@ -44,7 +44,9 @@
     "codex": {
       "families": {"light": ["luna"], "balanced": ["sol"], "deep": ["astra"]},
       "excluded_families": ["terra"],
-      "model_mapping": "opt-in"
+      "model_mapping": "default",
+      "pinned_models": {"light": "gpt-6-luna", "balanced": "gpt-6.2-sol", "deep": "gpt-6.2-astra"},
+      "pinned_checked": "2026-11-30 Codex catalog (client 0.171.0)"
     }
   },
   "limits": {

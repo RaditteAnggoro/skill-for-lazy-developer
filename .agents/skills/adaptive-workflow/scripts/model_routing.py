@@ -14,6 +14,7 @@ from pathlib import Path
 import sys
 
 DATA = Path(__file__).resolve().parents[1] / "references" / "model-tiers.json"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 def load_policy(path=DATA):
@@ -150,12 +151,22 @@ def main(argv=None):
     advise.add_argument("--phase")
     advise.add_argument("--risk", action="append", default=[])
     advise.add_argument("--small", action="store_true")
+    advise.add_argument("--host", choices=["claude", "codex"], help="also name the host picker model and effort")
     args = parser.parse_args(argv)
     if args.command == "recommend":
         advice = recommend(args.session_model, args.session_effort, args.workflow, posture=args.posture,
                            phase=args.phase, risks=args.risk, small=args.small)
-        print("no recommendation" if advice is None else
-              "suggest {suggest} (session {session}; {reason})".format(**advice))
+        if advice is None:
+            print("no recommendation")
+            return 0
+        label = advice["suggest"]
+        if args.host:
+            import model_catalog  # same directory; imported lazily because it imports this module
+            tier, effort = advice["suggest"].split(" · ")
+            result = model_catalog.resolve(model_catalog.cache_dir(), model_catalog.default_codex_home(),
+                                           args.host, tier, effort)
+            label = "{} [{}]".format(model_catalog.picker_label(result), advice["suggest"])
+        print("suggest {} (session {}; {})".format(label, advice["session"], advice["reason"]))
         return 0
     result = choose(args.workflow, args.posture, args.phase, args.risk, args.escalated,
                     args.multi_module, args.interpret, args.small)

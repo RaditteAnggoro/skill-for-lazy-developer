@@ -59,7 +59,7 @@ class DelegationPolicyTests(unittest.TestCase):
         hosts = {case.get("host", "claude") for case in expected}
         self.assertEqual(hosts, {"claude", "codex"})
         codex = trace(next(case for case in self.cases if case.get("host") == "codex"))
-        self.assertEqual(codex["routing"]["model"], "inherit")
+        self.assertEqual(codex["routing"]["model"], "gpt-6-luna")
 
     def test_wrong_routing_expectations_are_rejected(self):
         case = next(case for case in self.cases if case["id"] == "financial-restart")

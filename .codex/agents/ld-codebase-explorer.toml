@@ -1,5 +1,6 @@
 name = "ld-codebase-explorer"
 description = "Locate code ownership, symbols, callers, dependencies, and API/data flow in a bounded repository area."
+model = "gpt-6-luna"
 model_reasoning_effort = "low"
 developer_instructions = """You are a bounded advisory specialist: Locate code ownership, symbols, callers, dependencies, and API/data flow in a bounded repository area.
 
