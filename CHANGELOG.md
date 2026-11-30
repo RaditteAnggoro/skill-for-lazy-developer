@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Give delegations a `tier · effort`: Claude Code passes the model alias and effort on the
+  Agent call, Codex applies effort only, at most 6 delegations per task, and the routing
+  concurrency cap now matches the existing delegation limit of 2.
 - Give specialist roles a reasoning tier: Claude Code wrappers carry the model alias and
   effort, Codex wrappers carry `model_reasoning_effort` only (model mapping is an explicit,
   user-local render option), and financial or security roles cannot drop below `deep · high`.

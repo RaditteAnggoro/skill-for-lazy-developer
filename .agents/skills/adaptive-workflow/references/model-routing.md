@@ -58,7 +58,7 @@ user enabled `LAZY_DEV_CODEX_MODEL_MAPPING=on`; otherwise apply effort only.
 - **Main session:** never claim to switch it. Recommend a tier in one sentence only when the
   session is two tiers away from the task or runs `max`/`ultra` for light work.
 - Delegate only self-contained work that repays its task packet and cold start. At most
-  3 concurrent and 6 total delegations per task.
+  2 concurrent (the delegation policy limit) and 6 total delegations per task.
 - Keep one model per conversation or subagent; switching discards the prompt cache.
 - Large logs or many files need a model with enough context window.
 

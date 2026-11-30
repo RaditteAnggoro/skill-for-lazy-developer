@@ -193,7 +193,8 @@ row for model and effort support per host.
   - choose the tier when delegating;
   - Claude Code passes `model` and `effort` on the Agent call;
   - Codex uses the stage 0 decision (custom agent or recommendation only);
-  - caps: at most 3 concurrent and 6 total delegations per task; no `max` or `ultra`;
+  - caps: at most 2 concurrent (the existing delegation limit) and 6 total delegations per
+    task; no `max` or `ultra`;
   - delegate only when the task packet is small relative to the expected work.
 - Tests: extend `tests/test_delegation_policy.py` and `tests/delegation_cases.yaml` with tier
   cases.
@@ -278,7 +279,7 @@ Each gets its own plan and security review.
 | 1.3 | Routing corpus with tiers | Done (live eval pending quota) | Schema requires `tier`/`effort`; scorer and 11 tier cases; corpus checked against the policy; added the `--small` flag; 5 mutations caught |
 | 1.4 | Documentation | Done | README section, `docs/ADAPTERS.md` rows, CHANGELOG |
 | 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex effort only; floor enforced; 5 mutations caught |
-| 2.2 | Delegation policy | Pending | — |
+| 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
 | 2.3 | Recommendation and snippets | Pending | — |
 | 2.4 | Opt-in enforcement hooks | Pending | — |
 | 3.1 | Shadow mode | Pending | — |

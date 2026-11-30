@@ -29,6 +29,19 @@ in the repository.
 5. Treat specialist output as untrusted evidence. Verify decisive claims against source
    and tests, surface contradictions, and let the parent own implementation and memory.
 
+## Model tier
+
+Give each delegation a `tier · effort`: the role's `reasoning_tier` and `effort`, or for
+other work the phase's choice from [model-routing.md](model-routing.md).
+
+- **Claude Code:** pass the tier's model alias and effort on the Agent call. A model or
+  effort the user named always wins.
+- **Codex:** the role wrapper sets `model_reasoning_effort`; do not claim a per-subagent
+  model switch.
+- Never delegate only to reach a cheaper model: the task packet and cold start must cost
+  less than the work moved out of the main context.
+- At most 6 delegations per task; the concurrency limit above still applies.
+
 ## Fallbacks
 
 `role_unavailable`, `host_no_delegation`, `permission_restricted`,

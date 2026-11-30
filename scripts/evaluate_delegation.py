@@ -8,6 +8,46 @@ import sys
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+
+MAX_CONCURRENT = 2
+
+
+def role_tiers():
+    from scripts.validate_roles import load_roles, routing_policy
+    policy = routing_policy()
+    tiers = {}
+    for _, data in load_roles():
+        if isinstance(data, dict) and "reasoning_tier" in data:
+            tier = data["reasoning_tier"]
+            tiers[data["id"]] = (tier, data.get("effort") or policy["default_effort"][tier],
+                                 policy["hosts"]["claude"]["families"][tier][0])
+    return tiers
+
+
+def routing(case, role):
+    """Tier, effort, and host model for a delegated role; None when nothing is delegated."""
+    if role is None:
+        return None
+    tier, effort, alias = role_tiers()[role]
+    model = alias if case.get("host", "claude") == "claude" else "inherit"
+    return {"tier": tier, "effort": effort, "model": model,
+            "concurrency": min(int(case.get("parallel", 1)), MAX_CONCURRENT)}
+
+
+def routing_matches(actual, case):
+    expected = {"label": case.get("expected_tier"), "model": case.get("expected_model"),
+                "concurrency": case.get("expected_concurrency")}
+    if not any(expected.values()):
+        return True
+    if actual is None:
+        return False
+    label = "{} · {}".format(actual["tier"], actual["effort"])
+    return all(value is None or value == observed for value, observed in
+               ((expected["label"], label), (expected["model"], actual["model"]),
+                (expected["concurrency"], actual["concurrency"])))
 
 
 def decide(case):
@@ -37,7 +77,7 @@ def trace(case):
     return {
         "id": case["id"], "decision": decision, "role": role,
         "execution_mode": "simulated-delegation", "live_dispatch": False,
-        "fallback_reason": None, "evidence_level": "SIMULATED",
+        "fallback_reason": None, "evidence_level": "SIMULATED", "routing": routing(case, role),
     }
 
 
@@ -52,7 +92,8 @@ def main(argv=None):
         record = trace(case)
         record["expected"] = case["expected"]
         record["expected_role"] = case.get("role")
-        record["passed"] = record["decision"] == case["expected"] and record["role"] == case.get("role")
+        record["passed"] = record["decision"] == case["expected"] and record["role"] == case.get("role") \
+            and routing_matches(record.get("routing"), case)
         results.append(record)
     output = {"cases": len(results), "passed": sum(item["passed"] for item in results),
               "gate_pass": all(item["passed"] for item in results), "results": results}
