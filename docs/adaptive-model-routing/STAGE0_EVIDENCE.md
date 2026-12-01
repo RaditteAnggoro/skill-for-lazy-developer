@@ -67,3 +67,49 @@ so a general spawned subagent cannot be switched; the router states the intended
 `model · effort` instead of claiming a switch. Live confirmation that Codex applies a wrapper's
 model remains pending until the usage limit resets.
 
+
+## Live checks (2026-12-01)
+
+Run after the Codex usage limit reset, at the user's request. Both checks used synthetic
+fixtures; the Codex checks ran in a temporary `CODEX_HOME` (auth linked, nothing else from the
+user's configuration), a read-only sandbox without network, and a two-file Python fixture.
+
+**Claude Code, agent definition.** One dispatch to `ld-codebase-explorer`
+(`model: haiku`, `effort: low` in its frontmatter). The subagent transcript recorded
+`claude-haiku-5-5` on every request and `effort`, `perTurnEffort`, and `output_config.effort`
+as `low`. Status: **observed**. Claude Code transcripts therefore do record effort;
+`measure_agent_usage.py` does not extract it yet.
+
+**Codex CLI 0.167.0, app server with `multi_agent`.** Parent `gpt-6.2-sol`, turn effort
+`medium`, prompt asking for one `spawn_agent` with `agent_type` `ld-codebase-explorer`.
+
+| Run | Role wrapper | Child model · effort (`subAgentActivity` started) |
+| --- | --- | --- |
+| Observe (twice) | `model = "gpt-6-luna"`, `model_reasoning_effort = "low"` | `gpt-6-luna` · `low` |
+| Inherit | model and effort lines removed | `gpt-6.2-sol` · `medium` (the session's) |
+| Hook rewrite | lines removed; `PreToolUse` returns `updatedInput` adding `model` and `reasoning_effort` | `gpt-6.2-sol` · `medium`: the extra fields were ignored without an error |
+
+Hook payloads (hooks were trusted inside the temporary home through the app server's
+`hooks/list` and `config/batchWrite`, the same calls the Codex TUI uses after `/hooks`
+review):
+
+- `PreToolUse` fires for the spawn with `tool_name` `collaborationspawn_agent` and keys
+  `cwd`, `hook_event_name`, `model` (the caller's), `permission_mode`, `session_id`,
+  `tool_input`, `tool_name`, `tool_use_id`, `transcript_path`, `turn_id`. The spawn
+  `tool_input` holds only `agent_type`, `message`, and `task_name`.
+- `SubagentStart` and `SubagentStop` carry `agent_id`, `agent_type`, and the child's `model`.
+- A child's own tool calls reach `PreToolUse` with its `agent_type` and `model`.
+
+Status: role wrapper model and effort **observed** working; per-spawn model or effort
+**observed absent**, including through a hook rewrite.
+
+## Decision update (2026-12-01)
+
+- Codex delegation control works through role wrappers: name a role (`agent_type`) whose
+  wrapper pins `model` and `model_reasoning_effort`. A spawn without a role inherits the
+  session's model and effort. The earlier Desktop 0.169 spawns carried no `agent_type`, so
+  they inherited the session.
+- WP2.4 for Codex: **no hook ships.** A `PreToolUse` hook cannot set a spawn's model or effort,
+  so the Claude Code "fill the missing model" hook has no Codex equivalent. A logging-only
+  `SubagentStart` hook could record `agent_type` and `model` for shadow mode; it is not built,
+  because every Codex hook needs the user's own `/hooks` review.

@@ -56,9 +56,10 @@ pinned Codex models changed, re-render the role wrappers.
 
 - **Delegating on Claude Code:** pass the tier's model alias and effort on the Agent call.
   An explicit user choice always wins.
-- **Delegating on Codex:** use a role whose wrapper sets `model` and `model_reasoning_effort`.
-  When the spawn tool takes neither (observed in Codex Desktop 0.169), state the intended
-  `model · effort` in the task and do not claim the subagent switched.
+- **Delegating on Codex:** name a role (`agent_type`) whose wrapper sets `model` and
+  `model_reasoning_effort`; the child then runs with them. A spawn without a role inherits the
+  session's model and effort, and the spawn tool takes no model or effort of its own, so state
+  the intended `model · effort` and do not claim a switch.
 - **Main session:** never claim to switch it. Run `model_routing.py recommend --host <claude|codex>
   --session-model <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
   only when it prints one (two tiers away, `max`/`ultra` for light work, or below a risk floor).

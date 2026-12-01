@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Record live host checks: Claude Code applies an agent file's `model` and `effort`; Codex
+  CLI 0.167 applies a role wrapper's `model` and `model_reasoning_effort` to a spawned child,
+  while a spawn without a role inherits the session and a `PreToolUse` rewrite cannot change
+  it. No Codex routing hook ships; the routing reference now says to name a role on Codex.
 - Activate the escalation table: `model_routing.py escalate` classifies the latest failure in a
   log or a Claude Code/Codex transcript as an environment blocker (usage limit, credential,
   permission, dependency, service) or a reasoning failure, and returns one action (stop,

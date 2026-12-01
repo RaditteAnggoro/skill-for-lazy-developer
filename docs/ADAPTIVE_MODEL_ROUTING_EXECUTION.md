@@ -271,7 +271,7 @@ Each gets its own plan and security review.
 
 | WP | Title | Status | Evidence |
 | --- | --- | --- | --- |
-| 0.1 | Host capability verification | Local checks done; live checks pending | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md) |
+| 0.1 | Host capability verification | Done (live checks 2026-12-01) | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md): Claude agent `model`/`effort` observed; Codex role wrapper model/effort observed (CLI 0.167), per-spawn override absent; hook payloads recorded |
 | 0.2 | Usage measurement tool | Done | `scripts/measure_agent_usage.py`; reproduces P0 Codex totals (1,078 requests, 255.0 M input, 557 k output, 320 polls) and splits subagents |
 | 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
 | 1.1 | Routing reference and tier data | Done | `model-routing.md`, `model-tiers.json`, `scripts/model_routing.py`; 20 policy tests; router +41 tokens; data mutations caught by tests |
@@ -281,7 +281,7 @@ Each gets its own plan and security review.
 | 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex pinned model + effort (changed 2026-11-30); floor enforced; 5 mutations caught |
 | 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
 | 2.3 | Recommendation and snippets | Done | Deterministic `model_routing.py recommend`; one line in the Codex, Claude Code, and DSH snippets (snippets at budget: 638/640 words, 12/12 lines); 5 mutations caught |
-| 2.4 | Opt-in enforcement hooks | Done for Claude Code; Codex deferred | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex hook names exist in the binary but the payload is unverified, so no Codex hook ships yet |
+| 2.4 | Opt-in enforcement hooks | Done (Claude Code hook; Codex gap documented) | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex: no hook ships, because a `PreToolUse` rewrite cannot set a spawn's model or effort (observed 2026-12-01) |
 | 3.1 | Shadow mode | Tooling done; collection pending (50 tasks or two weeks) | `routing_shadow.py` enable/record/report; opt-in marker; ledger without free text; 6 tests; 6 mutations caught; [SHADOW.md](adaptive-model-routing/SHADOW.md) |
 | 3.2 | Escalation activation | Done | `model_routing.py escalate`, `classify_failure`, `escalation_action`; 11 tests over synthetic Claude Code and Codex transcripts; 7 of 8 mutations caught (1 equivalent: a redundant dependency pattern) |
 | 3.3 | Paired evaluation | Pending | — |
