@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- `measure_agent_usage.py` now splits Claude Code usage by model and effort
+  (`claude-opus-5-5 · high`) when the transcript records the effort, as Codex usage already was.
 - Record live host checks: Claude Code applies an agent file's `model` and `effort`; Codex
   CLI 0.167 applies a role wrapper's `model` and `model_reasoning_effort` to a spawned child,
   while a spawn without a role inherits the session and a `PreToolUse` rewrite cannot change

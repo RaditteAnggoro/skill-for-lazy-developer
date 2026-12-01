@@ -101,7 +101,11 @@ def claude_file(path, bucket):
                 bucket["user_turns"] += 1
         elif event.get("type") == "assistant":
             key = event.get("requestId") or event.get("uuid")
-            request = requests.setdefault(key, {"model": message.get("model") or "unknown", "usage": None})
+            model = message.get("model") or "unknown"
+            effort = event.get("effort") or event.get("perTurnEffort")
+            # Claude Code records the request's effort on the assistant event; older transcripts do not.
+            request = requests.setdefault(key, {"model": "{} · {}".format(model, effort) if effort else model,
+                                                "usage": None})
             if isinstance(message.get("usage"), dict):
                 request["usage"] = message["usage"]
             for block in content or []:

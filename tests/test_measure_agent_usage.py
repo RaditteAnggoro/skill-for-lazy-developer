@@ -43,6 +43,7 @@ class MeasureAgentUsageTests(unittest.TestCase):
         ])
         write_jsonl(claude_dir / "s1" / "subagents" / "agent-a.jsonl", [
             claude_request("r9", "claude-haiku-5-5", {"input_tokens": 5, "output_tokens": 7}),
+            dict(claude_request("r10", "claude-haiku-5-5", {"input_tokens": 3, "output_tokens": 4}), effort="low"),
         ])
         meta = {"type": "session_meta", "payload": {"cwd": str(self.project.resolve()), "source": "cli"}}
         sub_meta = {"type": "session_meta", "payload": {"cwd": str(self.project.resolve() / "sub"),
@@ -86,6 +87,7 @@ class MeasureAgentUsageTests(unittest.TestCase):
 
     def test_subagents_are_counted_separately(self):
         self.assertEqual(self.report["claude_code"]["subagent"]["by_model"]["claude-haiku-5-5"]["requests"], 1)
+        self.assertEqual(self.report["claude_code"]["subagent"]["by_model"]["claude-haiku-5-5 · low"]["output"], 4)
         codex_sub = self.report["codex"]["subagent"]
         self.assertEqual(codex_sub["sessions"], 1)
         self.assertEqual(codex_sub["by_model"]["gpt-test-luna · low"]["input_uncached"], 200)
