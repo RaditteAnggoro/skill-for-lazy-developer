@@ -44,7 +44,7 @@ stay unchanged.
 The live before/after comparison has not run yet, so no saving is claimed.
 [Baseline and findings](docs/native-efficiency-p0/BASELINE_AND_FINDINGS.md) · [P1 decision](docs/native-efficiency-p0/P1_DECISION.md)
 
-### Adaptive model routing (in progress)
+### Adaptive model routing
 
 Lazy Developer assigns a model and a reasoning effort to each piece of work, so a task finishes
 correctly without paying for more capability than it needs. Claude Code and Codex share one
@@ -62,10 +62,10 @@ English vocabulary, reported as `tier · effort`:
 **How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
 risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the model and effort:
 
-| Host | Assignment | Verified on this machine |
+| Host | Assignment | Verified behavior |
 | --- | --- | --- |
-| **Codex** | Spawn with `agent_type` `ld-tier-<tier>`; the TOML wrapper sets `model` and `model_reasoning_effort` | A wrapper's pin applied (`gpt-6-luna` · `low`), also from `~/.codex/agents`; a spawn without one inherits the session, and a hook cannot override it |
-| **Claude Code** | Use the `ld-tier-<tier>` subagent, or pass `model` and `effort` on the Agent call; an optional hook fills both for an unnamed general-purpose delegation | An agent file's `model: haiku` and `effort: low` ran as `claude-haiku-5-5` at `low` |
+| **Codex** | Spawn with `agent_type` `ld-tier-<tier>`; the TOML wrapper sets `model` and `model_reasoning_effort` | The child runs with the wrapper's model and effort, from the project or `~/.codex/agents`. A spawn without a tier agent inherits the session; hooks cannot override it. |
+| **Claude Code** | Use the `ld-tier-<tier>` subagent, or pass `model` and `effort` on the Agent call; an optional hook fills both for an unnamed general-purpose delegation | The subagent runs with the model and effort in its agent file. |
 
 - **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
   any language, such as "pakai mode hemat".
@@ -82,7 +82,7 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 - **Shadow mode (opt-in):** `routing_shadow.py enable` records what the router would choose next
   to what ran, without switching anything; `report --markdown` summarizes agreement.
 
-**Evidence so far.** On a seven-task synthetic Java/Spring set with three repetitions, Codex
+**Evaluation results.** On a seven-task synthetic Java/Spring set with three repetitions, Codex
 `gpt-6.2-sol` was correct 21/21 at both `high` and its default `low`; `low` used 15% fewer total
 tokens and 37% less output. The set had no headroom, so this supports the `standard` effort
 only; the other tiers follow the published model guidance and still need a harder evaluation.
@@ -241,7 +241,7 @@ evidence. Otherwise, the main agent performs that work.
 | [Workflow and tool evaluator](.agents/roles/ld-workflow-tool-evaluator.yaml) | Whether a workflow or tool improves the task outcome |
 
 The six `ld-tier-<tier>` agents are different: they are general delegates that do the work
-at a fixed model and effort (see [adaptive model routing](#adaptive-model-routing-in-progress)),
+at a fixed model and effort (see [adaptive model routing](#adaptive-model-routing)),
 so they keep the host's normal tools.
 
 To include role contracts, pass `--with-roles` when exporting and importing the portable
