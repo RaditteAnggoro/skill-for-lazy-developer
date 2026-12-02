@@ -61,7 +61,9 @@ vocabulary, reported as `tier · effort`:
 
 Each tier is assigned automatically: Claude Code delegations use the `ld-tier-<tier>` subagent
 or pass the model and effort on the Agent call; Codex delegations spawn the `ld-tier-<tier>`
-agent, whose wrapper pins the model and effort.
+agent, whose wrapper pins the model and effort. To use the tiers in every project, copy the agents to the
+user level: `cp .claude/agents/ld-tier-*.md ~/.claude/agents/` and
+`cp .codex/agents/ld-tier-*.toml ~/.codex/agents/`.
 
 - **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
   any language, such as "pakai mode hemat".

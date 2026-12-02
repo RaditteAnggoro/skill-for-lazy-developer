@@ -113,3 +113,11 @@ Status: role wrapper model and effort **observed** working; per-spawn model or e
   so the Claude Code "fill the missing model" hook has no Codex equivalent. A logging-only
   `SubagentStart` hook could record `agent_type` and `model` for shadow mode; it is not built,
   because every Codex hook needs the user's own `/hooks` review.
+
+## User-level tier agents (2026-12-02)
+
+After the six-tier change, the `ld-tier-*` agents were copied to `~/.claude/agents` and
+`~/.codex/agents` at the user's request. One Codex CLI 0.167.0 app-server run with a temporary
+`CODEX_HOME` that held only `agents/ld-tier-routine.toml` (no project-level agent file) spawned
+`agent_type` `ld-tier-routine`; the child ran `gpt-6-luna` · `low`, the wrapper's pin. Status:
+user-level Codex agents **observed** working. The Claude Code user-level copy was not run.
