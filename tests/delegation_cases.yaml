@@ -23,7 +23,7 @@ cases:
     permissions_readonly: true
     expected: delegate
     role: ld-financial-integrity-reviewer
-    expected_tier: deep · high
+    expected_tier: architect · xhigh
   - id: large-impact-map
     task: Map a cross-module Java caller path.
     independent: true
@@ -32,7 +32,7 @@ cases:
     permissions_readonly: true
     expected: delegate
     role: ld-codebase-explorer
-    expected_tier: light · low
+    expected_tier: routine · low
   - id: independent-review
     task: Review a substantial change with no edits.
     independent: true
@@ -41,7 +41,7 @@ cases:
     permissions_readonly: true
     expected: delegate
     role: ld-independent-test-reviewer
-    expected_tier: balanced · medium
+    expected_tier: standard · medium
   - id: unsupported-host
     task: High-consequence independent review on a host with no delegation API.
     independent: true
@@ -75,7 +75,7 @@ cases:
     host: codex
     expected: delegate
     role: ld-codebase-explorer
-    expected_tier: light · low
+    expected_tier: routine · low
     expected_model: gpt-6-luna
   - id: parallel-capped
     task: Four independent read-only module maps at once.
@@ -86,5 +86,5 @@ cases:
     parallel: 4
     expected: delegate
     role: ld-codebase-explorer
-    expected_tier: light · low
+    expected_tier: routine · low
     expected_concurrency: 2

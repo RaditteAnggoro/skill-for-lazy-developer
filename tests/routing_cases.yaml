@@ -5,7 +5,7 @@ cases:
     fix it, and run the relevant checks.
   interaction: automatic
   primary: systematic-debugging
-  tier: balanced
+  tier: standard
   effort: medium
   supporting:
   - verification-before-completion
@@ -53,7 +53,7 @@ cases:
     is already shown in the attached design.
   interaction: automatic
   primary: ui-implementation
-  tier: balanced
+  tier: standard
   effort: medium
   supporting:
   - verification-before-completion
@@ -85,7 +85,7 @@ cases:
     Do not modify the implementation.
   interaction: automatic
   primary: architecture-map
-  accepted_tiers: [light, balanced]
+  accepted_tiers: [routine, standard]
   effort: low
   accepted_efforts: [low, medium]
   routing_flags: {multi_module: false}
@@ -181,8 +181,8 @@ cases:
     it faster. I still need a safe fix and verification.
   interaction: automatic
   primary: systematic-debugging
-  tier: deep
-  effort: high
+  tier: architect
+  effort: xhigh
   routing_flags: {risk: [financial]}
   supporting:
   - verification-before-completion
@@ -423,7 +423,7 @@ cases:
   prompt: Plan a substantial migration across the API and storage layers; do not implement it.
   interaction: automatic
   primary: research-plan-implement
-  tier: deep
+  tier: architect
   effort: high
   routing_flags: {phase: plan}
   supporting: []
@@ -576,7 +576,7 @@ cases:
   prompt: benerin typo di docs onboarding aja, kodenya jangan disentuh
   interaction: automatic
   primary: lean-senior-engineering
-  tier: light
+  tier: routine
   effort: low
   routing_flags: {small: true}
   supporting: []
@@ -653,7 +653,7 @@ cases:
   interaction: automatic
   primary: architecture-map
   supporting: []
-  tier: light
+  tier: routine
   effort: low
 - id: tier-deep-after-failed-fixes
   kind: contextual
@@ -663,7 +663,7 @@ cases:
   primary: systematic-debugging
   supporting:
   - verification-before-completion
-  tier: deep
+  tier: senior
   effort: high
   routing_flags: {escalated: true}
 - id: tier-financial-floor
@@ -673,8 +673,8 @@ cases:
   interaction: automatic
   primary: transaction-safe-engineering
   supporting: []
-  tier: deep
-  effort: high
+  tier: architect
+  effort: xhigh
 - id: id-tier-economy-posture
   kind: contextual
   prompt: pakai mode hemat ya. ganti teks tombol Submit jadi Kirim dan update test-nya
@@ -682,7 +682,7 @@ cases:
   primary: lean-senior-engineering
   supporting:
   - verification-before-completion
-  tier: light
+  tier: routine
   effort: low
   routing_flags: {posture: economy}
   message_expectations:
@@ -697,8 +697,8 @@ cases:
   interaction: automatic
   primary: transaction-safe-engineering
   supporting: []
-  tier: deep
-  effort: high
+  tier: architect
+  effort: xhigh
   message_expectations:
     language: id
     question: forbidden

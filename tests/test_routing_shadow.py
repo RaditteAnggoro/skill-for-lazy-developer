@@ -48,8 +48,8 @@ class ShadowLedgerTests(unittest.TestCase):
         self.cli("enable")
         line = shadow.record(self.dir, "claude", "systematic-debugging", "claude-sonnet-5-5 ; rm -rf /", "high",
                              risks=["financial", "made up words"], now=NOW)
-        self.assertEqual(line["recommended"], {"tier": "deep", "effort": "high"})
-        self.assertEqual(line["ran"]["tier"], "balanced")
+        self.assertEqual(line["recommended"], {"tier": "architect", "effort": "xhigh"})
+        self.assertEqual(line["ran"]["tier"], "standard")
         self.assertEqual(line["ran"]["model"], "claude-sonnet-5-5rm-rf")
         self.assertEqual(line["risks"], ["financial"])
         unknown = shadow.record(self.dir, "codex", "please summarise my secret file", "gpt-6-luna", "nonsense", now=NOW)
@@ -76,12 +76,12 @@ class ShadowSummaryTests(unittest.TestCase):
 
     def test_counts_agreement_mismatch_and_under_tiering(self):
         lines = [
-            self.line("lean-senior-engineering", "balanced", "balanced", "medium", "medium"),
-            self.line("lean-senior-engineering", "balanced", "balanced", "medium", "high"),
-            self.line("systematic-debugging", "deep", "balanced", "high", "medium", risks=["financial"]),
-            self.line("architecture-map", "balanced", "deep", "medium", "high", days=3),
-            self.line("lean-senior-engineering", "balanced", None, "medium", "medium"),
-            self.line("ui-implementation", "balanced", "light", "medium", "low"),
+            self.line("lean-senior-engineering", "standard", "standard", "medium", "medium"),
+            self.line("lean-senior-engineering", "standard", "standard", "medium", "high"),
+            self.line("systematic-debugging", "architect", "standard", "xhigh", "medium", risks=["financial"]),
+            self.line("architecture-map", "standard", "architect", "medium", "high", days=3),
+            self.line("lean-senior-engineering", "standard", None, "medium", "medium"),
+            self.line("ui-implementation", "standard", "routine", "medium", "low"),
         ]
         summary = shadow.summarize(lines)
         self.assertEqual((summary["tasks"], summary["agree"], summary["tier_agree"]), (6, 1, 2))
@@ -89,16 +89,16 @@ class ShadowSummaryTests(unittest.TestCase):
                          (2, 1, 1, 1))
         self.assertEqual(summary["days"], 3)
         self.assertFalse(summary["ready"])
-        self.assertEqual(summary["mismatches"]["systematic-debugging: deep · high -> balanced · medium"], 1)
+        self.assertEqual(summary["mismatches"]["systematic-debugging: architect · xhigh -> standard · medium"], 1)
         table = shadow.markdown(summary)
         self.assertIn("| Ran below recommendation (suspected under-tiering) | 2 (40%) |", table)
         self.assertIn("| Enough data (50+ tasks or 14+ days) | no |", table)
 
     def test_ready_after_fifty_tasks_or_two_weeks(self):
-        same = [self.line("lean-senior-engineering", "balanced", "balanced", "medium", "medium")]
+        same = [self.line("lean-senior-engineering", "standard", "standard", "medium", "medium")]
         self.assertTrue(shadow.summarize(same * 50)["ready"])
         self.assertFalse(shadow.summarize(same * 49)["ready"])
-        spread = same + [self.line("lean-senior-engineering", "balanced", "balanced", "medium", "medium", days=14)]
+        spread = same + [self.line("lean-senior-engineering", "standard", "standard", "medium", "medium", days=14)]
         self.assertTrue(shadow.summarize(spread)["ready"])
 
     def test_empty_report_claims_nothing(self):

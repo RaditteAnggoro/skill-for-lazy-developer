@@ -64,9 +64,12 @@
     "tier": {
       "type": "string",
       "enum": [
-        "light",
-        "balanced",
-        "deep"
+        "routine",
+        "visual",
+        "standard",
+        "senior",
+        "architect",
+        "critical"
       ]
     },
     "effort": {

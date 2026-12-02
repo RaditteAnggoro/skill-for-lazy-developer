@@ -81,10 +81,21 @@ class ActionTests(unittest.TestCase):
     reasoning = {"class": "reasoning", "kind": None}
     blocked = {"class": "environment", "kind": "dependency"}
 
-    def test_two_refuted_hypotheses_escalate_once_then_ask(self):
+    def test_two_refuted_hypotheses_escalate_up_to_three_times_then_ask(self):
         self.assertEqual(action(self.reasoning, refuted=1)["action"], "continue")
-        self.assertEqual(action(self.reasoning, refuted=2)["action"], "escalate")
-        self.assertEqual(action(self.reasoning, refuted=2, escalations_used=1)["action"], "ask")
+        for used in (0, 1, 2):
+            result = action(self.reasoning, refuted=2, escalations_used=used)
+            self.assertEqual(result["action"], "escalate", used)
+            self.assertTrue(result["reason"].endswith("--escalated {}".format(used + 1)), result["reason"])
+        stop = action(self.reasoning, refuted=2, escalations_used=3)
+        self.assertEqual(stop["action"], "ask")
+        self.assertIn("3 automatic escalations used", stop["reason"])
+
+    def test_top_tier_asks_before_max_or_fable(self):
+        result = action(self.reasoning, refuted=2, escalations_used=1, tier="critical")
+        self.assertEqual(result["action"], "ask")
+        self.assertIn("max effort or Fable needs approval", result["reason"])
+        self.assertEqual(action(self.reasoning, refuted=2, tier="architect")["action"], "escalate")
 
     def test_same_failure_after_two_fixes_escalates(self):
         self.assertEqual(action(self.reasoning, fix_attempts=1)["action"], "continue")
@@ -105,7 +116,7 @@ class ActionTests(unittest.TestCase):
     def test_escalation_moves_one_tier(self):
         base = model_routing.choose("lean-senior-engineering")
         stepped = model_routing.choose("lean-senior-engineering", escalated=True)
-        self.assertEqual((base["tier"], stepped["tier"]), ("balanced", "deep"))
+        self.assertEqual((base["tier"], stepped["tier"]), ("standard", "senior"))
 
 
 class CliTests(unittest.TestCase):
@@ -121,8 +132,8 @@ class CliTests(unittest.TestCase):
             log.write_text(transcript("token=sk-test-123 " + PYTEST_FAIL), encoding="utf-8")
             out = self.run_cli("--log", str(log), "--fix-attempts", "2")
             self.assertEqual(out, "escalate: the same test still fails after two fix attempts; "
-                                  "rerun choose with --escalated once")
-            data = json.loads(self.run_cli("--log", str(log), "--refuted", "2", "--escalations-used", "1", "--json"))
+                                  "rerun choose with --escalated 1")
+            data = json.loads(self.run_cli("--log", str(log), "--refuted", "2", "--escalations-used", "3", "--json"))
             self.assertEqual((data["action"], data["failure"]["class"]), ("ask", "reasoning"))
             log.write_text(transcript(ENVIRONMENT["usage-limit"]), encoding="utf-8")
             out = self.run_cli("--log", str(log), "--refuted", "2")

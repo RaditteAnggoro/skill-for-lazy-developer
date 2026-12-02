@@ -3,9 +3,10 @@
 Standard library only, so it runs wherever the skill is installed. It never calls a model.
 Usage:
   python3 model_routing.py choose --workflow systematic-debugging [--posture economy]
-      [--phase plan] [--risk financial] [--escalated] [--multi-module] [--interpret] [--small]
+      [--phase plan] [--risk financial] [--escalated [N]] [--multi-module] [--interpret] [--small]
+      [--host claude|codex]
   python3 model_routing.py escalate [--log failing-output.txt] [--refuted 2] [--fix-attempts 2]
-      [--escalations-used 0] [--risk-found] [--contradictory] [--verified]
+      [--escalations-used 0] [--tier senior] [--risk-found] [--contradictory] [--verified]
 On Windows, use `py -3` when `python3` is unavailable.
 """
 
@@ -28,17 +29,32 @@ def _clamp(index, size):
     return max(0, min(size - 1, index))
 
 
-def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_module=False,
-           interpret=False, small=False, policy=None):
-    """Return the tier, effort, and reasons for one unit of work."""
+def rank(tier, policy):
+    """Position on the escalation ladder; a side tier (visual) sits at its anchor's rung."""
+    return policy["ladder"].index(policy.get("side_tiers", {}).get(tier, tier))
+
+
+def tier_effort(tier, policy, host=None):
+    if host:
+        return policy["hosts"][host]["efforts"][tier]
+    return policy["default_effort"][tier]
+
+
+def choose(workflow, posture=None, phase=None, risks=(), escalated=0, multi_module=False,
+           interpret=False, small=False, policy=None, host=None):
+    """Return the tier, effort, and reasons for one unit of work.
+
+    `escalated` counts automatic escalation steps taken so far (True counts as one). With `host`,
+    the effort is that host's effort for the tier; without it, the shared default effort.
+    """
     policy = policy or load_policy()
-    tiers, efforts = policy["tiers"], policy["efforts"]
+    ladder, efforts = policy["ladder"], policy["efforts"]
     reasons = []
 
     entry = policy["workflows"].get(workflow)
     if entry is None:
-        entry = {"default": "balanced", "kind": "unknown"}
-        reasons.append("unknown workflow: balanced default")
+        entry = {"default": "standard", "kind": "unknown"}
+        reasons.append("unknown workflow: standard default")
     tier = entry["default"]
     if phase and phase in entry.get("phases", {}):
         tier = entry["phases"][phase]
@@ -50,7 +66,7 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_
         tier = entry["interpretation"]
         reasons.append("results need interpretation")
     if small and entry.get("kind") in policy["small_change_kinds"]:
-        tier = tiers[0]
+        tier = ladder[0]
         reasons.append("small, well-defined change")
 
     name = posture or policy["default_posture"]
@@ -60,33 +76,35 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_
     rules = policy["postures"][name]
     allowed_kinds = rules.get("shift_only_for")
     if rules["shift"] and (allowed_kinds is None or entry.get("kind") in allowed_kinds):
-        shifted = tiers[_clamp(tiers.index(tier) + rules["shift"], len(tiers))]
+        shifted = ladder[_clamp(rank(tier, policy) + rules["shift"], len(ladder))]
         if shifted != tier:
             reasons.append("posture {} moves {} to {}".format(name, tier, shifted))
         tier = shifted
-    effort = policy["default_effort"][tier]
 
-    if escalated:
-        if tier != tiers[-1]:
-            tier = tiers[tiers.index(tier) + 1]
-            effort = policy["default_effort"][tier]
-            reasons.append("escalated one tier")
-        else:
-            effort = efforts[_clamp(efforts.index(effort) + 1, len(efforts))]
-            reasons.append("escalated effort")
+    steps = int(escalated or 0)
+    if steps:
+        target = _clamp(rank(tier, policy) + steps, len(ladder))
+        if ladder[target] != tier:
+            reasons.append("escalated {} step(s) to {}".format(steps, ladder[target]))
+            tier = ladder[target]
+        if rank(tier, policy) + steps > len(ladder) - 1:
+            reasons.append("at the top tier: a further step needs the user's approval")
+    effort = tier_effort(tier, policy, host)
 
     floor_needed = "floor" in entry or set(risks) & set(policy["risk_flags"])
     if floor_needed:
         floor = policy["risk_floor"]
-        if tiers.index(tier) < tiers.index(floor["tier"]):
+        if rank(tier, policy) < rank(floor["tier"], policy):
             tier = floor["tier"]
+            effort = tier_effort(tier, policy, host)
         if efforts.index(effort) < efforts.index(floor["effort"]):
             effort = floor["effort"]
         reasons.append("risk floor {} · {}".format(floor["tier"], floor["effort"]))
 
     ceiling = rules["ceiling"]
-    if tiers.index(tier) > tiers.index(ceiling["tier"]):
+    if rank(tier, policy) > rank(ceiling["tier"], policy):
         tier = ceiling["tier"]
+        reasons.append("capped at posture ceiling {}".format(ceiling["tier"]))
     if efforts.index(effort) > efforts.index(ceiling["effort"]):
         effort = ceiling["effort"]
         reasons.append("capped at posture ceiling {} · {}".format(ceiling["tier"], ceiling["effort"]))
@@ -97,39 +115,53 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=False, multi_
             "label": "{} · {}".format(tier, effort), "reasons": reasons}
 
 
-def session_tier(model, policy):
-    """Map a session model name (for example claude-opus-5-5 or gpt-6.2-sol) to a tier."""
+def session_tiers(model, policy):
+    """Every tier whose families include the session model (opus serves senior, architect, critical)."""
     words = set(re.split(r"[^a-z0-9]+", (model or "").casefold()))
+    found = []
     for host in policy["hosts"].values():
-        for groups in (host["families"], host.get("pending_evaluation", {})):
-            for tier, families in groups.items():
-                if words & set(families):
-                    return tier
-    return None
+        for families in (host["families"], host.get("ask_first", {}).get("families", {})):
+            for tier in policy["tiers"]:
+                if words & set(families.get(tier, [])) and tier not in found:
+                    found.append(tier)
+    return found
+
+
+def session_tier(model, policy):
+    """The lowest tier a session model serves (for example claude-opus-5-5 -> senior), or None."""
+    found = session_tiers(model, policy)
+    ladder_tiers = [t for t in found if t in policy["ladder"]]
+    if ladder_tiers:
+        return min(ladder_tiers, key=lambda t: rank(t, policy))
+    return found[0] if found else None
 
 
 def recommend(session_model, session_effort, workflow, policy=None, **flags):
     """Return a recommendation for the main session, or None when it fits well enough."""
     policy = policy or load_policy()
     task = choose(workflow, policy=policy, **flags)
+    served = session_tiers(session_model, policy)
+    if not served:
+        return None  # unknown model: never nag
     current = session_tier(session_model, policy)
-    if current is None:
-        return None  # unknown or special-purpose model: never nag
-    tiers = policy["tiers"]
-    gap = tiers.index(current) - tiers.index(task["tier"])
+    low = min(rank(t, policy) for t in served)
+    high = max(rank(t, policy) for t in served)
+    wanted = rank(task["tier"], policy)
     protected = "floor" in policy["workflows"].get(workflow, {}) or bool(
         set(flags.get("risks") or ()) & set(policy["risk_flags"]))
-    reason = None
-    if protected and gap < 0:
-        reason = "below the risk floor"
-    elif abs(gap) >= 2:
-        reason = "two tiers away"
-    elif session_effort in policy["never_automatic_efforts"] and task["tier"] == tiers[0]:
-        reason = "{} effort for light work".format(session_effort)
+    reason, direction = None, None
+    if protected and high < wanted:
+        reason, direction = "below the risk floor", "higher"
+    elif low - wanted >= 2:
+        reason, direction = "two tiers away", "lower"
+    elif wanted - high >= 2:
+        reason, direction = "two tiers away", "higher"
+    elif session_effort in policy["never_automatic_efforts"] and task["tier"] == policy["ladder"][0]:
+        reason, direction = "{} effort for light work".format(session_effort), "lower"
     if reason is None:
         return None
     return {"suggest": task["label"], "session": "{} · {}".format(current, session_effort or "default"),
-            "direction": "higher" if gap < 0 else "lower", "reason": reason}
+            "direction": direction, "reason": reason}
 
 
 # Environment blockers: escalating the model never fixes these, so they are reported instead.
@@ -190,8 +222,8 @@ def classify_failure(text):
 
 
 def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=0, risk_found=False,
-                      contradictory=False, verified=False, policy=None):
-    """Apply the escalation table in model-routing.md; never more than one automatic step."""
+                      contradictory=False, verified=False, tier=None, policy=None):
+    """Apply the escalation table in model-routing.md: up to the automatic step limit, then ask."""
     policy = policy or load_policy()
     failure = failure or {"class": "unknown", "kind": None}  # no log given: trust the counts
     if verified:
@@ -201,7 +233,8 @@ def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=
     if risk_found:
         return {"action": "add-risk", "reason": "risk discovered: rerun choose with --risk and extend verification"}
     if contradictory:
-        return {"action": "independent-review", "reason": "contradictory findings: one independent deep-tier reviewer"}
+        return {"action": "independent-review",
+                "reason": "contradictory findings: one independent architect-tier reviewer"}
     trigger = None
     if refuted >= 2:
         trigger = "cause unknown after two refuted hypotheses"
@@ -209,9 +242,13 @@ def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=
         trigger = "the same test still fails after two fix attempts"
     if trigger is None:
         return {"action": "continue", "reason": "no escalation condition met"}
-    if escalations_used >= policy["limits"]["automatic_escalation_steps"]:
-        return {"action": "ask", "reason": trigger + "; automatic escalation already used, ask the user"}
-    return {"action": "escalate", "reason": trigger + "; rerun choose with --escalated once"}
+    limit = policy["limits"]["automatic_escalation_steps"]
+    if escalations_used >= limit:
+        return {"action": "ask", "reason": "{}; {} automatic escalations used, stop and report the blocker".format(
+            trigger, limit)}
+    if tier and rank(tier, policy) == len(policy["ladder"]) - 1:
+        return {"action": "ask", "reason": trigger + "; already at critical, max effort or Fable needs approval"}
+    return {"action": "escalate", "reason": "{}; rerun choose with --escalated {}".format(trigger, escalations_used + 1)}
 
 
 def main(argv=None):
@@ -222,7 +259,9 @@ def main(argv=None):
     pick.add_argument("--posture")
     pick.add_argument("--phase")
     pick.add_argument("--risk", action="append", default=[])
-    pick.add_argument("--escalated", action="store_true")
+    pick.add_argument("--escalated", type=int, nargs="?", const=1, default=0,
+                      help="automatic escalation steps taken so far (bare flag = 1)")
+    pick.add_argument("--host", choices=["claude", "codex"], help="use that host's effort for the tier")
     pick.add_argument("--multi-module", action="store_true")
     pick.add_argument("--interpret", action="store_true")
     pick.add_argument("--small", action="store_true")
@@ -241,6 +280,7 @@ def main(argv=None):
     esc.add_argument("--refuted", type=int, default=0, help="hypotheses refuted so far")
     esc.add_argument("--fix-attempts", type=int, default=0, help="fix attempts on the same failing test")
     esc.add_argument("--escalations-used", type=int, default=0)
+    esc.add_argument("--tier", help="the current tier, so the top tier asks instead of escalating")
     esc.add_argument("--risk-found", action="store_true")
     esc.add_argument("--contradictory", action="store_true")
     esc.add_argument("--verified", action="store_true")
@@ -254,14 +294,14 @@ def main(argv=None):
                 handle.seek(max(0, handle.tell() - LOG_LIMIT))
                 failure = classify_failure(handle.read().decode("utf-8", "replace"))
         result = escalation_action(failure, args.refuted, args.fix_attempts, args.escalations_used,
-                                   args.risk_found, args.contradictory, args.verified)
+                                   args.risk_found, args.contradictory, args.verified, args.tier)
         if failure is not None:
             result["failure"] = failure
         print(json.dumps(result) if args.json else "{}: {}".format(result["action"], result["reason"]))
         return 0
     if args.command == "recommend":
         advice = recommend(args.session_model, args.session_effort, args.workflow, posture=args.posture,
-                           phase=args.phase, risks=args.risk, small=args.small)
+                           phase=args.phase, risks=args.risk, small=args.small, host=args.host)
         if advice is None:
             print("no recommendation")
             return 0
@@ -275,7 +315,7 @@ def main(argv=None):
         print("suggest {} (session {}; {})".format(label, advice["session"], advice["reason"]))
         return 0
     result = choose(args.workflow, args.posture, args.phase, args.risk, args.escalated,
-                    args.multi_module, args.interpret, args.small)
+                    args.multi_module, args.interpret, args.small, host=args.host)
     print(json.dumps(result) if args.json else result["label"])
     return 0
 

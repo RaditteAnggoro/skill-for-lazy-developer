@@ -225,7 +225,8 @@ def refresh(directory, codex_home, force=False, now=None, policy=None):
     with Lock(directory / "model-catalog.lock"):
         catalog = read_catalog(path)
         checked = catalog.get("checked_at")
-        fresh = checked and now - datetime.fromisoformat(checked) < TTL
+        # A catalog resolved for another tier list (an older policy) is refreshed at once.
+        fresh = checked and now - datetime.fromisoformat(checked) < TTL and catalog.get("tiers") == policy["tiers"]
         if fresh and not force:
             return catalog, False
         previous = catalog["entries"]
@@ -234,7 +235,8 @@ def refresh(directory, codex_home, force=False, now=None, policy=None):
         entries.update(claude_entry(policy, previous))
         for entry in entries.values():
             entry["checked_at"] = now.isoformat()
-        catalog = {"schema_version": SCHEMA_VERSION, "checked_at": now.isoformat(), "entries": entries}
+        catalog = {"schema_version": SCHEMA_VERSION, "checked_at": now.isoformat(), "tiers": policy["tiers"],
+                   "entries": entries}
         write_catalog(path, catalog)
         return catalog, True
 
@@ -277,7 +279,7 @@ def pick_effort(requested, supported, ladder):
 def resolve(directory, codex_home, host, tier, effort=None, client=None, env=None, now=None, policy=None):
     env = os.environ if env is None else env
     policy = policy or load_policy()
-    effort = effort or policy["default_effort"][tier]
+    effort = effort or policy["hosts"][host]["efforts"][tier]
     if disabled(directory, env):
         return {"model": "inherit", "effort": effort, "display": "inherit", "reason": "catalog disabled"}
     catalog, _ = refresh(directory, codex_home, now=now, policy=policy)
@@ -342,7 +344,8 @@ def picker_label(result):
     if name == "inherit":
         name = "session model"
     name = CODEX_PICKER_NAME.sub(r"\1 ", name)
-    return "{} · {}".format(name, result["effort"].capitalize())
+    effort = result["effort"]
+    return "{} · {}".format(name, "XHigh" if effort == "xhigh" else effort.capitalize())
 
 
 def default_codex_home(env=None):
@@ -359,7 +362,7 @@ def main(argv=None, env=None):
     fresh.add_argument("--force", action="store_true")
     res = sub.add_parser("resolve")
     res.add_argument("--host", choices=["claude", "codex"], required=True)
-    res.add_argument("--tier", choices=["light", "balanced", "deep"], required=True)
+    res.add_argument("--tier", choices=load_policy()["tiers"], required=True)
     res.add_argument("--effort")
     res.add_argument("--client")
     res.add_argument("--display", action="store_true", help="print the name shown in the host model picker")

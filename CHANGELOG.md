@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Six routing tiers with automatic model and effort.** `light`/`balanced`/`deep` become
+  `routine`, `visual`, `standard`, `senior`, `architect`, and `critical`, each with a model and
+  effort per host taken from the user's GPT and Claude references (for example `senior` is
+  GPT-6.2 Sol · XHigh on Codex and Opus 5.5 · High on Claude Code). `standard` stays at medium
+  effort, as the WP0.3 baseline supports. New `ld-tier-<tier>` agents for both hosts assign the
+  model and effort by agent type, which is the only way Codex can set them per delegation. The
+  risk floor rises to `architect · xhigh`, escalation climbs up to three tiers per task, and
+  `max`, `ultra`, and Fable 5.2 still need the user's approval. The Claude Code hook now fills
+  the effort as well as the model, and cached catalogs refresh when the tier list changes.
 - Add `scripts/run_model_routing_eval.py`, a paired Codex evaluation on a synthetic
   Java/Spring workspace (fixed-high, host-default, and tiered arms; isolated `CODEX_HOME`;
   resumable). The stage 0 baseline: both arms 21/21 correct; the host default (`low`) used 15%

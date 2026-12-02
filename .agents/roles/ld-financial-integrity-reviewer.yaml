@@ -4,8 +4,8 @@ purpose: Challenge idempotency, retries, transaction boundaries, ledger balancin
 trigger:
   when: [financial-write-path, batch-retry, posting-ledger, reconciliation, money-movement]
   avoid: [small-ui-change, simple-read-only-explanation, unrelated-frontend-copy]
-reasoning_tier: deep
-effort: high
+reasoning_tier: architect
+effort: xhigh
 scopes: [analysis, review, verification]
 write_permission: false
 external_side_effects: false

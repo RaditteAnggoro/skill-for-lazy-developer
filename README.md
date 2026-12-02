@@ -50,29 +50,37 @@ Lazy Developer matches model capability and reasoning effort to the work, so a t
 correctly with fewer input and output tokens. Claude Code and Codex share one English
 vocabulary, reported as `tier · effort`:
 
-| Tier | Typical work | Default | Claude Code | Codex |
-| --- | --- | --- | --- | --- |
-| `light` | Explain, locate, small edit, known checks | `low` | haiku | luna |
-| `balanced` | Everyday coding, UI, focused fixes | `medium` | sonnet | sol |
-| `deep` | Unexplained failures, architecture, financial or security review | `high` | opus | astra |
+| Tier | Typical work | Codex | Claude Code |
+| --- | --- | --- | --- |
+| `routine` | Parse, format, extract, small edits, simple logs | GPT-6 Luna · Low | Haiku 5.5 · Low |
+| `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.5 · Medium |
+| `standard` | Everyday coding, tests, feature work | GPT-6.2 Sol · Medium | Sonnet 5.5 · Medium |
+| `senior` | Complex or cross-module work, debugging | GPT-6.2 Sol · XHigh | Opus 5.5 · High |
+| `architect` | Architecture, security, financial logic | GPT-6.2 Astra · High | Opus 5.5 · XHigh |
+| `critical` | Incidents, complex migrations, unresolved failures | GPT-6.2 Astra · XHigh | Opus 5.5 · XHigh |
+
+Each tier is assigned automatically: Claude Code delegations use the `ld-tier-<tier>` subagent
+or pass the model and effort on the Agent call; Codex delegations spawn the `ld-tier-<tier>`
+agent, whose wrapper pins the model and effort.
 
 - **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
   any language, such as "pakai mode hemat".
 - **Risk floors** keep financial, security, data-integrity, and migration work at
-  `deep · high`. Escalation moves one step, and `max` or `ultra` is never chosen automatically.
+  `architect · xhigh`. Escalation climbs one tier per trigger, at most three times per task.
+  `max`, `ultra`, and Fable 5.2 (usage credits) are used only after you agree.
 - **Availability** is checked at most once a day in one cache shared by every project. It
   respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
   settings.
-- **Today:** both hosts get a model and a thinking effort. Claude Code delegations carry them on
-  the Agent call; Codex role wrappers carry `model` and `model_reasoning_effort`. Names follow the
-  pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 Sol · Medium`. The main session
-  gets a recommendation, not a switch. Live evaluation has not run yet, so no saving is claimed.
+- **Today:** names follow the pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 Sol · Medium`.
+  The main session gets a recommendation, not a switch. The tier table follows your model
+  references; only the `standard` effort is backed by this repository's baseline, so no
+  saving is claimed for the other tiers yet.
 - **Shadow mode (opt-in):** `routing_shadow.py enable` records what the router would choose next
   to what ran, without switching anything; `report --markdown` summarizes agreement.
 
 ```sh
 python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --small
-python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier deep
+python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier senior
 ```
 
 [Plan](docs/ADAPTIVE_MODEL_ROUTING_PLAN.md) · [Execution and status](docs/ADAPTIVE_MODEL_ROUTING_EXECUTION.md) · [Routing reference](.agents/skills/adaptive-workflow/references/model-routing.md)

@@ -18,7 +18,7 @@ without an adapter and what each host needs.
 | Automatic recall | Codex `SessionStart` | Claude `SessionStart` | DSH pre-step with prompt |
 | Handoff | Codex `Stop` conditional | Claude `Stop` conditional | DSH `agent/turn-stopping` conditional |
 | Specialist roles | Project `.codex/agents/*.toml` | Project `.claude/agents/*.md` | Single-agent role-guided fallback; no verified subagent API |
-| Model routing vocabulary | `tier · effort` (`light`/`balanced`/`deep`, `low`–`xhigh`) | Same | Same, advisory only |
+| Model routing vocabulary | `tier · effort` (`routine`/`visual`/`standard`/`senior`/`architect`/`critical`, `low`–`xhigh`); `ld-tier-*` agents assign them | Same | Same, advisory only |
 | Per-delegation model and effort | A spawn naming a role runs with its wrapper's `model` and `model_reasoning_effort` (observed, CLI 0.167); a spawn without a role inherits the session, and no hook can override it ([evidence](adaptive-model-routing/STAGE0_EVIDENCE.md)) | Agent call `model` alias and `effort`; optional `PreToolUse` default-model hook | Not verified |
 | Model availability | Local per-client catalog, read daily by `model_catalog.py` | Documented aliases plus plan declarations | Not verified |
 

@@ -37,15 +37,18 @@ class PolicyDataTests(unittest.TestCase):
             for tier in entry.get("phases", {}).values():
                 self.assertIn(tier, self.policy["tiers"], name)
 
-    def test_safety_workflows_have_deep_floors(self):
+    def test_safety_workflows_have_architect_floors(self):
         for name in ("transaction-safe-engineering", "skill-security-guard"):
-            self.assertEqual(self.policy["workflows"][name]["floor"], "deep")
-        self.assertEqual(self.policy["risk_floor"], {"tier": "deep", "effort": "high"})
+            self.assertEqual(self.policy["workflows"][name]["floor"], "architect")
+        self.assertEqual(self.policy["risk_floor"], {"tier": "architect", "effort": "xhigh"})
 
     def test_vocabulary_is_english_and_unambiguous(self):
         postures = set(self.policy["postures"])
         self.assertEqual(postures, {"economy", "standard", "quality"})
-        self.assertFalse(postures & set(self.policy["tiers"]), "posture names must not reuse tier names")
+        self.assertEqual(self.policy["tiers"], ["routine", "visual", "standard", "senior", "architect", "critical"])
+        self.assertEqual(set(self.policy["ladder"]) | set(self.policy["side_tiers"]), set(self.policy["tiers"]))
+        self.assertEqual(postures & set(self.policy["tiers"]), {"standard"},
+                         "only the default posture shares a name with a tier")
         text = DATA.read_text(encoding="utf-8").casefold() + REFERENCE.read_text(encoding="utf-8").casefold()
         for word in ("seimbang", "kualitas", "ringan"):
             self.assertNotIn(word, text)
@@ -54,6 +57,9 @@ class PolicyDataTests(unittest.TestCase):
         never = set(self.policy["never_automatic_efforts"])
         self.assertEqual(never, {"max", "ultra"})
         self.assertFalse(never & set(self.policy["default_effort"].values()))
+        for host in ("claude", "codex"):
+            self.assertFalse(never & set(self.policy["hosts"][host]["efforts"].values()), host)
+            self.assertTrue(never & set(self.policy["hosts"][host]["ask_first"]["efforts"]), host)
         for rules in self.policy["postures"].values():
             self.assertNotIn(rules["ceiling"]["effort"], never)
 
@@ -61,85 +67,125 @@ class PolicyDataTests(unittest.TestCase):
         shifts = {name: rules["shift"] for name, rules in self.policy["postures"].items()}
         self.assertEqual(shifts, {"economy": -1, "standard": 0, "quality": 1})
 
-    def test_economy_moves_unprotected_deep_work_one_tier_only(self):
+    def test_economy_moves_unprotected_architect_work_one_tier_only(self):
         policy = json.loads(DATA.read_text(encoding="utf-8"))
-        policy["workflows"]["synthetic-deep"] = {"default": "deep", "kind": "implementation"}
-        self.assertEqual(choose("synthetic-deep", "economy", policy=policy)["label"], "balanced · medium")
-        self.assertEqual(choose("synthetic-deep", "economy", risks=["security"], policy=policy)["label"], "deep · high")
+        policy["workflows"]["synthetic-architect"] = {"default": "architect", "kind": "implementation"}
+        self.assertEqual(choose("synthetic-architect", "economy", policy=policy)["label"], "senior · high")
+        self.assertEqual(choose("synthetic-architect", "economy", risks=["security"], policy=policy)["label"],
+                         "architect · xhigh")
 
     def test_both_hosts_cover_every_tier(self):
         for host in ("claude", "codex"):
-            self.assertEqual(set(self.policy["hosts"][host]["families"]), set(self.policy["tiers"]))
-        self.assertIn("terra", self.policy["hosts"]["codex"]["excluded_families"])
-        self.assertNotIn("fable", self.policy["hosts"]["claude"]["families"]["deep"])
+            for key in ("families", "efforts"):
+                self.assertEqual(set(self.policy["hosts"][host][key]), set(self.policy["tiers"]), (host, key))
+        self.assertEqual(set(self.policy["hosts"]["codex"]["pinned_models"]), set(self.policy["tiers"]))
+        self.assertEqual(self.policy["hosts"]["codex"]["families"]["visual"], ["terra"])
+        for tier, families in self.policy["hosts"]["claude"]["families"].items():
+            self.assertNotIn("fable", families, tier)
+        self.assertEqual(self.policy["hosts"]["claude"]["ask_first"]["families"], {"critical": ["fable"]})
+
+    def test_tier_models_and_efforts_follow_the_agreed_references(self):
+        codex, claude = self.policy["hosts"]["codex"], self.policy["hosts"]["claude"]
+        agreed = {"routine": ("gpt-6-luna", "low", "haiku", "low"),
+                  "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
+                  "standard": ("gpt-6.2-sol", "medium", "sonnet", "medium"),
+                  "senior": ("gpt-6.2-sol", "xhigh", "opus", "high"),
+                  "architect": ("gpt-6.2-astra", "high", "opus", "xhigh"),
+                  "critical": ("gpt-6.2-astra", "xhigh", "opus", "xhigh")}
+        for tier, (model, effort, alias, claude_effort) in agreed.items():
+            self.assertEqual((codex["pinned_models"][tier], codex["efforts"][tier]), (model, effort), tier)
+            self.assertEqual((claude["families"][tier][0], claude["efforts"][tier]), (alias, claude_effort), tier)
+        self.assertEqual(self.policy["limits"]["automatic_escalation_steps"], 3)
 
 
 class ChooseTests(unittest.TestCase):
     def label(self, *args, **kwargs):
         return choose(*args, **kwargs)["label"]
 
-    def test_light_work_stays_light(self):
-        self.assertEqual(self.label("adaptive-workflow"), "light · low")
-        self.assertEqual(self.label("verification-before-completion"), "light · low")
-        self.assertEqual(self.label("architecture-map"), "light · low")
+    def test_routine_work_stays_routine(self):
+        self.assertEqual(self.label("adaptive-workflow"), "routine · low")
+        self.assertEqual(self.label("verification-before-completion"), "routine · low")
+        self.assertEqual(self.label("architecture-map"), "routine · low")
 
-    def test_everyday_work_is_balanced(self):
+    def test_everyday_work_is_standard_medium_on_both_hosts(self):
         for name in ("lean-senior-engineering", "ui-implementation", "systematic-debugging"):
-            self.assertEqual(self.label(name), "balanced · medium", name)
+            for host in (None, "claude", "codex"):
+                self.assertEqual(self.label(name, host=host), "standard · medium", (name, host))
+
+    def test_visual_work_uses_the_visual_tier(self):
+        for name in ("browser-diagnostics", "browser-journey-testing", "ui-quality-verification"):
+            self.assertEqual(self.label(name), "visual · medium", name)
+
+    def test_host_effort_differs_where_the_references_differ(self):
+        self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="codex"), "senior · xhigh")
+        self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="claude"), "senior · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="claude"), "architect · xhigh")
 
     def test_flags_raise_only_where_defined(self):
-        self.assertEqual(self.label("architecture-map", multi_module=True), "balanced · medium")
-        self.assertEqual(self.label("verification-before-completion", interpret=True), "balanced · medium")
-        self.assertEqual(self.label("research-plan-implement", phase="plan"), "deep · high")
-        self.assertEqual(self.label("research-plan-implement", phase="implement"), "balanced · medium")
-        self.assertEqual(self.label("lean-senior-engineering", multi_module=True), "balanced · medium")
+        self.assertEqual(self.label("architecture-map", multi_module=True), "senior · high")
+        self.assertEqual(self.label("verification-before-completion", interpret=True), "standard · medium")
+        self.assertEqual(self.label("systematic-debugging", interpret=True), "senior · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan"), "architect · high")
+        self.assertEqual(self.label("research-plan-implement", phase="implement"), "standard · medium")
+        self.assertEqual(self.label("ui-implementation", multi_module=True), "standard · medium")
 
     def test_risk_floor_cannot_be_lowered_by_posture(self):
-        self.assertEqual(self.label("transaction-safe-engineering", posture="economy"), "deep · high")
-        self.assertEqual(self.label("lean-senior-engineering", posture="economy", risks=["financial"]), "deep · high")
-        self.assertEqual(self.label("skill-security-guard", posture="economy"), "deep · high")
-        self.assertEqual(self.label("ui-implementation", risks=["unrelated-flag"]), "balanced · medium")
+        self.assertEqual(self.label("transaction-safe-engineering", posture="economy"), "architect · xhigh")
+        for host in (None, "claude", "codex"):
+            self.assertEqual(self.label("lean-senior-engineering", posture="economy", risks=["financial"], host=host),
+                             "architect · xhigh", host)
+        self.assertEqual(self.label("skill-security-guard", posture="economy"), "architect · xhigh")
+        self.assertEqual(self.label("ui-implementation", risks=["unrelated-flag"]), "standard · medium")
 
-    def test_economy_lowers_unprotected_work_but_not_below_light(self):
-        self.assertEqual(self.label("lean-senior-engineering", posture="economy"), "light · low")
-        self.assertEqual(self.label("adaptive-workflow", posture="economy"), "light · low")
+    def test_economy_lowers_unprotected_work_but_not_below_routine(self):
+        self.assertEqual(self.label("lean-senior-engineering", posture="economy"), "routine · low")
+        self.assertEqual(self.label("adaptive-workflow", posture="economy"), "routine · low")
+        self.assertEqual(self.label("ui-quality-verification", posture="economy"), "routine · low")
 
     def test_quality_raises_only_implementation_and_review(self):
-        self.assertEqual(self.label("lean-senior-engineering", posture="quality"), "deep · high")
-        self.assertEqual(self.label("release-readiness", posture="quality"), "deep · high")
-        self.assertEqual(self.label("adaptive-workflow", posture="quality"), "light · low")
-        self.assertEqual(self.label("systematic-debugging", posture="quality"), "balanced · medium")
+        self.assertEqual(self.label("lean-senior-engineering", posture="quality"), "senior · high")
+        self.assertEqual(self.label("release-readiness", posture="quality"), "senior · high")
+        self.assertEqual(self.label("adaptive-workflow", posture="quality"), "routine · low")
+        self.assertEqual(self.label("systematic-debugging", posture="quality"), "standard · medium")
 
-    def test_escalation_is_one_step_and_respects_the_ceiling(self):
-        self.assertEqual(self.label("systematic-debugging", escalated=True), "deep · high")
-        self.assertEqual(self.label("adaptive-workflow", escalated=True), "balanced · medium")
-        # At deep, standard caps escalation at high; quality allows xhigh.
-        self.assertEqual(self.label("transaction-safe-engineering", escalated=True), "deep · high")
-        self.assertEqual(self.label("transaction-safe-engineering", posture="quality", escalated=True), "deep · xhigh")
+    def test_escalation_climbs_up_to_three_steps_and_stops_at_critical(self):
+        self.assertEqual(self.label("systematic-debugging", escalated=True), "senior · high")
+        self.assertEqual(self.label("systematic-debugging", escalated=2), "architect · high")
+        self.assertEqual(self.label("systematic-debugging", escalated=3, host="codex"), "critical · xhigh")
+        self.assertEqual(self.label("browser-diagnostics", escalated=1), "senior · high")
+        top = choose("transaction-safe-engineering", escalated=3)
+        self.assertEqual(top["label"], "critical · xhigh")
+        self.assertIn("at the top tier: a further step needs the user's approval", top["reasons"])
+        self.assertEqual(self.label("lean-senior-engineering", posture="economy", escalated=3), "architect · high")
+
+    def test_economy_ceiling_stops_below_critical(self):
+        self.assertEqual(self.label("transaction-safe-engineering", posture="economy", escalated=3), "architect · xhigh")
 
     def test_no_combination_produces_max_or_ultra(self):
         policy = model_routing.load_policy()
         for name in policy["workflows"]:
             for posture in policy["postures"]:
-                for escalated in (False, True):
+                for escalated in (0, 1, 3, 9):
                     for risks in ((), ("financial",)):
                         for small in (False, True):
-                            result = choose(name, posture, risks=risks, escalated=escalated, multi_module=True,
-                                            interpret=True, phase="plan", small=small)
-                            self.assertNotIn(result["effort"], ("max", "ultra"))
-                            self.assertIn(result["tier"], policy["tiers"])
+                            for host in (None, "claude", "codex"):
+                                result = choose(name, posture, risks=risks, escalated=escalated, multi_module=True,
+                                                interpret=True, phase="plan", small=small, host=host)
+                                self.assertNotIn(result["effort"], ("max", "ultra"))
+                                self.assertIn(result["tier"], policy["tiers"])
 
-    def test_small_changes_drop_to_light_except_protected_or_diagnostic_work(self):
-        self.assertEqual(self.label("lean-senior-engineering", small=True), "light · low")
-        self.assertEqual(self.label("ui-implementation", small=True), "light · low")
-        self.assertEqual(self.label("transaction-safe-engineering", small=True), "deep · high")
-        self.assertEqual(self.label("lean-senior-engineering", small=True, risks=["migration"]), "deep · high")
-        self.assertEqual(self.label("systematic-debugging", small=True), "balanced · medium")
-        self.assertEqual(self.label("architecture-map", small=True, multi_module=True), "balanced · medium")
+    def test_small_changes_drop_to_routine_except_protected_or_diagnostic_work(self):
+        self.assertEqual(self.label("lean-senior-engineering", small=True), "routine · low")
+        self.assertEqual(self.label("ui-implementation", small=True), "routine · low")
+        self.assertEqual(self.label("transaction-safe-engineering", small=True), "architect · xhigh")
+        self.assertEqual(self.label("lean-senior-engineering", small=True, risks=["migration"]), "architect · xhigh")
+        self.assertEqual(self.label("systematic-debugging", small=True), "standard · medium")
+        self.assertEqual(self.label("architecture-map", small=True, multi_module=True), "senior · high")
 
     def test_unknown_inputs_fall_back_safely(self):
         result = choose("not-a-skill", "turbo")
-        self.assertEqual(result["label"], "balanced · medium")
+        self.assertEqual(result["label"], "standard · medium")
         self.assertEqual(result["posture"], "standard")
         self.assertEqual(len(result["reasons"]), 2)
 
@@ -147,11 +193,17 @@ class ChooseTests(unittest.TestCase):
         stream = io.StringIO()
         with redirect_stdout(stream):
             model_routing.main(["choose", "--workflow", "systematic-debugging", "--risk", "security"])
-        self.assertEqual(stream.getvalue().strip(), "deep · high")
+        self.assertEqual(stream.getvalue().strip(), "architect · xhigh")
         stream = io.StringIO()
         with redirect_stdout(stream):
             model_routing.main(["choose", "--workflow", "ui-implementation", "--json"])
-        self.assertEqual(json.loads(stream.getvalue())["label"], "balanced · medium")
+        self.assertEqual(json.loads(stream.getvalue())["label"], "standard · medium")
+        for argv, label in ((["--escalated"], "senior · high"), (["--escalated", "2"], "architect · high"),
+                            (["--multi-module", "--host", "codex"], "senior · xhigh")):
+            stream = io.StringIO()
+            with redirect_stdout(stream):
+                model_routing.main(["choose", "--workflow", "lean-senior-engineering", *argv])
+            self.assertEqual(stream.getvalue().strip(), label, argv)
 
 
 class RecommendTests(unittest.TestCase):
@@ -159,26 +211,30 @@ class RecommendTests(unittest.TestCase):
 
     def test_session_models_map_to_tiers_for_both_hosts(self):
         policy = model_routing.load_policy()
-        cases = {"claude-opus-5-5": "deep", "claude-sonnet-5-5": "balanced", "claude-haiku-5-5": "light",
-                 "claude-fable-5-2": "deep", "gpt-6.2-sol": "balanced", "gpt-6.2-astra": "deep",
-                 "gpt-6-luna": "light", "gpt-6.1-terra": None, "some-other-model": None, None: None}
+        cases = {"claude-opus-5-5": "senior", "claude-sonnet-5-5": "standard", "claude-haiku-5-5": "routine",
+                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.2-astra": "architect",
+                 "gpt-6-luna": "routine", "gpt-6.1-terra": "visual", "some-other-model": None, None: None}
         for model, tier in cases.items():
             self.assertEqual(model_routing.session_tier(model, policy), tier, model)
+        self.assertEqual(model_routing.session_tiers("claude-opus-5-5", policy), ["senior", "architect", "critical"])
 
     def test_recommends_only_on_large_mismatch_or_floor(self):
         self.assertEqual(self.recommend("claude-opus-5-5", "high", "lean-senior-engineering", small=True)["suggest"],
-                         "light · low")
+                         "routine · low")
         self.assertEqual(self.recommend("gpt-6.2-sol", "ultra", "adaptive-workflow")["reason"], "ultra effort for light work")
         floor = self.recommend("claude-sonnet-5-5", "medium", "transaction-safe-engineering")
-        self.assertEqual((floor["suggest"], floor["direction"]), ("deep · high", "higher"))
+        self.assertEqual((floor["suggest"], floor["direction"], floor["reason"]),
+                         ("architect · xhigh", "higher", "below the risk floor"))
         risky = self.recommend("gpt-6-luna", "low", "lean-senior-engineering", risks=["security"])
         self.assertEqual(risky["reason"], "below the risk floor")
+        weak = self.recommend("claude-haiku-5-5", "low", "domain-modeling")
+        self.assertEqual((weak["reason"], weak["direction"]), ("two tiers away", "higher"))
         for args in (("claude-sonnet-5-5", "medium", "lean-senior-engineering"),
                      ("claude-opus-5-5", "high", "systematic-debugging"),
                      ("claude-sonnet-5-5", "medium", "adaptive-workflow"),
                      ("gpt-6.2-sol", "xhigh", "adaptive-workflow"),
-                     ("gpt-6.1-terra", "ultra", "adaptive-workflow"),
-                     ("claude-opus-5-5", "high", "transaction-safe-engineering")):
+                     ("claude-opus-5-5", "high", "transaction-safe-engineering"),
+                     ("gpt-6.2-astra", "high", "transaction-safe-engineering")):
             self.assertIsNone(self.recommend(*args), args)
 
     def test_cli_recommend_names_host_picker_model_and_effort(self):
@@ -193,8 +249,8 @@ class RecommendTests(unittest.TestCase):
             (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
             env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
             with mock.patch.dict(os.environ, env):
-                for host, expected in (("codex", "suggest GPT-6 Luna · Low [light · low]"),
-                                       ("claude", "suggest Haiku 5.5 · Low [light · low]")):
+                for host, expected in (("codex", "suggest GPT-6 Luna · Low [routine · low]"),
+                                       ("claude", "suggest Haiku 5.5 · Low [routine · low]")):
                     stream = io.StringIO()
                     with redirect_stdout(stream):
                         model_routing.main(["recommend", "--session-model", "gpt-6.2-astra", "--session-effort", "high",
@@ -206,7 +262,7 @@ class RecommendTests(unittest.TestCase):
         with redirect_stdout(stream):
             model_routing.main(["recommend", "--session-model", "claude-opus-5-5", "--session-effort", "high",
                                 "--workflow", "ui-implementation", "--small"])
-        self.assertEqual(stream.getvalue().strip(), "suggest light · low (session deep · high; two tiers away)")
+        self.assertEqual(stream.getvalue().strip(), "suggest routine · low (session senior · high; two tiers away)")
         stream = io.StringIO()
         with redirect_stdout(stream):
             model_routing.main(["recommend", "--session-model", "claude-sonnet-5-5", "--workflow", "ui-implementation"])

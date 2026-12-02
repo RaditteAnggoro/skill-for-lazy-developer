@@ -16,10 +16,10 @@ from scripts.validate_roles import load_roles, validate_role
 ROOT = Path(__file__).resolve().parents[1]
 ROLES = ROOT / ".agents/roles"
 EXPECTED_TIERS = {
-    "ld-codebase-explorer": ("light", "low", "haiku"),
-    "ld-independent-test-reviewer": ("balanced", "medium", "sonnet"),
-    "ld-workflow-tool-evaluator": ("balanced", "medium", "sonnet"),
-    "ld-financial-integrity-reviewer": ("deep", "high", "opus"),
+    "ld-codebase-explorer": ("routine", "low", "haiku"),
+    "ld-independent-test-reviewer": ("standard", "medium", "sonnet"),
+    "ld-workflow-tool-evaluator": ("standard", "medium", "sonnet"),
+    "ld-financial-integrity-reviewer": ("architect", "xhigh", "opus"),
 }
 
 
@@ -56,10 +56,10 @@ class RoleTierValidationTests(unittest.TestCase):
             self.assertTrue(any(message in error for error in errors), (change, errors))
 
     def test_financial_and_security_roles_cannot_drop_below_the_floor(self):
-        for change in ({"reasoning_tier": "balanced", "effort": "medium"}, {"effort": "medium"},
-                       {"reasoning_tier": "light", "effort": "low"}):
+        for change in ({"reasoning_tier": "standard", "effort": "medium"}, {"effort": "high"},
+                       {"reasoning_tier": "routine", "effort": "low"}, {"reasoning_tier": "senior", "effort": "xhigh"}):
             data = dict(role("ld-financial-integrity-reviewer"), **change)
-            self.assertTrue(any("deep · high" in error for error in validate_role(data, "x.yaml")), change)
+            self.assertTrue(any("architect · xhigh" in error for error in validate_role(data, "x.yaml")), change)
         security = dict(role("ld-codebase-explorer"))
         security["trigger"] = {"when": ["secret-scanning"], "avoid": ["small-edit"]}
         self.assertTrue(validate_role(security, "x.yaml"))
@@ -77,7 +77,7 @@ class WrapperRenderTests(unittest.TestCase):
 
     def test_codex_wrappers_carry_pinned_model_and_effort(self):
         generated = render.rendered("codex")
-        pins = {"light": "gpt-6-luna", "balanced": "gpt-6.2-sol", "deep": "gpt-6.2-astra"}
+        pins = {"routine": "gpt-6-luna", "standard": "gpt-6.2-sol", "architect": "gpt-6.2-astra"}
         for role_id, (tier, effort, _) in EXPECTED_TIERS.items():
             data = tomli.loads(generated[role_id])
             self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], effort), role_id)

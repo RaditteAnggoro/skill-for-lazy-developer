@@ -267,6 +267,17 @@ and apply them after human review. Otherwise revise `model-tiers.json` and rerun
 
 Each gets its own plan and security review.
 
+## Decision update (2026-12-02): six tiers
+
+At the user's request, the three tiers became six, following the user's GPT and Claude model
+references: `routine`, `visual`, `standard`, `senior`, `architect`, `critical`, each with a model
+and effort per host in `model-tiers.json`. The user chose: `standard` at medium effort (the
+WP0.3 baseline found low and high equally correct on that task set), `max` and `ultra` only after
+asking, and up to three automatic escalations per task. Fable 5.2 also waits for approval, since
+it uses Claude usage credits. `ld-tier-<tier>` agents for both hosts assign the model and effort
+by agent type. Only the `standard` effort is backed by local evidence; the other tiers follow
+the references and still need WP3.3.
+
 ## Tracking
 
 | WP | Title | Status | Evidence |

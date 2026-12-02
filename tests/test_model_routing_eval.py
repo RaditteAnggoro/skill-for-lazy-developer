@@ -104,7 +104,7 @@ class HarnessTests(unittest.TestCase):
             with mock.patch.dict(os.environ, env):
                 self.assertEqual(harness.arm_settings("tiered", "light-typo", env), ("gpt-6-luna", "low"))
                 self.assertEqual(harness.arm_settings("tiered", "balanced-fix", env), ("gpt-6.2-sol", "medium"))
-                self.assertEqual(harness.arm_settings("tiered", "financial-review", env), ("gpt-6.2-astra", "high"))
+                self.assertEqual(harness.arm_settings("tiered", "financial-review", env), ("gpt-6.2-astra", "xhigh"))
                 self.assertEqual(harness.arm_settings("tiered:economy", "balanced-fix", env)[0], "gpt-6-luna")
 
     def test_schedule_alternates_arm_order(self):

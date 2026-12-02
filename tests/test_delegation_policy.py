@@ -64,7 +64,7 @@ class DelegationPolicyTests(unittest.TestCase):
     def test_wrong_routing_expectations_are_rejected(self):
         case = next(case for case in self.cases if case["id"] == "financial-restart")
         actual = trace(case)["routing"]
-        for change in ({"expected_tier": "balanced · medium"}, {"expected_model": "haiku"},
+        for change in ({"expected_tier": "standard · medium"}, {"expected_model": "haiku"},
                        {"expected_concurrency": 2}):
             self.assertFalse(routing_matches(actual, dict(case, **change)), change)
         self.assertFalse(routing_matches(None, case))

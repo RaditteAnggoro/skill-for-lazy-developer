@@ -154,7 +154,8 @@ class RoutingPolicyTests(unittest.TestCase):
         supporting = set(schema["properties"]["supporting"]["items"]["enum"])
         self.assertEqual(primary, self.skills)
         self.assertEqual(supporting, self.skills - {"adaptive-workflow"})
-        self.assertEqual(schema["properties"]["tier"]["enum"], ["light", "balanced", "deep"])
+        policy = json.loads((SKILLS_ROOT / "adaptive-workflow/references/model-tiers.json").read_text(encoding="utf-8"))
+        self.assertEqual(schema["properties"]["tier"]["enum"], policy["tiers"])
         self.assertEqual(schema["properties"]["effort"]["enum"], ["low", "medium", "high", "xhigh"])
         self.assertTrue({"tier", "effort"} <= set(schema["required"]))
 

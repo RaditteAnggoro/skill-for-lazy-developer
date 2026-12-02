@@ -275,7 +275,7 @@ def routing_paths(home):
 def routing_config():
     policy = json.loads(ROUTING_POLICY.read_text(encoding="utf-8"))
     aliases = {tier: names[0] for tier, names in policy["hosts"]["claude"]["families"].items()}
-    return {"default_tier": "balanced", "aliases": aliases}
+    return {"default_tier": "standard", "aliases": aliases, "efforts": dict(policy["hosts"]["claude"]["efforts"])}
 
 
 def _our_routing_handler(handler):

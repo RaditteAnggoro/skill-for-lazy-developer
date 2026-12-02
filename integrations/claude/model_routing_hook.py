@@ -2,7 +2,7 @@
 
 Floor, not cage: an Agent call that already names a model, or that targets a named
 subagent type (whose own definition decides), is left unchanged. Only a general-purpose
-delegation without a model gets the configured default tier's alias, so it does not
+delegation without a model gets the configured default tier's alias and effort, so it does not
 silently inherit an expensive session model.
 
 Safety: the hook never returns a permission decision, so Claude Code's normal permission
@@ -37,7 +37,11 @@ def load_config():
     try:
         return json.loads((HERE / "model_routing_config.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return {"default_tier": "balanced", "aliases": {"light": "haiku", "balanced": "sonnet", "deep": "opus"}}
+        return {"default_tier": "standard",
+                "aliases": {"routine": "haiku", "visual": "sonnet", "standard": "sonnet", "senior": "opus",
+                            "architect": "opus", "critical": "opus"},
+                "efforts": {"routine": "low", "visual": "medium", "standard": "medium", "senior": "high",
+                            "architect": "xhigh", "critical": "xhigh"}}
 
 
 def blocked_aliases(directory):
@@ -74,11 +78,15 @@ def decide(payload, env, config):
     subagent_type = tool_input.get("subagent_type")
     if tool_input.get("model") or subagent_type not in GENERAL_PURPOSE:
         return None, (subagent_type, tool_input.get("model"), False)
-    tier = env.get("LAZY_DEV_SUBAGENT_TIER") or config.get("default_tier", "balanced")
+    tier = env.get("LAZY_DEV_SUBAGENT_TIER") or config.get("default_tier", "standard")
     alias = config.get("aliases", {}).get(tier)
     if not alias or alias in blocked_aliases(cache_dir(env)):
         return None, (subagent_type, None, False)
-    return dict(tool_input, model=alias), (subagent_type, alias, True)
+    updated = dict(tool_input, model=alias)
+    effort = config.get("efforts", {}).get(tier)
+    if effort and not tool_input.get("effort"):
+        updated["effort"] = effort  # an effort the caller named always wins
+    return updated, (subagent_type, alias, True)
 
 
 def main(stdin=sys.stdin, stdout=sys.stdout, env=None):

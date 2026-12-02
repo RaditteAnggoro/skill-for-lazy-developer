@@ -49,7 +49,10 @@ class HookTests(unittest.TestCase):
         self.assertEqual(output["hookEventName"], "PreToolUse")
         self.assertNotIn("permissionDecision", output)
         self.assertEqual(output["updatedInput"]["model"], "sonnet")
+        self.assertEqual(output["updatedInput"]["effort"], "medium")
         self.assertEqual(output["updatedInput"]["prompt"], PROMPT)
+        named = self.run_hook(dict(agent(), tool_input=dict(agent()["tool_input"], effort="high")))
+        self.assertEqual(named["hookSpecificOutput"]["updatedInput"]["effort"], "high")
         self.assertEqual(self.run_hook(agent(subagent_type="general-purpose"))["hookSpecificOutput"]["updatedInput"]["model"],
                          "sonnet")
 
@@ -67,8 +70,10 @@ class HookTests(unittest.TestCase):
         self.assertEqual(self.ledger(), [])
 
     def test_tier_override_disable_and_catalog_blocks(self):
-        self.assertEqual(self.run_hook(agent(), dict(self.env, LAZY_DEV_SUBAGENT_TIER="light"))
-                         ["hookSpecificOutput"]["updatedInput"]["model"], "haiku")
+        routine = self.run_hook(agent(), dict(self.env, LAZY_DEV_SUBAGENT_TIER="routine"))["hookSpecificOutput"]
+        self.assertEqual((routine["updatedInput"]["model"], routine["updatedInput"]["effort"]), ("haiku", "low"))
+        senior = self.run_hook(agent(), dict(self.env, LAZY_DEV_SUBAGENT_TIER="senior"))["hookSpecificOutput"]
+        self.assertEqual((senior["updatedInput"]["model"], senior["updatedInput"]["effort"]), ("opus", "high"))
         self.assertIsNone(self.run_hook(agent(), dict(self.env, LAZY_DEV_ROUTING_HOOK="off")))
         self.assertIsNone(self.run_hook(agent(), dict(self.env, LAZY_DEV_SUBAGENT_TIER="turbo")))
         self.cache.mkdir(parents=True, exist_ok=True)

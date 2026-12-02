@@ -102,8 +102,8 @@ def summarize(lines, policy=None):
         if ran.get("tier") not in tiers or rec.get("tier") not in tiers:
             result["unknown_tier"] += 1
             continue
-        gap = tiers.index(ran["tier"]) - tiers.index(rec["tier"])
-        if gap == 0:
+        gap = model_routing.rank(ran["tier"], policy) - model_routing.rank(rec["tier"], policy)
+        if ran["tier"] == rec["tier"]:
             result["tier_agree"] += 1
             if ran.get("effort") == rec.get("effort"):
                 result["agree"] += 1
@@ -115,7 +115,7 @@ def summarize(lines, policy=None):
             efforts.index(ran["effort"]) < efforts.index(rec["effort"])
         if item.get("risks") and (gap < 0 or below_effort):
             result["under_floor"] += 1
-        if gap != 0 or ran.get("effort") != rec.get("effort"):
+        if ran["tier"] != rec["tier"] or ran.get("effort") != rec.get("effort"):
             key = "{}: {} · {} -> {} · {}".format(item.get("workflow"), rec["tier"], rec.get("effort"),
                                                    ran["tier"], ran.get("effort"))
             result["mismatches"][key] = result["mismatches"].get(key, 0) + 1

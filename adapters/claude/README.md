@@ -14,7 +14,7 @@ handoff shape, and tone rules, and links to the shared voice reference.
 ## Optional model routing hook
 
 An opt-in `PreToolUse` hook gives a general-purpose subagent the default tier's model
-(`balanced` → `sonnet`) when the Agent call names no model, so it does not silently inherit
+and effort (`standard` → `sonnet` · `medium`) when the Agent call names no model, so it does not silently inherit
 an expensive session model. It is a floor, not a cage: an explicit model or a named
 subagent type (such as the `ld-*` roles) is left unchanged.
 
