@@ -46,9 +46,9 @@ The live before/after comparison has not run yet, so no saving is claimed.
 
 ### Adaptive model routing (in progress)
 
-Lazy Developer matches model capability and reasoning effort to the work, so a task finishes
-correctly with fewer input and output tokens. Claude Code and Codex share one English
-vocabulary, reported as `tier · effort`:
+Lazy Developer assigns a model and a reasoning effort to each piece of work, so a task finishes
+correctly without paying for more capability than it needs. Claude Code and Codex share one
+English vocabulary, reported as `tier · effort`:
 
 | Tier | Typical work | Codex | Claude Code |
 | --- | --- | --- | --- |
@@ -59,30 +59,48 @@ vocabulary, reported as `tier · effort`:
 | `architect` | Architecture, security, financial logic | GPT-6.2 Astra · High | Opus 5.5 · XHigh |
 | `critical` | Incidents, complex migrations, unresolved failures | GPT-6.2 Astra · XHigh | Opus 5.5 · XHigh |
 
-Each tier is assigned automatically: Claude Code delegations use the `ld-tier-<tier>` subagent
-or pass the model and effort on the Agent call; Codex delegations spawn the `ld-tier-<tier>`
-agent, whose wrapper pins the model and effort. To use the tiers in every project, copy the agents to the
-user level: `cp .claude/agents/ld-tier-*.md ~/.claude/agents/` and
-`cp .codex/agents/ld-tier-*.toml ~/.codex/agents/`.
+**How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
+risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the model and effort:
+
+| Host | Assignment | Verified on this machine |
+| --- | --- | --- |
+| **Codex** | Spawn with `agent_type` `ld-tier-<tier>`; the TOML wrapper sets `model` and `model_reasoning_effort` | A wrapper's pin applied (`gpt-6-luna` · `low`), also from `~/.codex/agents`; a spawn without one inherits the session, and a hook cannot override it |
+| **Claude Code** | Use the `ld-tier-<tier>` subagent, or pass `model` and `effort` on the Agent call; an optional hook fills both for an unnamed general-purpose delegation | An agent file's `model: haiku` and `effort: low` ran as `claude-haiku-5-5` at `low` |
 
 - **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
   any language, such as "pakai mode hemat".
 - **Risk floors** keep financial, security, data-integrity, and migration work at
-  `architect · xhigh`. Escalation climbs one tier per trigger, at most three times per task.
-  `max`, `ultra`, and Fable 5.2 (usage credits) are used only after you agree.
+  `architect · xhigh`. Posture never lowers a floor.
+- **Escalation** climbs one tier per trigger (two refuted hypotheses, or the same test failing
+  after two fixes), at most three times per task, then stops and reports. `escalate` tells a
+  reasoning failure from an environment blocker (usage limit, credential, permission,
+  dependency, service), which is reported and never escalated.
+- **Ask first:** `max`, `ultra`, and Fable 5.2 (Claude usage credits) are used only after you agree.
 - **Availability** is checked at most once a day in one cache shared by every project. It
   respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
-  settings.
-- **Today:** names follow the pickers, for example `Sonnet 5.5 · Medium` or `GPT-6.2 Sol · Medium`.
-  The main session gets a recommendation, not a switch. The tier table follows your model
-  references; only the `standard` effort is backed by this repository's baseline, so no
-  saving is claimed for the other tiers yet.
+  settings, and the main session gets a recommendation, never a switch.
 - **Shadow mode (opt-in):** `routing_shadow.py enable` records what the router would choose next
   to what ran, without switching anything; `report --markdown` summarizes agreement.
 
+**Evidence so far.** On a seven-task synthetic Java/Spring set with three repetitions, Codex
+`gpt-6.2-sol` was correct 21/21 at both `high` and its default `low`; `low` used 15% fewer total
+tokens and 37% less output. The set had no headroom, so this supports the `standard` effort
+only; the other tiers follow the published model guidance and still need a harder evaluation.
+A live routing check passed 8 of 10 tier cases. [Baseline](docs/adaptive-model-routing/BASELINE.md) ·
+[Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) · [Shadow mode](docs/adaptive-model-routing/SHADOW.md)
+
+**Use the tiers in every project** by copying the agents to the user level:
+
 ```sh
-python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --small
-python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier senior
+cp .claude/agents/ld-tier-*.md ~/.claude/agents/
+cp .codex/agents/ld-tier-*.toml ~/.codex/agents/
+```
+
+```sh
+python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --multi-module --host codex
+python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier senior --display
+python3 .agents/skills/adaptive-workflow/scripts/model_routing.py escalate --log failing-output.txt --refuted 2
+python scripts/run_model_routing_eval.py run --arm fixed-high --arm host-default --reps 3 --out rows.jsonl
 ```
 
 [Plan](docs/ADAPTIVE_MODEL_ROUTING_PLAN.md) · [Execution and status](docs/ADAPTIVE_MODEL_ROUTING_EXECUTION.md) · [Routing reference](.agents/skills/adaptive-workflow/references/model-routing.md)
@@ -105,6 +123,7 @@ boundaries, and ledger invariants must hold across a retry or interruption.
 ## At a glance
 
 - **17 skills** load by task and phase, with focused references when needed.
+- **Six model tiers** assign a model and effort to delegated work on Claude Code and Codex.
 - **Four optional read-only specialist roles** support bounded exploration and review.
 - **Optional project memory** through host-specific Engram adapters.
 - **Portable installation** with a read-only preview, verified manifest, backup, and rollback.
@@ -221,6 +240,10 @@ evidence. Otherwise, the main agent performs that work.
 | [Financial integrity reviewer](.agents/roles/ld-financial-integrity-reviewer.yaml) | Transaction boundaries, invariants, and recovery paths |
 | [Workflow and tool evaluator](.agents/roles/ld-workflow-tool-evaluator.yaml) | Whether a workflow or tool improves the task outcome |
 
+The six `ld-tier-<tier>` agents are different: they are general delegates that do the work
+at a fixed model and effort (see [adaptive model routing](#adaptive-model-routing-in-progress)),
+so they keep the host's normal tools.
+
 To include role contracts, pass `--with-roles` when exporting and importing the portable
 pack. Hosts expose their own permissions and role controls. [Role architecture](docs/AGENT_ROLE_ARCHITECTURE.md)
 
@@ -228,8 +251,8 @@ pack. Hosts expose their own permissions and role controls. [Role architecture](
 
 | Host | Skill discovery and project instructions | Optional capabilities |
 | --- | --- | --- |
-| **Codex** | `.agents/skills/` and `AGENTS.md` | Project TOML wrappers and lifecycle hooks |
-| **Claude Code** | Host skill or plugin path and `CLAUDE.md` | Project Markdown wrappers and lifecycle hooks |
+| **Codex** | `.agents/skills/` and `AGENTS.md` | TOML role and `ld-tier-*` wrappers (project or `~/.codex/agents`) and lifecycle hooks |
+| **Claude Code** | Host skill or plugin path and `CLAUDE.md` | Markdown role and `ld-tier-*` agents (project or `~/.claude/agents`), lifecycle hooks, and the optional routing hook |
 | **DeepSeek Harness** | Project skills and instructions | DSH profile and memory bundle |
 | **Plain repository** | Read the relevant `SKILL.md` files | Native tools from the agent you use |
 
@@ -243,8 +266,9 @@ databases are excluded from import. [Host adapters](docs/ADAPTERS.md)
 | --- | --- |
 | [`.agents/skills/`](.agents/skills/) | Portable workflows and focused references |
 | [`.agents/roles/`](.agents/roles/) | Optional read-only contracts and host wrapper definitions |
+| [`.claude/agents/`](.claude/agents/) and [`.codex/agents/`](.codex/agents/) | Generated role wrappers and `ld-tier-*` agents |
 | [`adapters/`](adapters/) and [`integrations/`](integrations/) | Host setup and optional memory runtimes |
-| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, and financial source analysis |
+| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, and the model routing evaluation |
 | [`docs/`](docs/) | Context architecture, financial guides, source attribution, and host documentation |
 
 ## Development
