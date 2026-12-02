@@ -517,3 +517,20 @@ Transcript baseline, Java chunking evaluation, the native-first execution guidan
 agy-fast decision are recorded in
 [native-efficiency-p0/BASELINE_AND_FINDINGS.md](native-efficiency-p0/BASELINE_AND_FINDINGS.md).
 The live paired Codex comparison was blocked by the account usage limit.
+
+## Model routing tiers, live (WP1.3)
+
+Recorded 2026-12-01/02 with `codex-cli 0.167.0` and its default model (`gpt-6.2-sol`) through
+`scripts/run_routing_evals.py`, run with a temporary `CODEX_HOME` that held only `auth.json`
+so user hooks and skills could not leak in. Only the ten cases that declare a `tier` ran.
+
+- **8 of 10 passed.** `failing-unit-test` and `v3-plan-only` timed out at 240 seconds while
+  the baseline evaluation ran in parallel; both passed on rerun with a 600-second timeout.
+- `static-ui-change` failed on tier: the model chose `light · low` where the corpus expects
+  `balanced · medium` for a static UI change. Routing was otherwise correct.
+- `protect-payment-integrity` failed on routing, not tier: the model chose
+  `transaction-safe-engineering` as primary (with `systematic-debugging` as support) where the
+  corpus expects `systematic-debugging` primary.
+- The corpus was not changed to make these pass. Both are recorded for review: whether a
+  static UI change may run at `light`, and which workflow owns a payment-integrity bug report.
+- One trial per case; not statistically meaningful.

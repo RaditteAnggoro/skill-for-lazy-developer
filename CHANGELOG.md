@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add `scripts/run_model_routing_eval.py`, a paired Codex evaluation on a synthetic
+  Java/Spring workspace (fixed-high, host-default, and tiered arms; isolated `CODEX_HOME`;
+  resumable). The stage 0 baseline: both arms 21/21 correct; the host default (`low`) used 15%
+  fewer total tokens than fixed `high`. The live routing evaluation passed 8 of 10 tier cases.
 - `measure_agent_usage.py` now splits Claude Code usage by model and effort
   (`claude-opus-5-5 · high`) when the transcript records the effort, as Codex usage already was.
 - Record live host checks: Claude Code applies an agent file's `model` and `effort`; Codex

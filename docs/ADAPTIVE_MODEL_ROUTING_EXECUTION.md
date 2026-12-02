@@ -273,10 +273,10 @@ Each gets its own plan and security review.
 | --- | --- | --- | --- |
 | 0.1 | Host capability verification | Done (live checks 2026-12-01) | [STAGE0_EVIDENCE.md](adaptive-model-routing/STAGE0_EVIDENCE.md): Claude agent `model`/`effort` observed; Codex role wrapper model/effort observed (CLI 0.167), per-spawn override absent; hook payloads recorded |
 | 0.2 | Usage measurement tool | Done | `scripts/measure_agent_usage.py`; reproduces P0 Codex totals (1,078 requests, 255.0 M input, 557 k output, 320 polls) and splits subagents |
-| 0.3 | Baseline paired evaluation | Pending (Codex quota resets 2026-12-01 08:22) | — |
+| 0.3 | Baseline paired evaluation | Done (Codex; Claude Code not isolable yet) | [BASELINE.md](adaptive-model-routing/BASELINE.md): 21/21 correct in both arms; host default (`low`) used 15% fewer total tokens and 37% less output than fixed `high`; `scripts/run_model_routing_eval.py` with resume; 14 harness tests |
 | 1.1 | Routing reference and tier data | Done | `model-routing.md`, `model-tiers.json`, `scripts/model_routing.py`; 20 policy tests; router +41 tokens; data mutations caught by tests |
 | 1.2 | Daily availability catalog | Done | `scripts/model_catalog.py`; 20 tests incl. 8-process concurrency; 8 code mutations caught; later: stale snapshots ignored, retiring models treated as legacy, picker names via `--display` |
-| 1.3 | Routing corpus with tiers | Done (live eval pending quota) | Schema requires `tier`/`effort`; scorer and 11 tier cases; corpus checked against the policy; added the `--small` flag; 5 mutations caught |
+| 1.3 | Routing corpus with tiers | Done; live eval 8/10 (see VALIDATION.md) | Schema requires `tier`/`effort`; scorer and 11 tier cases; corpus checked against the policy; added the `--small` flag; 5 mutations caught |
 | 1.4 | Documentation | Done | README section, `docs/ADAPTERS.md` rows, CHANGELOG |
 | 2.1 | Role tiers | Done | Roles carry tier and effort; Claude wrappers alias + effort, Codex pinned model + effort (changed 2026-11-30); floor enforced; 5 mutations caught |
 | 2.2 | Delegation policy | Done | Tier rules per host in `delegation-policy.md`; simulator traces tier, model, concurrency; concurrency aligned to the existing limit of 2; 4 mutations caught |
