@@ -21,7 +21,10 @@ class ManifestTests(unittest.TestCase):
     def test_versions_and_names_agree(self):
         version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         claude, codex = read(".claude-plugin/plugin.json"), read(".codex-plugin/plugin.json")
-        self.assertEqual((claude["version"], codex["version"]), (version, version))
+        self.assertEqual(codex["version"], version)
+        # Claude Code compares versions on update. A fixed number hides new commits, so it uses the commit instead.
+        self.assertNotIn("version", claude)
+        self.assertNotIn("version", read(".claude-plugin/marketplace.json")["plugins"][0])
         self.assertEqual([p["name"] for p in read(".claude-plugin/marketplace.json")["plugins"]], [claude["name"]])
         market = read(".agents/plugins/marketplace.json")
         self.assertEqual([p["name"] for p in market["plugins"]], [codex["name"]])

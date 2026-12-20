@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `claude plugin update` now fetches new commits. The Claude Code plugin manifest no longer has a
+  fixed version, so each commit counts as a new version; existing 0.1.0 installs update as well.
+  `claude plugin validate --strict` reports the missing version as a warning.
 - Codex `routine`, `architect`, and `critical` tiers and the roles built on them now use GPT-6.3
   Astra, at `low`, `high`, and `xhigh`. Older Astra generations are never used, even as a fallback;
   GPT-6 Luna remains the fallback for `routine`. A cached catalog is discarded as soon as the

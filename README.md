@@ -197,10 +197,9 @@ the plugin or copied skills on a host, not both, or every skill loads twice. No 
 **Update** the plugin to the current revision:
 
 ```sh
-# Claude Code: reinstall, because the plugin version number does not change between releases
+# Claude Code
 claude plugin marketplace update lazy-developer
-claude plugin uninstall lazy-developer@lazy-developer
-claude plugin install lazy-developer@lazy-developer
+claude plugin update lazy-developer@lazy-developer
 
 # Codex
 codex plugin marketplace upgrade skills-lazy-local
