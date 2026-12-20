@@ -24,6 +24,14 @@ automatically. The proposal scanner rejects secrets, PII, injection, duplicates,
 unobserved evidence. Human review and normal repository tests are required before a
 proposal becomes an instruction. See [LEARNING_AND_EVALUATION.md](docs/LEARNING_AND_EVALUATION.md).
 
+## Local project search
+
+`project_search.py` reads only files under the chosen project root, makes no network request,
+and skips ignored files, symlinks, files with secret-like names, and files that contain common key
+formats. That filter is a safeguard, not a secret scanner. Its index in the user cache holds
+words and identifiers from the code, so treat it like the source: `--clear` deletes it, and
+`LAZY_DEV_SEARCH_CACHE=off` avoids writing it.
+
 ## Third-party skills
 
 Use `python scripts/scan_skill_security.py <path>` as a triage aid before adopting a

@@ -1,0 +1,24 @@
+{
+  "note": "Queries were written before project_search.py was implemented. Each names the file a developer would need to open; `symbol` is the definition that should be inside the returned range.",
+  "cases": [
+    {"query": "label shown in the host model picker", "file": ".agents/skills/adaptive-workflow/scripts/model_catalog.py", "symbol": "def picker_label"},
+    {"query": "classify failing log as environment blocker or reasoning failure", "file": ".agents/skills/adaptive-workflow/scripts/model_routing.py", "symbol": "def classify_failure"},
+    {"query": "ignore stale codex catalog snapshots", "file": ".agents/skills/adaptive-workflow/scripts/model_catalog.py", "symbol": "def drop_stale"},
+    {"query": "shadow ledger agreement under-tiering summary", "file": ".agents/skills/adaptive-workflow/scripts/routing_shadow.py", "symbol": "def summarize"},
+    {"query": "render claude agent wrapper frontmatter for a tier", "file": "scripts/render_agent_adapters.py", "symbol": "def render_tier_claude"},
+    {"query": "detect payment card number luhn checksum", "file": "scripts/memory_contract.py", "symbol": "def _luhn"},
+    {"query": "reject symlink when building release archive", "file": "scripts/build_release.py", "symbol": "def collect_files"},
+    {"query": "rollback imported skill pack from backup manifest", "file": "scripts/package_skill_pack.py", "symbol": "def rollback"},
+    {"query": "PreToolUse hook fill default model for general-purpose subagent", "file": "integrations/claude/model_routing_hook.py", "symbol": "def decide"},
+    {"query": "normalize claude cache read tokens usage", "file": "scripts/measure_agent_usage.py", "symbol": "def claude_tokens"},
+    {"query": "alternate arm order schedule repetitions", "file": "scripts/run_model_routing_eval.py", "symbol": "def schedule"},
+    {"query": "run codex app-server and observe subagent dispatch", "file": "scripts/verify_role_dispatch.py", "symbol": "def observe"}
+  ],
+  "java_cases": [
+    {"query": "allocate fee rounding", "file": "core/src/main/java/fixture/core/LedgerService.java", "symbol": "public BigDecimal allocateFee"},
+    {"query": "reverse posting requires new transaction", "file": "core/src/main/java/fixture/core/LedgerService.java", "symbol": "public void reversePosting"},
+    {"query": "settlement cutoff hour", "file": "core/src/main/java/fixture/core/LedgerService.java", "symbol": "public int applySettlementCutoff"},
+    {"query": "update ledger balance sql", "file": "core/src/main/java/fixture/core/LedgerRepository.java", "symbol": "public int addToBalance"},
+    {"query": "repayment writer insert posting", "file": "batch/src/main/java/fixture/batch/RepaymentWriter.java", "symbol": "public void write"}
+  ]
+}

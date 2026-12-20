@@ -34,11 +34,12 @@ without observed evidence.
 ## Targeted context
 
 - Start with the request, explicit limits, and the nearest source. Use native reads
-  for small tasks. For a large or resumed task, retrieve from named files or symbols
-  before expanding. Where the Lazy Developer source tooling is available,
-  `scripts/context_intelligence.py` can build a bounded packet from explicit paths.
-  Use the in-memory profile for a one-off read and the project-local cache for
-  repeated reads; preserve the same scope with native tools when the helper is absent.
+  for small tasks and exact text search for a known name. When the location is unknown in
+  a large or unfamiliar project, run this skill's `scripts/project_search.py "<terms>"`
+  from the project root: it ranks whole functions, methods, and sections with
+  `file:start-end`, needs no setup or network, and works in any repository. Query with the
+  code's own vocabulary (usually English identifiers), then read the ranges it names. It
+  is lexical: no match does not prove absence, and it does not list every caller.
 - Keep constraints, invariants, failure and recovery evidence, and paths with their
   revision. Excerpts guide navigation. Read complete current definitions, callers,
   and relevant tests before making a consequential decision or reporting coverage.

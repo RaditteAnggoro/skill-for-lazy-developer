@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Plugins for every project.** Add a Claude Code plugin and marketplace (17 skills and 10
+  agents), and document the existing Codex marketplace for use from GitHub. No hook is included. Plugin agents carry the
+  `lazy-developer:` prefix.
+- Add `project_search.py` inside `adaptive-workflow`: setup-free, local, lexical search that
+  returns whole functions, methods, classes, or Markdown sections in any project. The index
+  stays in the user cache and holds search terms, not source text
+  (`LAZY_DEV_SEARCH_CACHE=off` keeps it in memory; `--clear` deletes it).
+- Add `doctor.py`, a read-only check for missing, outdated, or duplicate installs and for tier
+  agents that no longer match the policy.
+- Check in CI that skill descriptions stay distinct and reachable (`evaluate_skill_triggers.py`).
+- Record a [scan of 20 top and 20 trending repositories](docs/upstream-benchmark/12_TOP_AND_TRENDING_SCAN.md)
+  with adopted, deferred, and rejected ideas.
 - **Six routing tiers with automatic model and effort.** `light`/`balanced`/`deep` become
   `routine`, `visual`, `standard`, `senior`, `architect`, and `critical`, each with a model and
   effort per host taken from the user's GPT and Claude references (for example `senior` is

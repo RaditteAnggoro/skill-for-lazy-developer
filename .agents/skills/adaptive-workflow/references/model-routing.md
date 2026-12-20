@@ -60,8 +60,8 @@ effort-only. After a refresh, run `drift`; if pinned Codex models changed, re-re
 
 ## Using the choice
 
-- **Delegating on Claude Code:** use subagent `ld-tier-<tier>`, or pass the tier's model alias
-  and effort on the Agent call. An explicit user choice always wins.
+- **Delegating on Claude Code:** use subagent `ld-tier-<tier>` (plugin prefix `lazy-developer:`),
+  or pass the tier's model alias and effort. A user's choice always wins.
 - **Delegating on Codex:** spawn with `agent_type` `ld-tier-<tier>` (or a specialist role); its
   wrapper sets `model` and `model_reasoning_effort`. A spawn without one inherits the session's
   model and effort, so do not claim a switch.

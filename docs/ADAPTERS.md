@@ -11,6 +11,7 @@ without an adapter and what each host needs.
 | Workflow content (`SKILL.md`) | Yes | Yes, when loaded | Yes |
 | Project instructions | `AGENTS.md` | `CLAUDE.md` and host configuration | `AGENTS.md` or `CLAUDE.md` |
 | Project skill discovery | `.agents/skills` | Requires a Claude skill/plugin path | `.agents/skills` is a default root |
+| Install for every project | Plugin marketplace (skills); copy `ld-tier-*` agents once | Plugin marketplace (skills and agents) | Not verified |
 | UI metadata | `agents/openai.yaml` | Not used | Ignored |
 | Adaptive routing corpus | Shared | Shared, but re-evaluate | Shared plus DSH overlay |
 | Persistent memory | Phase 3 Codex adapter | Phase 3 Claude adapter | Engram MCP + DSH lifecycle plugin |

@@ -38,7 +38,8 @@ The [comparison source register](../SOURCES.md), [adoption register](../THIRD_PA
 Read the [capability catalog](02_UPSTREAM_CAPABILITY_CATALOG.md), [skill comparison](03_EXACT_SKILL_COMPARISON.md),
 [architecture gaps](04_ARCHITECTURE_GAP_ANALYSIS.md), [benchmark results](05_BENCHMARK_RESULTS.md),
 [changes](06_IMPROVEMENT_IMPLEMENTATION.md), [roadmap](07_REMAINING_ROADMAP.md), and
-[provenance review](08_LICENSE_SECURITY_PROVENANCE.md). The [machine-readable manifest](source-manifest.json)
+[provenance review](08_LICENSE_SECURITY_PROVENANCE.md). A later
+[scan of top and trending repositories](12_TOP_AND_TRENDING_SCAN.md) extends this inventory. The [machine-readable manifest](source-manifest.json)
 contains the exact source paths for replay.
 
 The [application review](09_CAPABILITY_APPLICATION.md) reconciles these comparisons with

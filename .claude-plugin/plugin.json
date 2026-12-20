@@ -1,0 +1,32 @@
+{
+  "name": "lazy-developer",
+  "version": "0.1.0",
+  "description": "Seventeen development workflows with adaptive routing, six model tiers, and local project search.",
+  "author": {
+    "name": "Raditte Anggoro"
+  },
+  "homepage": "https://github.com/RaditteAnggoro/skill-for-lazy-developer",
+  "repository": "https://github.com/RaditteAnggoro/skill-for-lazy-developer",
+  "license": "MIT",
+  "keywords": [
+    "skills",
+    "agents",
+    "routing",
+    "debugging",
+    "code-review",
+    "search"
+  ],
+  "skills": "./.agents/skills/",
+  "agents": [
+    "./.claude/agents/ld-codebase-explorer.md",
+    "./.claude/agents/ld-financial-integrity-reviewer.md",
+    "./.claude/agents/ld-independent-test-reviewer.md",
+    "./.claude/agents/ld-tier-architect.md",
+    "./.claude/agents/ld-tier-critical.md",
+    "./.claude/agents/ld-tier-routine.md",
+    "./.claude/agents/ld-tier-senior.md",
+    "./.claude/agents/ld-tier-standard.md",
+    "./.claude/agents/ld-tier-visual.md",
+    "./.claude/agents/ld-workflow-tool-evaluator.md"
+  ]
+}

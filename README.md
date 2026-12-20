@@ -29,6 +29,19 @@ architecture, security, and transaction integrity.
 
 [Context architecture](docs/context-intelligence-v4/04_PROPOSED_CONTEXT_ARCHITECTURE.md) · [Tool selection](.agents/skills/adaptive-workflow/references/tool-selection.md) · [Security boundaries](docs/context-intelligence-v4/09_SECURITY_LICENSE_REVIEW.md)
 
+### Works in every project
+
+| Addition | What it does |
+| --- | --- |
+| **Plugins for both hosts** | One install makes the skills available in every project. The Claude Code plugin also carries the specialist and tier agents. |
+| **Local project search** | Ranks whole functions, methods, classes, and Markdown sections from a plain description. It needs no setup, network, or embeddings, and respects Git ignore rules. |
+| **Doctor** | A read-only check that finds missing, outdated, or duplicate copies and names a fix for each. |
+
+On 12 held-out queries over two public Python libraries, project search placed the right file
+in its top three 11 times and the right definition 10 times (fixed 60-line windows: 9 and 6).
+It matches words, not meaning, and its effect on agent token use has not been measured.
+[Scan of 40 repositories and results](docs/upstream-benchmark/12_TOP_AND_TRENDING_SCAN.md)
+
 ### Native execution efficiency
 
 Claude Code and Codex get the same guidance for doing less redundant work. Tool approvals
@@ -126,9 +139,38 @@ boundaries, and ledger invariants must hold across a retry or interruption.
 - **Six model tiers** assign a model and effort to delegated work on Claude Code and Codex.
 - **Four optional read-only specialist roles** support bounded exploration and review.
 - **Optional project memory** through host-specific Engram adapters.
+- **Claude Code and Codex plugins** for use in every project.
 - **Portable installation** with a read-only preview, verified manifest, backup, and rollback.
 
 ## Quick start
+
+### Install for every project
+
+**Claude Code** (skills and agents):
+
+```sh
+claude plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
+claude plugin install lazy-developer@lazy-developer
+```
+
+**Codex** (skills):
+
+```sh
+codex plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
+codex plugin add skill-for-lazy-developer@skills-lazy-local
+```
+
+Codex plugins do not include the tier agents; [copy them once](#adaptive-model-routing). Use either
+the plugin or copied skills on a host, not both, or every skill loads twice. No hook is installed.
+
+From a clone, check what each host loads, or search any project:
+
+```sh
+python3 .agents/skills/adaptive-workflow/scripts/doctor.py --project /path/to/your-project
+python3 .agents/skills/adaptive-workflow/scripts/project_search.py "retry after timeout" --root /path/to/your-project
+```
+
+To add the skills to a single project instead, continue below.
 
 ### Get the repository
 
@@ -137,7 +179,7 @@ git clone https://github.com/RaditteAnggoro/skill-for-lazy-developer.git
 cd skill-for-lazy-developer
 ```
 
-You can also use the source ZIP or the [Codex plugin manifest](.codex-plugin/plugin.json).
+You can also use the source ZIP.
 
 ### Install preview
 
@@ -268,7 +310,7 @@ databases are excluded from import. [Host adapters](docs/ADAPTERS.md)
 | [`.agents/roles/`](.agents/roles/) | Optional read-only contracts and host wrapper definitions |
 | [`.claude/agents/`](.claude/agents/) and [`.codex/agents/`](.codex/agents/) | Generated role wrappers and `ld-tier-*` agents |
 | [`adapters/`](adapters/) and [`integrations/`](integrations/) | Host setup and optional memory runtimes |
-| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, and the model routing evaluation |
+| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, and the routing, search, and trigger evaluations |
 | [`docs/`](docs/) | Context architecture, financial guides, source attribution, and host documentation |
 
 ## Development
