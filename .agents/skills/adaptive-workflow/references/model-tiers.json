@@ -58,8 +58,8 @@
       "excluded_families": [],
       "model_mapping": "default",
       "pinned_models": {"routine": "gpt-6-luna", "visual": "gpt-6.1-terra", "standard": "gpt-6.2-sol",
-                        "senior": "gpt-6.2-sol", "architect": "gpt-6.2-astra", "critical": "gpt-6.2-astra"},
-      "pinned_checked": "2026-12-02 Codex catalog (client 0.171.0)"
+                        "senior": "gpt-6.2-sol", "architect": "gpt-6.3-astra", "critical": "gpt-6.3-astra"},
+      "pinned_checked": "2026-12-20 Codex catalog (client 0.167.0)"
     }
   },
   "sources": "User-supplied references for GPT and Claude model and effort routing (2026-12-02); standard effort set to medium from the WP0.3 baseline",

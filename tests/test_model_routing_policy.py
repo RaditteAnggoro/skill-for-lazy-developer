@@ -90,8 +90,8 @@ class PolicyDataTests(unittest.TestCase):
                   "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
                   "standard": ("gpt-6.2-sol", "medium", "sonnet", "medium"),
                   "senior": ("gpt-6.2-sol", "xhigh", "opus", "high"),
-                  "architect": ("gpt-6.2-astra", "high", "opus", "xhigh"),
-                  "critical": ("gpt-6.2-astra", "xhigh", "opus", "xhigh")}
+                  "architect": ("gpt-6.3-astra", "high", "opus", "xhigh"),
+                  "critical": ("gpt-6.3-astra", "xhigh", "opus", "xhigh")}
         for tier, (model, effort, alias, claude_effort) in agreed.items():
             self.assertEqual((codex["pinned_models"][tier], codex["efforts"][tier]), (model, effort), tier)
             self.assertEqual((claude["families"][tier][0], claude["efforts"][tier]), (alias, claude_effort), tier)

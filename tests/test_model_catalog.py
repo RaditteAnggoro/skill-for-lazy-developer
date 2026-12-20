@@ -94,9 +94,11 @@ class ResolutionTests(CatalogTestCase):
         self.assertEqual((off["model"], off["effort"]), ("inherit", "medium"))
 
     def test_drift_compares_pins_with_the_catalog(self):
+        pins = catalog.load_policy()["hosts"]["codex"]["pinned_models"]
+        self.write_codex("models_cache.json", [model(slug, FULL) for slug in sorted(set(pins.values()))])
         self.assertEqual(catalog.drift(self.cache, self.codex, self.env), {})
         self.assertEqual(self.cli("drift"), "pinned Codex models match the catalog")
-        self.write_codex("models_cache.json", [model("gpt-6.3-sol", FULL), model("gpt-6.2-astra", FULL),
+        self.write_codex("models_cache.json", [model("gpt-6.3-sol", FULL), model(pins["architect"], FULL),
                                                model("gpt-6-luna", FULL)])
         catalog.refresh(self.cache, self.codex, force=True, now=NOW)
         self.assertEqual(catalog.drift(self.cache, self.codex, self.env),

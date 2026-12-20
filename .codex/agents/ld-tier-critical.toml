@@ -1,6 +1,6 @@
 name = "ld-tier-critical"
 description = "Delegate at the critical tier: critical incidents, complex migrations, and failures unresolved at the architect tier."
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 developer_instructions = """You are a delegated worker at the critical tier (critical incidents, complex migrations, and failures unresolved at the architect tier).
 

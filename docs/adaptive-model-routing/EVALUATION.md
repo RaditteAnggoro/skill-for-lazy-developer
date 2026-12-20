@@ -1,6 +1,6 @@
 # Paired evaluation of tiered routing (WP3.3)
 
-**Status 2026-12-20: in progress, no decision yet.** 35 of 105 runs are recorded; the Codex
+**Status 2026-12-20: in progress, no decision yet.** 34 of 105 runs are recorded; the Codex
 five-hour usage limit stopped the rest. The decision rule needs three repetitions of every task,
 so nothing here supports changing a default.
 
@@ -28,8 +28,10 @@ python scripts/run_model_routing_eval.py summarize rows.jsonl --json
 
 Codex now starts new sessions on `gpt-6.3-astra`; the WP0.3 baseline ran on `gpt-6.2-sol`. The
 fixed-high and host-default arms therefore use a newer and stronger model than in the
-first baseline, and the two documents cannot be compared directly. The tier agents still pin
-`gpt-6.2-astra` for `architect` and `critical`, and `model_catalog.py drift` reports this.
+first baseline, and the two documents cannot be compared directly. The Codex
+catalog now calls `gpt-6.2-astra` a previous generation, so before any `architect` run finished the
+`architect` and `critical` agents moved to `gpt-6.3-astra`. One finished `quality` run on the old
+model was set aside and will be repeated.
 Tokens are not prices: a token on a larger model can use more of a plan's limit.
 
 ## Observations so far (one repetition; `light-explain` has three)

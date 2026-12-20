@@ -69,8 +69,8 @@ English vocabulary, reported as `tier · effort`:
 | `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.5 · Medium |
 | `standard` | Everyday coding, tests, feature work | GPT-6.2 Sol · Medium | Sonnet 5.5 · Medium |
 | `senior` | Complex or cross-module work, debugging | GPT-6.2 Sol · XHigh | Opus 5.5 · High |
-| `architect` | Architecture, security, financial logic | GPT-6.2 Astra · High | Opus 5.5 · XHigh |
-| `critical` | Incidents, complex migrations, unresolved failures | GPT-6.2 Astra · XHigh | Opus 5.5 · XHigh |
+| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · High | Opus 5.5 · XHigh |
+| `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.5 · XHigh |
 
 **How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
 risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the model and effort:
@@ -102,11 +102,12 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Partly tested on Codex, 35 of 105 runs | No conclusion yet. The financial, migration, and security tiers have no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers hold up on harder work? | Partly tested on Codex, 34 of 105 runs | No conclusion yet. The financial, migration, and security tiers have no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table therefore follows published model guidance, not proof from this repository, and
-no overall saving is claimed. The defaults change only if the harder evaluation shows that
+no overall saving is claimed. Codex models were last checked against its catalog on 2026-12-20;
+`model_catalog.py drift` reports when a newer one appears. The defaults change only if the harder evaluation shows that
 tiered routing is at least as correct in every kind of work and uses fewer tokens.
 
 #### Use the tiers in every project

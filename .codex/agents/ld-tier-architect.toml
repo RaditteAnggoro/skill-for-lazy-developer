@@ -1,6 +1,6 @@
 name = "ld-tier-architect"
 description = "Delegate at the architect tier: architecture, security review, and financial or data-integrity logic."
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 developer_instructions = """You are a delegated worker at the architect tier (architecture, security review, and financial or data-integrity logic).
 
