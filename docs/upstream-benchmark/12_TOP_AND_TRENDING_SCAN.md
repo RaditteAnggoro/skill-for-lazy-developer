@@ -113,7 +113,8 @@ miss in the top three here). On the 400-file snapshot a first search took 0.7 s 
   only a root `agents/` folder. No model call was made.
 - Codex CLI 0.167.0 added the marketplace and installed the plugin in a temporary home. Codex
   plugins do not carry the TOML tier agents, so those are still copied once.
-- Installing from GitHub was not tested before this change was published.
+- After publication, both hosts installed the plugin from GitHub with the README commands, in
+  temporary homes: 17 skills each.
 
 ## Next candidates
 
