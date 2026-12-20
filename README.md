@@ -107,9 +107,9 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Question | Status | Result |
 | --- | --- | --- |
 | Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
-| Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
+| Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. That model is no longer used by any tier. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Partly tested on Codex, 41 of 81 runs | No conclusion yet. The new `standard` setting has no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers hold up on harder work? | Partly tested on Codex, 41 of 81 runs | No conclusion yet. GPT-6.3 Astra at `low` matched GPT-6.2 Sol on coding tasks with fewer tokens, but has not passed the data migration task. The new `standard` setting has no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table follows published model guidance and the maintainer's choices, such as using no
@@ -285,6 +285,12 @@ flowchart LR
 Once the outcome and authorization are clear, the agent plans, implements, verifies,
 and reports in one pass. It does not ask for approval between routine steps. It asks
 when a missing decision or permission materially changes what can be done safely.
+
+A blocker does not end the task. The agent confirms it from actual output, pauses only the steps
+that need it, finishes the rest, and reports what is left. If an earlier finding proves wrong, it
+corrects it and rechecks what relied on it. It stops completely only when nothing independent is
+left, when continuing could cause harm, or when only you can decide.
+[Blocker rules](.agents/skills/adaptive-workflow/references/blockers.md)
 
 ### Publishing changes
 
