@@ -95,25 +95,51 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 - **Shadow mode (opt-in):** `routing_shadow.py enable` records what the router would choose next
   to what ran, without switching anything; `report --markdown` summarizes agreement.
 
-**Evaluation results.** On a seven-task synthetic Java/Spring set with three repetitions, Codex
-`gpt-6.2-sol` was correct 21/21 at both `high` and its default `low`; `low` used 15% fewer total
-tokens and 37% less output. The set had no headroom, so this supports the `standard` effort
-only; the other tiers follow the published model guidance and still need a harder evaluation.
-A live routing check passed 8 of 10 tier cases. [Baseline](docs/adaptive-model-routing/BASELINE.md) ·
-[Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) · [Shadow mode](docs/adaptive-model-routing/SHADOW.md)
+#### What has been tested
 
-**Use the tiers in every project** by copying the agents to the user level:
+| Question | Status | Result |
+| --- | --- | --- |
+| Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
+| Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
+| Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
+| Do the tiers hold up on harder work? | Partly tested on Codex, 35 of 105 runs | No conclusion yet. The financial, migration, and security tiers have no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
+
+The tier table therefore follows published model guidance, not proof from this repository, and
+no overall saving is claimed. The defaults change only if the harder evaluation shows that
+tiered routing is at least as correct in every kind of work and uses fewer tokens.
+
+#### Use the tiers in every project
+
+The Claude Code plugin already includes the tier agents. For Codex, or for a Claude Code setup
+with copied skills, copy them to the user level once:
 
 ```sh
-cp .claude/agents/ld-tier-*.md ~/.claude/agents/
 cp .codex/agents/ld-tier-*.toml ~/.codex/agents/
+cp .claude/agents/ld-tier-*.md ~/.claude/agents/
 ```
+
+#### Commands
+
+Choose a tier for a task, then see which model it means on your host:
 
 ```sh
 python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workflow lean-senior-engineering --multi-module --host codex
 python3 .agents/skills/adaptive-workflow/scripts/model_catalog.py resolve --host claude --tier senior --display
+```
+
+Decide whether a failure calls for a higher tier:
+
+```sh
 python3 .agents/skills/adaptive-workflow/scripts/model_routing.py escalate --log failing-output.txt --refuted 2
-python scripts/run_model_routing_eval.py run --arm fixed-high --arm host-default --reps 3 --out rows.jsonl
+```
+
+Repeat the harder evaluation. It uses your Codex plan's limits, and running the same command
+again continues where it stopped:
+
+```sh
+python scripts/run_model_routing_eval.py run --suite hard --reps 3 --out rows.jsonl
+python scripts/run_model_routing_eval.py summarize rows.jsonl
 ```
 
 [Plan](docs/ADAPTIVE_MODEL_ROUTING_PLAN.md) · [Execution and status](docs/ADAPTIVE_MODEL_ROUTING_EXECUTION.md) · [Routing reference](.agents/skills/adaptive-workflow/references/model-routing.md)
