@@ -30,7 +30,7 @@ def model(slug, efforts, description="Current model.", visibility="list"):
 
 FULL = ["low", "medium", "high", "xhigh", "max", "ultra"]
 CLI_MODELS = [
-    model("gpt-6.2-sol", FULL), model("gpt-6.2-astra", FULL),
+    model("gpt-6.2-sol", FULL), model("gpt-6.3-astra", FULL),
     model("gpt-6.1-terra", FULL, "Efficient model for visual understanding."),
     model("gpt-6-luna", ["low", "medium", "high", "xhigh", "max"], "Fast and affordable model for easier tasks."),
     model("gpt-5.6-luna", ["low", "medium"], "Legacy fast model."),
@@ -70,8 +70,8 @@ class ResolutionTests(CatalogTestCase):
         data, _ = catalog.refresh(self.cache, self.codex, now=NOW)
         entry = next(e for e in data["entries"].values() if e["host"] == "codex")
         resolved = {tier: value["model"] for tier, value in entry["resolved"].items()}
-        self.assertEqual(resolved, {"routine": "gpt-6-luna", "visual": "gpt-6.1-terra", "standard": "gpt-6.2-sol",
-                                    "senior": "gpt-6.2-sol", "architect": "gpt-6.2-astra", "critical": "gpt-6.2-astra"})
+        self.assertEqual(resolved, {"routine": "gpt-6.3-astra", "visual": "gpt-6.1-terra", "standard": "gpt-6.2-sol",
+                                    "senior": "gpt-6.2-sol", "architect": "gpt-6.3-astra", "critical": "gpt-6.3-astra"})
         self.assertIn("gpt-6.1-terra", entry["models"])
         self.assertNotIn("gpt-7-sol", entry["models"])
 
@@ -89,7 +89,7 @@ class ResolutionTests(CatalogTestCase):
 
     def test_codex_names_model_and_effort_unless_turned_off(self):
         chosen = self.resolve("codex", "architect")
-        self.assertEqual((chosen["model"], chosen["effort"], chosen["display"]), ("gpt-6.2-astra", "high", "GPT-6.2-Astra"))
+        self.assertEqual((chosen["model"], chosen["effort"], chosen["display"]), ("gpt-6.3-astra", "high", "GPT-6.3-Astra"))
         off = self.resolve("codex", "standard", env={**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "off"})
         self.assertEqual((off["model"], off["effort"]), ("inherit", "medium"))
 
@@ -113,20 +113,39 @@ class ResolutionTests(CatalogTestCase):
         text = (self.cache / "model-catalog.json").read_text(encoding="utf-8")
         self.assertNotIn('"fable"', text)
 
+    def test_old_astra_generations_are_never_used(self):
+        old = [model(slug, FULL) for slug in ("gpt-6-astra", "gpt-6.1-astra", "gpt-6.2-astra")]
+        for extra, routine, architect in (([], "inherit", "inherit"), ([model("gpt-6-luna", FULL)], "gpt-6-luna", "inherit"),
+                                          ([model("gpt-6.3-astra", FULL), model("gpt-7-luna", FULL)], "gpt-6.3-astra", "gpt-6.3-astra"),
+                                          ([model("gpt-6.10-astra", FULL)], "gpt-6.10-astra", "gpt-6.10-astra")):
+            self.write_codex("models_cache.json", old + extra)
+            data, _ = catalog.refresh(self.cache, self.codex, force=True, now=NOW)
+            entry = next(e for e in data["entries"].values() if e["host"] == "codex")
+            self.assertEqual((entry["resolved"]["routine"]["model"], entry["resolved"]["architect"]["model"]), (routine, architect))
+            self.assertFalse({m["slug"] for m in old} & set(entry["models"]))
+
+    def test_a_policy_change_discards_the_cached_answer_at_once(self):
+        catalog.refresh(self.cache, self.codex, now=NOW)
+        self.assertFalse(catalog.refresh(self.cache, self.codex, now=NOW)[1])
+        for key, value in (("minimum_generation", {"astra": "6.4"}), ("excluded_families", ["sol"])):
+            policy = catalog.load_policy()
+            policy["hosts"]["codex"][key] = value
+            self.assertTrue(catalog.refresh(self.cache, self.codex, now=NOW, policy=policy)[1], key)
+
     def test_unsupported_effort_falls_to_nearest_lower_level(self):
         env = {**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"}
-        self.assertEqual(self.resolve("codex", "routine", "ultra", env=env)["effort"], "max")
-        self.write_codex("models_cache.json", [model("gpt-6-luna", ["low", "medium", "high"])])
-        catalog.refresh(self.cache, self.codex, force=True, now=NOW)
-        self.assertEqual(self.resolve("codex", "routine", "xhigh", env=env)["effort"], "high")
+        for levels, asked, expected in ((FULL[:5], "ultra", "max"), (FULL[:3], "xhigh", "high")):
+            self.write_codex("models_cache.json", [model("gpt-6.3-astra", levels)])
+            catalog.refresh(self.cache, self.codex, force=True, now=NOW)
+            self.assertEqual(self.resolve("codex", "routine", asked, env=env)["effort"], expected)
         self.assertEqual(catalog.pick_effort("low", ["medium", "high"], ["low", "medium", "high"]), "medium")
 
     def test_disagreeing_clients_fail_closed_without_client(self):
-        self.write_codex("models_cache.codex_work_desktop.json", [model("gpt-6.1-sol", FULL), model("gpt-6-luna", FULL)])
+        self.write_codex("models_cache.codex_work_desktop.json", [model("gpt-6.1-sol", FULL), model("gpt-6.3-astra", FULL)])
         env = {**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "on"}
         self.assertEqual(self.resolve("codex", "standard", env=env)["model"], "inherit")
         self.assertEqual(self.resolve("codex", "standard", client="codex_work_desktop", env=env)["model"], "gpt-6.1-sol")
-        self.assertEqual(self.resolve("codex", "routine", env=env)["model"], "gpt-6-luna")  # clients agree
+        self.assertEqual(self.resolve("codex", "routine", env=env)["model"], "gpt-6.3-astra")  # clients agree
 
     def test_old_snapshot_is_ignored_when_a_fresh_catalog_exists(self):
         self.write_codex("models_cache.codex_work_desktop.json", [model("gpt-6.1-sol", FULL)],
@@ -145,9 +164,9 @@ class ResolutionTests(CatalogTestCase):
     def test_picker_labels_match_host_pickers(self):
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "standard", "--display"), "Sonnet 5.5 · Medium")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), "Opus 5.5 · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect", "--display"), "GPT-6.2 Astra · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "routine", "--display"), "GPT-6 Luna · Low")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect"), "gpt-6.2-astra · high")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect", "--display"), "GPT-6.3 Astra · High")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "routine", "--display"), "GPT-6.3 Astra · Low")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect"), "gpt-6.3-astra · high")
         self.cli("mark-unavailable", "--host", "claude", "--model", "opus")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), "session model · High")
         off = {**self.env, "LAZY_DEV_MODEL_CATALOG": "off"}

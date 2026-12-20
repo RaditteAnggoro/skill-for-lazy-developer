@@ -77,7 +77,7 @@ class WrapperRenderTests(unittest.TestCase):
 
     def test_codex_wrappers_carry_pinned_model_and_effort(self):
         generated = render.rendered("codex")
-        pins = {"routine": "gpt-6-luna", "standard": "gpt-6.2-sol", "architect": "gpt-6.3-astra"}
+        pins = {"routine": "gpt-6.3-astra", "standard": "gpt-6.2-sol", "architect": "gpt-6.3-astra"}
         for role_id, (tier, effort, _) in EXPECTED_TIERS.items():
             data = tomli.loads(generated[role_id])
             self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], effort), role_id)
@@ -93,17 +93,17 @@ class WrapperRenderTests(unittest.TestCase):
             codex.mkdir()
             models = [{"slug": slug, "description": "Current.", "visibility": "list",
                        "supported_reasoning_levels": [{"effort": e} for e in ("low", "medium", "high", "xhigh")]}
-                      for slug in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra")]
+                      for slug in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.3-astra")]
             (codex / "models_cache.json").write_text(json.dumps({"identity": "x", "models": models}), encoding="utf-8")
             env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
             with mock.patch.dict(os.environ, env):
                 mapped = render.rendered("codex", model_mapping=True)
-                self.assertEqual(tomli.loads(mapped["ld-codebase-explorer"])["model"], "gpt-6-luna")
-                self.assertEqual(tomli.loads(mapped["ld-financial-integrity-reviewer"])["model"], "gpt-6.2-astra")
+                self.assertEqual(tomli.loads(mapped["ld-codebase-explorer"])["model"], "gpt-6.3-astra")
+                self.assertEqual(tomli.loads(mapped["ld-financial-integrity-reviewer"])["model"], "gpt-6.3-astra")
                 (codex / "models_cache.json").write_text("{broken", encoding="utf-8")
                 with mock.patch.dict(os.environ, {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache2")}):
                     fallback = render.rendered("codex", model_mapping=True)
-                self.assertEqual(tomli.loads(fallback["ld-codebase-explorer"])["model"], "gpt-6-luna")
+                self.assertEqual(tomli.loads(fallback["ld-codebase-explorer"])["model"], "gpt-6.3-astra")
 
     def test_model_mapping_is_codex_write_only(self):
         for argv in (["--host", "codex", "--check", "--with-model-mapping"],

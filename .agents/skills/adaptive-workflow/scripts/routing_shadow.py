@@ -57,7 +57,7 @@ def record(directory, host, workflow, ran_model, ran_effort, risks=(), small=Fal
         "ts": (now or datetime.now(timezone.utc)).replace(microsecond=0).isoformat(),
         "host": host, "workflow": workflow, "risks": risks, "small": bool(small),
         "recommended": {"tier": recommended["tier"], "effort": recommended["effort"]},
-        "ran": {"model": _clean(ran_model) or "unknown", "tier": model_routing.session_tier(ran_model, policy),
+        "ran": {"model": _clean(ran_model) or "unknown", "tier": model_routing.session_tier(ran_model, policy, effort),
                 "effort": effort},
     }
     directory.mkdir(parents=True, exist_ok=True)

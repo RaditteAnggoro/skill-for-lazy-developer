@@ -86,7 +86,7 @@ class PolicyDataTests(unittest.TestCase):
 
     def test_tier_models_and_efforts_follow_the_agreed_references(self):
         codex, claude = self.policy["hosts"]["codex"], self.policy["hosts"]["claude"]
-        agreed = {"routine": ("gpt-6-luna", "low", "haiku", "low"),
+        agreed = {"routine": ("gpt-6.3-astra", "low", "haiku", "low"),
                   "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
                   "standard": ("gpt-6.2-sol", "medium", "sonnet", "medium"),
                   "senior": ("gpt-6.2-sol", "xhigh", "opus", "high"),
@@ -212,11 +212,21 @@ class RecommendTests(unittest.TestCase):
     def test_session_models_map_to_tiers_for_both_hosts(self):
         policy = model_routing.load_policy()
         cases = {"claude-opus-5-5": "senior", "claude-sonnet-5-5": "standard", "claude-haiku-5-5": "routine",
-                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.2-astra": "architect",
+                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "architect",
                  "gpt-6-luna": "routine", "gpt-6.1-terra": "visual", "some-other-model": None, None: None}
         for model, tier in cases.items():
             self.assertEqual(model_routing.session_tier(model, policy), tier, model)
         self.assertEqual(model_routing.session_tiers("claude-opus-5-5", policy), ["senior", "architect", "critical"])
+        # Astra serves routine only at routine's effort; at any other effort it is an architect session.
+        self.assertEqual([model_routing.session_tier("gpt-6.3-astra", policy, e) for e in ("low", "high", None)],
+                         ["routine", "architect", "architect"])
+        self.assertEqual(model_routing.session_tier("claude-haiku-5-5", policy, "high"), "routine")
+
+    def test_old_astra_is_barred_by_policy(self):
+        codex = model_routing.load_policy()["hosts"]["codex"]
+        self.assertEqual(codex["minimum_generation"], {"astra": "6.3"})
+        for slug in codex["pinned_models"].values():
+            self.assertFalse(slug.endswith("astra") and slug != "gpt-6.3-astra", slug)
 
     def test_recommends_only_on_large_mismatch_or_floor(self):
         self.assertEqual(self.recommend("claude-opus-5-5", "high", "lean-senior-engineering", small=True)["suggest"],
@@ -234,7 +244,7 @@ class RecommendTests(unittest.TestCase):
                      ("claude-sonnet-5-5", "medium", "adaptive-workflow"),
                      ("gpt-6.2-sol", "xhigh", "adaptive-workflow"),
                      ("claude-opus-5-5", "high", "transaction-safe-engineering"),
-                     ("gpt-6.2-astra", "high", "transaction-safe-engineering")):
+                     ("gpt-6.3-astra", "high", "transaction-safe-engineering")):
             self.assertIsNone(self.recommend(*args), args)
 
     def test_cli_recommend_names_host_picker_model_and_effort(self):
@@ -245,15 +255,15 @@ class RecommendTests(unittest.TestCase):
             codex.mkdir()
             levels = [{"effort": e} for e in ("low", "medium", "high")]
             models = [{"slug": s, "display_name": d, "visibility": "list", "supported_reasoning_levels": levels}
-                      for s, d in (("gpt-6-luna", "GPT-6-Luna"), ("gpt-6.2-sol", "GPT-6.2-Sol"))]
+                      for s, d in (("gpt-6.3-astra", "GPT-6.3-Astra"), ("gpt-6.2-sol", "GPT-6.2-Sol"))]
             (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
             env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
             with mock.patch.dict(os.environ, env):
-                for host, expected in (("codex", "suggest GPT-6 Luna · Low [routine · low]"),
+                for host, expected in (("codex", "suggest GPT-6.3 Astra · Low [routine · low]"),
                                        ("claude", "suggest Haiku 5.5 · Low [routine · low]")):
                     stream = io.StringIO()
                     with redirect_stdout(stream):
-                        model_routing.main(["recommend", "--session-model", "gpt-6.2-astra", "--session-effort", "high",
+                        model_routing.main(["recommend", "--session-model", "gpt-6.3-astra", "--session-effort", "high",
                                             "--workflow", "lean-senior-engineering", "--small", "--host", host])
                     self.assertTrue(stream.getvalue().startswith(expected), stream.getvalue())
 

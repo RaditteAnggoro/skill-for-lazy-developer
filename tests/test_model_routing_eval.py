@@ -105,9 +105,9 @@ class HarnessTests(unittest.TestCase):
             harness.arm_settings("cheapest", "light-typo")
 
     def test_tiered_arms_use_the_pinned_tier_agents(self):
-        expected = {("tiered", "light-typo"): ("gpt-6-luna", "low"), ("tiered", "balanced-fix"): ("gpt-6.2-sol", "medium"),
+        expected = {("tiered", "light-typo"): ("gpt-6.3-astra", "low"), ("tiered", "balanced-fix"): ("gpt-6.2-sol", "medium"),
                     ("tiered", "senior-money"): ("gpt-6.2-sol", "xhigh"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "xhigh"),
-                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "xhigh"), ("tiered:economy", "balanced-fix"): ("gpt-6-luna", "low")}
+                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "xhigh"), ("tiered:economy", "balanced-fix"): ("gpt-6.3-astra", "low")}
         for (arm, task), setting in expected.items():
             self.assertEqual(harness.arm_settings(arm, task), setting, (arm, task))
 
@@ -191,6 +191,28 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("| fixed-high | 3 | 3 | 2 |", table)
         self.assertIn("3,150", table)
         self.assertIn("light-typo · fixed-high | 2 / 3", table)
+
+    def test_default_arms_share_runs_with_tiers_of_the_same_setting(self):
+        jobs = harness.schedule(["light-typo"], harness.ARMS, 1)
+        self.assertIn(("light-typo", ("host-default", "tiered", "tiered:economy"), 0), jobs)
+
+    def test_a_moved_host_default_is_not_credited_to_the_arm(self):
+        fake = """#!{python}
+import json, os, pathlib, sys
+home = pathlib.Path(os.environ["CODEX_HOME"]) / "sessions"; home.mkdir()
+(home / "r.jsonl").write_text(json.dumps({{"type": "turn_context", "payload": {{"model": "{model}", "effort": "low"}}}}))
+pathlib.Path(sys.argv[sys.argv.index("--output-last-message") + 1]).write_text(json.dumps({{"answer": "x", "evidence": []}}))
+print(json.dumps({{"type": "turn.completed", "usage": {{"input_tokens": 5}}}}))
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "auth.json").write_text("{}")
+            codex = Path(tmp) / "codex"
+            for model, reason in ((harness.HOST_DEFAULT[0], None), ("gpt-9-astra", "host_default_moved")):
+                codex.write_text(fake.format(python=sys.executable, model=model))
+                codex.chmod(0o755)
+                with mock.patch.dict(os.environ, {"CODEX_HOME": tmp}):
+                    row = harness.run_one("light-typo", ["host-default"], 0, codex=str(codex), revision="HEAD", timeout=60)
+                self.assertEqual((row["reason"], row["model"], row["correct"]), (reason, model, False))
 
     def test_decision_needs_every_class_and_a_lower_cost(self):
         def row(arm, task_class, correct, tokens, rep=0):

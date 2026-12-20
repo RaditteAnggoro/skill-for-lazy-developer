@@ -10,7 +10,7 @@ in the current session does not need it.
 
   | Tier | Work | Codex | Claude Code |
   | --- | --- | --- | --- |
-  | `routine` | parse, format, extract, small edit | luna · low | haiku · low |
+  | `routine` | parse, format, extract, small edit | astra · low | haiku · low |
   | `visual` | screenshots, browser, docs | terra · medium | sonnet · medium |
   | `standard` | everyday coding, tests | sol · medium | sonnet · medium |
   | `senior` | complex, cross-module, debugging | sol · xhigh | opus · high |

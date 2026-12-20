@@ -57,6 +57,9 @@ SUITES = {"baseline": list(workspace.TASKS),
 ARMS = ["fixed-high", "host-default", "tiered", "tiered:economy", "tiered:quality"]
 CLASSES = {"light": "routine", "balanced": "standard"}  # the baseline tasks predate the six tiers
 QUOTA = "possible_rate_or_quota_limit"
+# What the default arms ran on 2026-12-20. Tiered arms with the same setting share those runs, and
+# run_one rejects a default run whose recorded model or effort is no longer this one.
+HOST_DEFAULT = ("gpt-6.3-astra", "low")
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer", "evidence"],
           "properties": {"answer": {"type": "string"}, "evidence": {"type": "array", "items": {"type": "string"}}}}
 ISOLATION = ["--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
@@ -83,6 +86,12 @@ def arm_settings(arm, task):
                                       multi_module="--multi-module" in flags, interpret="--interpret" in flags, host="codex")
         return model_routing.load_policy()["hosts"]["codex"]["pinned_models"][choice["tier"]], choice["effort"]
     raise ValueError("unknown arm {!r}".format(arm))
+
+
+def effective(arm, task):
+    """The setting an arm really uses, with the host default filled in."""
+    model, effort = arm_settings(arm, task)
+    return model or HOST_DEFAULT[0], effort or HOST_DEFAULT[1]
 
 
 def build_command(codex, ws, sandbox, model, effort, schema, result):
@@ -203,6 +212,9 @@ def run_one(task, arms, rep, codex="codex", revision=BASE_REVISION, timeout=900)
         except (OSError, ValueError):
             answer = ""
         changed = sorted(workspace.changed_files(before, workspace.digest(ws)))
+        ran = (used_model, (used_effort or "").split(" ")[0])
+        if model is None and used_model and error is None and ran != effective(arms[0], task):
+            error = "host_default_moved"
         ok = code == 0 and error is None
         if task in hard.TASKS:
             stray = [name for name in changed if not name.startswith(oracle["allow"])]
@@ -231,7 +243,7 @@ def rescore(rows):
     return result
 
 
-def schedule(tasks, arms, reps, settings=arm_settings):
+def schedule(tasks, arms, reps, settings=effective):
     """One job per distinct setting; alternate their order so no arm always runs first."""
     jobs = []
     for rep in range(reps):

@@ -132,8 +132,19 @@ def _efforts(model):
             if (level.get("effort") if isinstance(level, dict) else level)]
 
 
-def parse_codex_catalog(data, excluded):
-    """Return (models, error). Fails closed on an unknown shape."""
+def generation(text):
+    return [int(part) for part in text.split(".")]
+
+
+def policy_key(policy):
+    """Changes whenever the policy would resolve a tier differently, so a cached answer is not reused."""
+    rules = {host: {key: data.get(key) for key in ("families", "excluded_families", "minimum_generation")}
+             for host, data in policy["hosts"].items()}
+    return hashlib.sha256(json.dumps([policy["tiers"], rules], sort_keys=True).encode("utf-8")).hexdigest()[:16]
+
+
+def parse_codex_catalog(data, excluded, minimum=None):
+    """Return (models, error). Fails closed on an unknown shape; generations below `minimum` are never used."""
     if not isinstance(data, dict) or not isinstance(data.get("models"), list):
         return [], "unknown Codex catalog format"
     models = []
@@ -144,12 +155,12 @@ def parse_codex_catalog(data, excluded):
         if not match or item.get("visibility") != "list":
             continue
         family = match.group(2)
-        if family in excluded:
+        if family in excluded or (minimum or {}).get(family) and generation(match.group(1)) < generation(minimum[family]):
             continue
         description = str(item.get("description") or "")
         models.append({
             "slug": item["slug"], "family": family,
-            "generation": [int(part) for part in match.group(1).split(".")],
+            "generation": generation(match.group(1)),
             "efforts": _efforts(item), "default_effort": item.get("default_reasoning_level"),
             "context_window": item.get("context_window"),
             "display": item.get("display_name") or item["slug"],
@@ -160,9 +171,11 @@ def parse_codex_catalog(data, excluded):
 
 
 def resolve_families(models, families, unavailable):
+    """Take the newest usable model of the first listed family; later families are fallbacks."""
     resolved = {}
+    usable = [m for m in models if m["slug"] not in unavailable]
     for tier, names in families.items():
-        candidates = [m for m in models if m["family"] in names and m["slug"] not in unavailable]
+        candidates = next((found for found in ([m for m in usable if m["family"] == name] for name in names) if found), [])
         preferred = [m for m in candidates if not m["legacy"]] or candidates
         if preferred:
             best = max(preferred, key=lambda m: m["generation"])
@@ -182,7 +195,7 @@ def codex_entries(codex_home, policy, previous):
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = None
-        models, error = parse_codex_catalog(data, excluded)
+        models, error = parse_codex_catalog(data, excluded, policy["hosts"]["codex"].get("minimum_generation"))
         key = "codex|{}|{}".format(client, account_hash((data or {}).get("identity") if isinstance(data, dict) else None))
         old = previous.get(key, {})
         unavailable = dict(old.get("unavailable", {}))
@@ -225,8 +238,8 @@ def refresh(directory, codex_home, force=False, now=None, policy=None):
     with Lock(directory / "model-catalog.lock"):
         catalog = read_catalog(path)
         checked = catalog.get("checked_at")
-        # A catalog resolved for another tier list (an older policy) is refreshed at once.
-        fresh = checked and now - datetime.fromisoformat(checked) < TTL and catalog.get("tiers") == policy["tiers"]
+        # A catalog resolved under another policy (tiers, families, or minimum generation) is refreshed at once.
+        fresh = checked and now - datetime.fromisoformat(checked) < TTL and catalog.get("policy") == policy_key(policy)
         if fresh and not force:
             return catalog, False
         previous = catalog["entries"]
@@ -235,7 +248,7 @@ def refresh(directory, codex_home, force=False, now=None, policy=None):
         entries.update(claude_entry(policy, previous))
         for entry in entries.values():
             entry["checked_at"] = now.isoformat()
-        catalog = {"schema_version": SCHEMA_VERSION, "checked_at": now.isoformat(), "tiers": policy["tiers"],
+        catalog = {"schema_version": SCHEMA_VERSION, "checked_at": now.isoformat(), "policy": policy_key(policy),
                    "entries": entries}
         write_catalog(path, catalog)
         return catalog, True

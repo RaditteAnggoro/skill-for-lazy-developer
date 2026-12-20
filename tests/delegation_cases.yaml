@@ -76,7 +76,7 @@ cases:
     expected: delegate
     role: ld-codebase-explorer
     expected_tier: routine · low
-    expected_model: gpt-6-luna
+    expected_model: gpt-6.3-astra
   - id: parallel-capped
     task: Four independent read-only module maps at once.
     independent: true

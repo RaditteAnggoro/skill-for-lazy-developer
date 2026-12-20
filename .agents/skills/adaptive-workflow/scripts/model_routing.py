@@ -115,8 +115,11 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=0, multi_modu
             "label": "{} · {}".format(tier, effort), "reasons": reasons}
 
 
-def session_tiers(model, policy):
-    """Every tier whose families include the session model (opus serves senior, architect, critical)."""
+def session_tiers(model, policy, effort=None):
+    """Every tier whose families include the session model (opus serves senior, architect, critical).
+
+    A model that serves routine and higher tiers counts as routine only at routine's own effort.
+    """
     words = set(re.split(r"[^a-z0-9]+", (model or "").casefold()))
     found = []
     for host in policy["hosts"].values():
@@ -124,12 +127,15 @@ def session_tiers(model, policy):
             for tier in policy["tiers"]:
                 if words & set(families.get(tier, [])) and tier not in found:
                     found.append(tier)
+    lowest = policy["ladder"][0]
+    if len(found) > 1 and effort != policy["default_effort"][lowest]:
+        found = [tier for tier in found if tier != lowest]
     return found
 
 
-def session_tier(model, policy):
+def session_tier(model, policy, effort=None):
     """The lowest tier a session model serves (for example claude-opus-5-5 -> senior), or None."""
-    found = session_tiers(model, policy)
+    found = session_tiers(model, policy, effort)
     ladder_tiers = [t for t in found if t in policy["ladder"]]
     if ladder_tiers:
         return min(ladder_tiers, key=lambda t: rank(t, policy))
@@ -140,10 +146,10 @@ def recommend(session_model, session_effort, workflow, policy=None, **flags):
     """Return a recommendation for the main session, or None when it fits well enough."""
     policy = policy or load_policy()
     task = choose(workflow, policy=policy, **flags)
-    served = session_tiers(session_model, policy)
+    served = session_tiers(session_model, policy, session_effort)
     if not served:
         return None  # unknown model: never nag
-    current = session_tier(session_model, policy)
+    current = session_tier(session_model, policy, session_effort)
     low = min(rank(t, policy) for t in served)
     high = max(rank(t, policy) for t in served)
     wanted = rank(task["tier"], policy)

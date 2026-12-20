@@ -49,15 +49,16 @@
       "display_checked": "2026-11-30 Claude Code model picker"
     },
     "codex": {
-      "families": {"routine": ["luna"], "visual": ["terra"], "standard": ["sol"], "senior": ["sol"],
+      "families": {"routine": ["astra", "luna"], "visual": ["terra"], "standard": ["sol"], "senior": ["sol"],
                    "architect": ["astra"], "critical": ["astra"]},
       "efforts": {"routine": "low", "visual": "medium", "standard": "medium", "senior": "xhigh",
                   "architect": "high", "critical": "xhigh"},
       "ask_first": {"families": {}, "efforts": ["max", "ultra"],
                     "reason": "max and ultra cost more; use them only after the user agrees"},
       "excluded_families": [],
+      "minimum_generation": {"astra": "6.3"},
       "model_mapping": "default",
-      "pinned_models": {"routine": "gpt-6-luna", "visual": "gpt-6.1-terra", "standard": "gpt-6.2-sol",
+      "pinned_models": {"routine": "gpt-6.3-astra", "visual": "gpt-6.1-terra", "standard": "gpt-6.2-sol",
                         "senior": "gpt-6.2-sol", "architect": "gpt-6.3-astra", "critical": "gpt-6.3-astra"},
       "pinned_checked": "2026-12-20 Codex catalog (client 0.167.0)"
     }

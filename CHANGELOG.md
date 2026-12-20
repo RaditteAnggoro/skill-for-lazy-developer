@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Codex `architect` and `critical` tiers, and the financial reviewer, now use GPT-6.3 Astra. The
-  Codex catalog lists GPT-6.2 Astra as a previous generation. Efforts and other tiers are unchanged;
-  user-level copies of the agents need to be copied again.
+- Codex `routine`, `architect`, and `critical` tiers and the roles built on them now use GPT-6.3
+  Astra, at `low`, `high`, and `xhigh`. Older Astra generations are never used, even as a fallback;
+  GPT-6 Luna remains the fallback for `routine`. A cached catalog is discarded as soon as the
+  policy changes. User-level copies of the skills and agents need to be copied again.
 - Extend the routing evaluation with a hard suite: six tasks (durations, money, scheduler,
   repayments, migration, uploads) scored by hidden tests, arms that share identical runs, a
   stop at the usage limit, and the plan's decision rule. The

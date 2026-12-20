@@ -278,6 +278,14 @@ it uses Claude usage credits. `ld-tier-<tier>` agents for both hosts assign the 
 by agent type. Only the `standard` effort is backed by local evidence; the other tiers follow
 the references and still need WP3.3.
 
+## Decision update (2026-12-20): Astra 6.3 only
+
+At the user's request, Codex never uses an Astra generation before 6.3 (`minimum_generation` in
+`model-tiers.json`), and `routine` moves from GPT-6 Luna to GPT-6.3 Astra at `low`, the lightest
+effort. Luna stays as the fallback for `routine` only when Astra 6.3 is unavailable. `economy`
+also uses this setting for standard work. Astra tokens can weigh more on a plan's limit than Luna
+tokens; that effect has not been measured.
+
 ## Tracking
 
 | WP | Title | Status | Evidence |
@@ -295,7 +303,7 @@ the references and still need WP3.3.
 | 2.4 | Opt-in enforcement hooks | Done (Claude Code hook; Codex gap documented) | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex: no hook ships, because a `PreToolUse` rewrite cannot set a spawn's model or effort (observed 2026-12-01) |
 | 3.1 | Shadow mode | Tooling done; collection pending (50 tasks or two weeks) | `routing_shadow.py` enable/record/report; opt-in marker; ledger without free text; 6 tests; 6 mutations caught; [SHADOW.md](adaptive-model-routing/SHADOW.md) |
 | 3.2 | Escalation activation | Done | `model_routing.py escalate`, `classify_failure`, `escalation_action`; 11 tests over synthetic Claude Code and Codex transcripts; 7 of 8 mutations caught (1 equivalent: a redundant dependency pattern) |
-| 3.3 | Paired evaluation | In progress: 34 of 105 runs; stopped by the Codex usage limit | [EVALUATION.md](adaptive-model-routing/EVALUATION.md); hard suite of six tasks with hidden tests; shared runs, resume, and the decision rule in `run_model_routing_eval.py` |
+| 3.3 | Paired evaluation | In progress: 28 of 90 runs; stopped by the Codex usage limit | [EVALUATION.md](adaptive-model-routing/EVALUATION.md); hard suite of six tasks with hidden tests; shared runs, resume, and the decision rule in `run_model_routing_eval.py` |
 | 3.4 | Reviewed defaults | Pending | — |
 
 ## Definition of done
