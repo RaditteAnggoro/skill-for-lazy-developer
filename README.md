@@ -67,9 +67,9 @@ English vocabulary, reported as `tier · effort`:
 | --- | --- | --- | --- |
 | `routine` | Parse, format, extract, small edits, simple logs | GPT-6.3 Astra · Low | Haiku 5.5 · Low |
 | `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.5 · Medium |
-| `standard` | Everyday coding, tests, feature work | GPT-6.2 Sol · Medium | Sonnet 5.5 · Medium |
-| `senior` | Complex or cross-module work, debugging | GPT-6.2 Sol · XHigh | Opus 5.5 · High |
-| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · High | Opus 5.5 · XHigh |
+| `standard` | Everyday coding, tests, feature work | GPT-6.3 Astra · Medium | Sonnet 5.5 · Medium |
+| `senior` | Complex or cross-module work, debugging | GPT-6.3 Astra · High | Opus 5.5 · High |
+| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · XHigh | Opus 5.5 · XHigh |
 | `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.5 · XHigh |
 
 **How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
@@ -87,10 +87,14 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 - **Escalation** climbs one tier per trigger (two refuted hypotheses, or the same test failing
   after two fixes), at most three times per task, then stops and reports. `escalate` tells a
   reasoning failure from an environment blocker (usage limit, credential, permission,
-  dependency, service), which is reported and never escalated.
-- **Codex models:** only GPT-6.3 Astra or newer is used from the Astra family. Older versions are
-  never chosen, even when 6.3 is unavailable; `routine` then falls back to GPT-6 Luna, and the
-  higher tiers inherit the session's model.
+  dependency, service), which never raises the tier.
+- **Blockers** pause only the step that needs them. The agent confirms the blocker from actual
+  output, finishes the independent steps, corrects any earlier claim that proves wrong, and reports
+  what is left. It never bypasses a permission, credential, sandbox, or failing test.
+- **Codex models:** Astra and Sol versions before 6.3 are never chosen. `standard` is meant for
+  Sol at medium effort; until Codex offers GPT-6.3 Sol, it runs on GPT-6.3 Astra. If Astra 6.3 is
+  unavailable, `routine` falls back to GPT-6 Luna and the other Astra tiers inherit the session's
+  model.
 - **Ask first:** `max`, `ultra`, and Fable 5.2 (Claude usage credits) are used only after you agree.
 - **Availability** is checked at most once a day in one cache shared by every project. It
   respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
@@ -105,11 +109,11 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Partly tested on Codex, 28 of 90 runs | No conclusion yet. The financial, migration, and security tiers have no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers hold up on harder work? | Partly tested on Codex, 41 of 81 runs | No conclusion yet. The new `standard` setting has no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
-The tier table follows published model guidance and the maintainer's choices, such as using only
-Astra 6.3. It is not proven by this repository yet, so no overall saving is claimed, and the
+The tier table follows published model guidance and the maintainer's choices, such as using no
+Astra or Sol before 6.3. It is not proven by this repository yet, so no overall saving is claimed, and the
 harder evaluation may still change it. Codex models were last checked against its catalog on
 2026-12-20; `model_catalog.py drift` reports when a newer one appears.
 

@@ -12,9 +12,9 @@ in the current session does not need it.
   | --- | --- | --- | --- |
   | `routine` | parse, format, extract, small edit | astra · low | haiku · low |
   | `visual` | screenshots, browser, docs | terra · medium | sonnet · medium |
-  | `standard` | everyday coding, tests | sol · medium | sonnet · medium |
-  | `senior` | complex, cross-module, debugging | sol · xhigh | opus · high |
-  | `architect` | architecture, security, financial logic | astra · high | opus · xhigh |
+  | `standard` | everyday coding, tests | astra · medium | sonnet · medium |
+  | `senior` | complex, cross-module, debugging | astra · high | opus · high |
+  | `architect` | architecture, security, financial logic | astra · xhigh | opus · xhigh |
   | `critical` | incidents, migrations, unresolved failures | astra · xhigh | opus · xhigh |
 
 - **Effort:** `low`, `medium`, `high`, `xhigh`, `max` (Codex adds `ultra`). Ask the user before
@@ -24,7 +24,7 @@ in the current session does not need it.
   canonical name.
 - Report a choice as `tier · effort`, for example `standard · medium`. When naming a host model,
   use the name its model picker shows (`resolve --display`), for example `Sonnet 5.5 · Medium`
-  in Claude Code or `GPT-6.2 Sol · Medium` in Codex.
+  in Claude Code or `GPT-6.3 Astra · Medium` in Codex.
 
 The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in
 `scripts/model_routing.py` computes a choice:
@@ -69,7 +69,7 @@ effort-only. After a refresh, run `drift`; if pinned Codex models changed, re-re
   --session-model <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
   only when it prints one (two tiers away, `max`/`ultra` for light work, or below a risk floor).
 - Delegate only self-contained work that repays its task packet and cold start. At most
-  2 concurrent (the delegation policy limit) and 6 total delegations per task.
+  2 concurrent and 6 total delegations per task.
 - Keep one model per conversation or subagent; switching discards the prompt cache. Large logs
   need enough context window.
 
@@ -87,12 +87,12 @@ run `routing_shadow.py record --host <host> --workflow <skill> --ran-model <mode
 | The same test fails after two fix attempts | One tier up |
 | Financial, security, or data-integrity risk discovered | Add `--risk`; extend verification |
 | Contradictory review findings | Independent architect-tier reviewer |
-| Missing credential, permission, dependency, service, or usage limit | Report the blocker; never escalate |
+| Missing credential, permission, dependency, service, or usage limit | Pause that step ([blockers](blockers.md)); never escalate |
 | Task verified | Stop |
 
 Decide with `model_routing.py escalate --log <failing output> --refuted <n> --fix-attempts <n>
 --escalations-used <n>`; it separates an environment blocker from a reasoning failure and
 prints only the action. Up to three automatic escalations per task (`choose --escalated <n>`);
-then stop and report the blocker. At `critical`, ask before `max` or Fable. After the cause is
+then report it. At `critical`, ask before `max` or Fable. After the cause is
 found, implementation returns to `standard`. Never edit Claude Code or Codex configuration to
 apply a choice.

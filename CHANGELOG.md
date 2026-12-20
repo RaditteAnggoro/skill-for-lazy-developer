@@ -5,9 +5,13 @@
 - `claude plugin update` now fetches new commits. The Claude Code plugin manifest no longer has a
   fixed version, so each commit counts as a new version; existing 0.1.0 installs update as well.
   `claude plugin validate --strict` reports the missing version as a warning.
-- Codex `routine`, `architect`, and `critical` tiers and the roles built on them now use GPT-6.3
-  Astra, at `low`, `high`, and `xhigh`. Older Astra generations are never used, even as a fallback;
-  GPT-6 Luna remains the fallback for `routine`. A cached catalog is discarded as soon as the
+- A blocker now pauses only the steps that need it. The router, the tier agents, and
+  `model_routing.py escalate` confirm it from actual output, continue independent work, correct
+  earlier wrong findings, and report at the end, without bypassing permissions or failing tests.
+- Codex `routine`, `standard`, `senior`, `architect`, and `critical` now use GPT-6.3 Astra at `low`,
+  `medium`, `high`, `xhigh`, and `xhigh`. Astra and Sol generations before 6.3 are never used, even as
+  a fallback. `standard` moves to GPT-6.3 Sol when the Codex catalog offers it, and GPT-6 Luna
+  remains the fallback for `routine`. A cached catalog is discarded as soon as the
   policy changes. User-level copies of the skills and agents need to be copied again.
 - Extend the routing evaluation with a hard suite: six tasks (durations, money, scheduler,
   repayments, migration, uploads) scored by hidden tests, arms that share identical runs, a

@@ -55,8 +55,9 @@ steps. Do not pause merely to announce the next phase or ask “should I continu
 
 Ask only when a missing decision, credential, permission, external dependency, or a
 materially different outcome blocks safe progress. If a reasonable assumption is safe,
-state it and continue. One-shot does not mean ignoring a real blocker or expanding scope;
-it means completing the authorized work without unnecessary round-trips.
+state it and continue. A blocker pauses only the steps that need it: confirm it with direct
+evidence, finish the independent work, then report it ([blockers.md](references/blockers.md)).
+One-shot does not mean ignoring a real blocker or expanding scope.
 
 ## Compose the workflow
 

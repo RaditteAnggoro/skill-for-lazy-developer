@@ -118,19 +118,22 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=0, multi_modu
 def session_tiers(model, policy, effort=None):
     """Every tier whose families include the session model (opus serves senior, architect, critical).
 
-    A model that serves routine and higher tiers counts as routine only at routine's own effort.
+    When one model serves several tiers, its effort tells them apart: tiers below the session's effort
+    are left out. Without a known effort, only the lightest tier is left out.
     """
     words = set(re.split(r"[^a-z0-9]+", (model or "").casefold()))
-    found = []
+    found, levels = {}, policy["efforts"] + ["ultra"]
     for host in policy["hosts"].values():
         for families in (host["families"], host.get("ask_first", {}).get("families", {})):
             for tier in policy["tiers"]:
-                if words & set(families.get(tier, [])) and tier not in found:
-                    found.append(tier)
-    lowest = policy["ladder"][0]
-    if len(found) > 1 and effort != policy["default_effort"][lowest]:
-        found = [tier for tier in found if tier != lowest]
-    return found
+                if words & set(families.get(tier, [])):
+                    found.setdefault(tier, levels.index(host["efforts"][tier]))
+    if len(found) < 2:
+        return list(found)
+    if effort not in levels:
+        return [tier for tier in found if tier != policy["ladder"][0]]
+    needed = min(levels.index(effort), max(found.values()))
+    return [tier for tier, level in found.items() if level >= needed]
 
 
 def session_tier(model, policy, effort=None):
@@ -170,7 +173,7 @@ def recommend(session_model, session_effort, workflow, policy=None, **flags):
             "direction": direction, "reason": reason}
 
 
-# Environment blockers: escalating the model never fixes these, so they are reported instead.
+# Environment blockers: escalating the model never fixes these, so only the affected step pauses.
 # HTTP codes count only after "HTTP" or before their reason phrase, so "expected status 403 but was 200"
 # stays a test failure.
 BLOCKERS = (
@@ -235,7 +238,8 @@ def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=
     if verified:
         return {"action": "stop", "reason": "task verified"}
     if failure["class"] == "environment":
-        return {"action": "report-blocker", "reason": "{} blocker; never escalate".format(failure["kind"])}
+        return {"action": "pause-step", "reason": "{} blocker: confirm it, continue independent work, report it; "
+                                                  "never escalate".format(failure["kind"])}
     if risk_found:
         return {"action": "add-risk", "reason": "risk discovered: rerun choose with --risk and extend verification"}
     if contradictory:
@@ -250,7 +254,7 @@ def escalation_action(failure=None, refuted=0, fix_attempts=0, escalations_used=
         return {"action": "continue", "reason": "no escalation condition met"}
     limit = policy["limits"]["automatic_escalation_steps"]
     if escalations_used >= limit:
-        return {"action": "ask", "reason": "{}; {} automatic escalations used, stop and report the blocker".format(
+        return {"action": "ask", "reason": "{}; {} automatic escalations used, pause this failure, continue independent work, report it".format(
             trigger, limit)}
     if tier and rank(tier, policy) == len(policy["ladder"]) - 1:
         return {"action": "ask", "reason": trigger + "; already at critical, max effort or Fable needs approval"}

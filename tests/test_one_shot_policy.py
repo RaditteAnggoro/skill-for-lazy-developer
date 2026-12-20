@@ -17,6 +17,16 @@ class OneShotPolicyTests(unittest.TestCase):
         self.assertIn("one-shot execution", text)
         self.assertIn("finish the whole task in one pass", text)
         self.assertIn("does not mean ignoring a real blocker", text)
+        self.assertIn("a blocker pauses only the steps that need it", text)
+        self.assertIn("references/blockers.md", text)
+
+    def test_blocker_rules_continue_without_weakening_safety(self):
+        text = " ".join((ROOT / ".agents/skills/adaptive-workflow/references/blockers.md").read_text(encoding="utf-8").split())
+        for phrase in ("is a lead, not evidence", "Finish every authorized step that does not depend on it",
+                       "Never bypass a permission, credential, sandbox, approval, or failing test",
+                       "never invent the missing value or result", "Never describe a paused step as done",
+                       "recheck whatever relied on it", "a decision or permission that only the user can give"):
+            self.assertIn(phrase, text)
 
     def test_readme_has_one_shot_info(self):
         text = " ".join((ROOT / "README.md").read_text(encoding="utf-8").lower().split())

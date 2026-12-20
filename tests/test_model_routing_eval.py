@@ -105,8 +105,8 @@ class HarnessTests(unittest.TestCase):
             harness.arm_settings("cheapest", "light-typo")
 
     def test_tiered_arms_use_the_pinned_tier_agents(self):
-        expected = {("tiered", "light-typo"): ("gpt-6.3-astra", "low"), ("tiered", "balanced-fix"): ("gpt-6.2-sol", "medium"),
-                    ("tiered", "senior-money"): ("gpt-6.2-sol", "xhigh"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "xhigh"),
+        expected = {("tiered", "light-typo"): ("gpt-6.3-astra", "low"), ("tiered", "balanced-fix"): ("gpt-6.3-astra", "medium"),
+                    ("tiered", "senior-money"): ("gpt-6.3-astra", "high"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "xhigh"),
                     ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "xhigh"), ("tiered:economy", "balanced-fix"): ("gpt-6.3-astra", "low")}
         for (arm, task), setting in expected.items():
             self.assertEqual(harness.arm_settings(arm, task), setting, (arm, task))
@@ -213,6 +213,13 @@ print(json.dumps({{"type": "turn.completed", "usage": {{"input_tokens": 5}}}}))
                 with mock.patch.dict(os.environ, {"CODEX_HOME": tmp}):
                     row = harness.run_one("light-typo", ["host-default"], 0, codex=str(codex), revision="HEAD", timeout=60)
                 self.assertEqual((row["reason"], row["model"], row["correct"]), (reason, model, False))
+            codex.write_text(fake.format(python=sys.executable, model=harness.HOST_DEFAULT[0]))
+            with mock.patch.dict(os.environ, {"CODEX_HOME": tmp}):
+                row = harness.run_one("standard-durations", ["host-default"], 2, codex=str(codex), revision="HEAD", timeout=60,
+                                      keep_failed=Path(tmp) / "failed")
+            self.assertEqual((row["status"], row["passed"], row["checks"]), ("ok", 0, 11))
+            kept = Path(tmp) / "failed" / "standard-durations-{}-low-rep2".format(harness.HOST_DEFAULT[0])
+            self.assertIn("def parse_duration", (kept / "durations.py").read_text())
 
     def test_decision_needs_every_class_and_a_lower_cost(self):
         def row(arm, task_class, correct, tokens, rep=0):
@@ -243,6 +250,20 @@ print(json.dumps({{"type": "turn.completed", "usage": {{"input_tokens": 5}}}}))
         with redirect_stdout(io.StringIO()):
             complete = harness.run_jobs([("a", ("x",), n) for n in range(5)], out, 1, run)
         self.assertEqual((complete, seen, len(out.getvalue().splitlines())), (False, [0, 1], 2))
+
+    def test_one_broken_run_does_not_end_the_others(self):
+        def run(task, arms, rep):
+            if rep == 1:
+                raise OSError("disk")
+            return {"task": task, "arms": list(arms), "rep": rep, "status": "ok"}
+
+        out = io.StringIO()
+        jobs = [("a", ("x",), n) for n in range(4)]
+        with redirect_stdout(io.StringIO()):
+            self.assertTrue(harness.run_jobs(jobs, out, 2, run))
+        rows = [json.loads(line) for line in out.getvalue().splitlines()]
+        self.assertEqual([r["reason"] for r in rows if r["status"] == "error"], ["harness_OSError"])
+        self.assertEqual(harness.pending(jobs, rows), [("a", ("x",), 1)])
 
     def test_timeout_ends_the_whole_process_group(self):
         with tempfile.TemporaryDirectory() as tmp:

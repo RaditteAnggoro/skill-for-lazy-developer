@@ -25,6 +25,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import signal
 import statistics
 import subprocess
@@ -175,7 +176,7 @@ def run_process(cmd, prompt, env, cwd, timeout):
         raise
 
 
-def run_one(task, arms, rep, codex="codex", revision=BASE_REVISION, timeout=900):
+def run_one(task, arms, rep, codex="codex", revision=BASE_REVISION, timeout=900, keep_failed=None):
     task_class, _, _, sandbox, prompt, oracle = TASKS[task]
     row = {"task": task, "class": CLASSES.get(task_class, task_class), "arms": list(arms), "rep": rep, "revision": revision}
     auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
@@ -221,6 +222,10 @@ def run_one(task, arms, rep, codex="codex", revision=BASE_REVISION, timeout=900)
             passed, total, failed = hard.check(task, ws, dict(benchmark_environment(), HOME=str(home))) if ok else (0, 0, [])
             row.update(passed=passed, checks=total, failed_checks=failed, stray_edits=len(stray))
             correct = ok and not stray and bool(total) and passed == total
+            if ok and not correct and keep_failed:  # kept so a wrong oracle can be told from wrong code
+                target = Path(keep_failed) / "{}-{}-{}-rep{}".format(task, used_model, (used_effort or "").split(" ")[0], rep)
+                shutil.rmtree(target, ignore_errors=True)
+                shutil.copytree(ws / oracle["allow"], target, ignore=shutil.ignore_patterns("__pycache__"))
         else:
             correct = ok and workspace.score(task, ws, answer, changed)
             if "keywords" in oracle:
@@ -376,7 +381,11 @@ def run_jobs(jobs, out, workers, run):
     def work(job):
         if limited.is_set():
             return
-        row = run(*job)
+        try:
+            row = run(*job)
+        except Exception as problem:  # one broken run must not end the others; it stays pending
+            row = {"task": job[0], "arms": list(job[1]), "rep": job[2], "status": "error",
+                   "reason": "harness_" + type(problem).__name__}
         if row.get("reason") == QUOTA:
             limited.set()
         with lock:
@@ -404,6 +413,7 @@ def main(argv=None):
     run.add_argument("--revision", default=BASE_REVISION)
     run.add_argument("--codex", default="codex")
     run.add_argument("--out", type=Path, required=True)
+    run.add_argument("--keep-failed", type=Path, help="copy the code of failed hard-suite runs here; keep it out of Git")
     summ = sub.add_parser("summarize")
     summ.add_argument("rows", type=Path)
     summ.add_argument("--json", action="store_true")
@@ -419,7 +429,7 @@ def main(argv=None):
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("a", encoding="utf-8") as out:
         complete = run_jobs(jobs, out, args.workers, lambda *job: run_one(*job, codex=args.codex, revision=args.revision,
-                                                                          timeout=args.timeout))
+                                                                          timeout=args.timeout, keep_failed=args.keep_failed))
     return 0 if complete else 3
 
 

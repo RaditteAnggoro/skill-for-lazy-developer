@@ -77,7 +77,7 @@ class WrapperRenderTests(unittest.TestCase):
 
     def test_codex_wrappers_carry_pinned_model_and_effort(self):
         generated = render.rendered("codex")
-        pins = {"routine": "gpt-6.3-astra", "standard": "gpt-6.2-sol", "architect": "gpt-6.3-astra"}
+        pins = {"routine": "gpt-6.3-astra", "standard": "gpt-6.3-astra", "architect": "gpt-6.3-astra"}
         for role_id, (tier, effort, _) in EXPECTED_TIERS.items():
             data = tomli.loads(generated[role_id])
             self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], effort), role_id)

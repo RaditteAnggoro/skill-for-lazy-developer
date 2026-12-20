@@ -88,9 +88,9 @@ class PolicyDataTests(unittest.TestCase):
         codex, claude = self.policy["hosts"]["codex"], self.policy["hosts"]["claude"]
         agreed = {"routine": ("gpt-6.3-astra", "low", "haiku", "low"),
                   "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
-                  "standard": ("gpt-6.2-sol", "medium", "sonnet", "medium"),
-                  "senior": ("gpt-6.2-sol", "xhigh", "opus", "high"),
-                  "architect": ("gpt-6.3-astra", "high", "opus", "xhigh"),
+                  "standard": ("gpt-6.3-astra", "medium", "sonnet", "medium"),
+                  "senior": ("gpt-6.3-astra", "high", "opus", "high"),
+                  "architect": ("gpt-6.3-astra", "xhigh", "opus", "xhigh"),
                   "critical": ("gpt-6.3-astra", "xhigh", "opus", "xhigh")}
         for tier, (model, effort, alias, claude_effort) in agreed.items():
             self.assertEqual((codex["pinned_models"][tier], codex["efforts"][tier]), (model, effort), tier)
@@ -117,9 +117,9 @@ class ChooseTests(unittest.TestCase):
             self.assertEqual(self.label(name), "visual · medium", name)
 
     def test_host_effort_differs_where_the_references_differ(self):
-        self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="codex"), "senior · xhigh")
+        self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="codex"), "senior · high")
         self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="claude"), "senior · high")
-        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · xhigh")
         self.assertEqual(self.label("research-plan-implement", phase="plan", host="claude"), "architect · xhigh")
 
     def test_flags_raise_only_where_defined(self):
@@ -199,7 +199,7 @@ class ChooseTests(unittest.TestCase):
             model_routing.main(["choose", "--workflow", "ui-implementation", "--json"])
         self.assertEqual(json.loads(stream.getvalue())["label"], "standard · medium")
         for argv, label in ((["--escalated"], "senior · high"), (["--escalated", "2"], "architect · high"),
-                            (["--multi-module", "--host", "codex"], "senior · xhigh")):
+                            (["--multi-module", "--host", "codex"], "senior · high")):
             stream = io.StringIO()
             with redirect_stdout(stream):
                 model_routing.main(["choose", "--workflow", "lean-senior-engineering", *argv])
@@ -212,21 +212,21 @@ class RecommendTests(unittest.TestCase):
     def test_session_models_map_to_tiers_for_both_hosts(self):
         policy = model_routing.load_policy()
         cases = {"claude-opus-5-5": "senior", "claude-sonnet-5-5": "standard", "claude-haiku-5-5": "routine",
-                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "architect",
+                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "standard",
                  "gpt-6-luna": "routine", "gpt-6.1-terra": "visual", "some-other-model": None, None: None}
         for model, tier in cases.items():
             self.assertEqual(model_routing.session_tier(model, policy), tier, model)
         self.assertEqual(model_routing.session_tiers("claude-opus-5-5", policy), ["senior", "architect", "critical"])
-        # Astra serves routine only at routine's effort; at any other effort it is an architect session.
-        self.assertEqual([model_routing.session_tier("gpt-6.3-astra", policy, e) for e in ("low", "high", None)],
-                         ["routine", "architect", "architect"])
+        # Astra serves every ladder tier on Codex, so the effort decides.
+        self.assertEqual([model_routing.session_tier("gpt-6.3-astra", policy, e) for e in ("low", "medium", "high", "xhigh", "max", None)],
+                         ["routine", "standard", "senior", "architect", "architect", "standard"])
         self.assertEqual(model_routing.session_tier("claude-haiku-5-5", policy, "high"), "routine")
 
-    def test_old_astra_is_barred_by_policy(self):
+    def test_old_astra_and_sol_are_barred_by_policy(self):
         codex = model_routing.load_policy()["hosts"]["codex"]
-        self.assertEqual(codex["minimum_generation"], {"astra": "6.3"})
+        self.assertEqual(codex["minimum_generation"], {"astra": "6.3", "sol": "6.3"})
         for slug in codex["pinned_models"].values():
-            self.assertFalse(slug.endswith("astra") and slug != "gpt-6.3-astra", slug)
+            self.assertIn(slug, ("gpt-6.3-astra", "gpt-6.1-terra"))
 
     def test_recommends_only_on_large_mismatch_or_floor(self):
         self.assertEqual(self.recommend("claude-opus-5-5", "high", "lean-senior-engineering", small=True)["suggest"],

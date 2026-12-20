@@ -111,7 +111,7 @@ flowchart LR
     G --> I[Verification]
     H --> I
     I -->|Reasoning failure| J[Escalate one step]
-    I -->|Environment blocker| K[Report; never escalate]
+    I -->|Environment blocker| K[Pause that step; never escalate]
     I --> L[Ledger, shadow comparison, reviewed proposals]
     M[(Daily availability catalog, shared across projects)] --> E
 ```
@@ -192,7 +192,7 @@ the decision rests on code evidence rather than prompt wording.
 | The same test fails after two fix attempts | Escalate one tier |
 | Financial, security, or data-integrity risk discovered | Raise to the floor; extend verification |
 | Contradictory review findings | Independent deep-tier reviewer |
-| Missing credential, permission, dependency, service, or usage limit | Report the blocker; never escalate |
+| Missing credential, permission, dependency, service, or usage limit | Pause that step, continue independent work; never escalate |
 | Required evidence missing for a routing decision | Abstain: ask or stay on the current tier |
 | Task verified | Stop |
 

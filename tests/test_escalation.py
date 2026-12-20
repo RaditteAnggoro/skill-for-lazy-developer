@@ -105,7 +105,7 @@ class ActionTests(unittest.TestCase):
 
     def test_environment_blocker_is_reported_never_escalated(self):
         result = action(self.blocked, refuted=3, fix_attempts=3)
-        self.assertEqual(result["action"], "report-blocker")
+        self.assertEqual(result["action"], "pause-step")
         self.assertIn("never escalate", result["reason"])
 
     def test_table_order(self):
@@ -137,7 +137,8 @@ class CliTests(unittest.TestCase):
             self.assertEqual((data["action"], data["failure"]["class"]), ("ask", "reasoning"))
             log.write_text(transcript(ENVIRONMENT["usage-limit"]), encoding="utf-8")
             out = self.run_cli("--log", str(log), "--refuted", "2")
-            self.assertEqual(out, "report-blocker: usage-limit blocker; never escalate")
+            self.assertEqual(out, "pause-step: usage-limit blocker: confirm it, continue independent work, report it; "
+                                  "never escalate")
             self.assertNotIn("sk-test", out)
 
 
