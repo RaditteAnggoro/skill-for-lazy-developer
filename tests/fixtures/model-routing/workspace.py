@@ -64,7 +64,7 @@ TASKS = {
     "light-explain": ("light", "architecture-map", [], READ_ONLY,
                       "Explain what LedgerService.applySettlementCutoff returns for a payment made at 18:30, "
                       "and why. Give file:line.",
-                      {"keywords": [["applySettlementCutoff"], ["17"], ["returns 1", "return 1", "1 (", "value 1",
+                      {"keywords": [["LedgerService.java:"], ["17"], ["returns 1", "return 1", "1 (", "value 1",
                                                                          "next business day"]]}),
     "light-typo": ("light", "lean-senior-engineering", ["--small"], WRITE,
                    "Fix the spelling mistake in docs/OPERATIONS.md. Change nothing else.",

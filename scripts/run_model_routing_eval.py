@@ -1,16 +1,19 @@
-"""Paired model routing evaluation on a synthetic Java/Spring workspace (WP0.3, reused by WP3.3).
+"""Paired model routing evaluation on synthetic workspaces (WP0.3 baseline, WP3.3 hard suite).
 
 Arms:
   fixed-high      host default model, effort high (the current habit)
   host-default    host default model and effort
-  tiered[:POSTURE] model and effort chosen by model_routing.choose and model_catalog.resolve
+  tiered[:POSTURE] tier chosen by model_routing.choose, with the model the ld-tier agent pins
+
+Arms that resolve to the same model and effort for a task share one run, listed under `arms`.
 
 Every run gets a fresh workspace with skills and AGENTS.md from one pinned revision (default
 886f9e1, before any routing change), a temporary CODEX_HOME that links only auth.json, no
-hooks, plugins, apps, user skills, user rules, web search, or network. Rows hold aggregates
-only: no prompt, answer, or command text.
+hooks, plugins, apps, subagents, user skills, user rules, web search, or network. Rows hold
+aggregates and hidden test names, plus the answer for tasks scored by keywords, so a faulty oracle
+can be rescored (`rescore`). Every workspace is synthetic; keep row files out of Git anyway.
 Usage:
-  python scripts/run_model_routing_eval.py run --arm fixed-high --arm host-default --reps 3 --out rows.jsonl
+  python scripts/run_model_routing_eval.py run --suite hard --reps 3 --out rows.jsonl
   python scripts/run_model_routing_eval.py summarize rows.jsonl
 Rerunning `run` with the same --out resumes: completed runs are skipped and a retried run
 replaces the earlier attempt in the summary.
@@ -22,10 +25,12 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import signal
 import statistics
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,20 +40,34 @@ from scripts.run_enhancement_benchmark import benchmark_environment, classify_fa
 
 BASE_REVISION = "886f9e1"
 SKILL_SCRIPTS = ROOT / ".agents/skills/adaptive-workflow/scripts"
-_spec = importlib.util.spec_from_file_location("routing_eval_workspace", ROOT / "tests/fixtures/model-routing/workspace.py")
-workspace = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(workspace)
+
+
+def _fixture(name):
+    spec = importlib.util.spec_from_file_location("routing_eval_" + name, ROOT / "tests/fixtures/model-routing" / (name + ".py"))
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+workspace, hard = _fixture("workspace"), _fixture("hard")
+TASKS = {**workspace.TASKS, **hard.TASKS}
+SUITES = {"baseline": list(workspace.TASKS),
+          # Two routine and one standard baseline task keep every tier in the hard suite.
+          "hard": ["light-explain", "light-typo", "balanced-fix"] + list(hard.TASKS)}
+ARMS = ["fixed-high", "host-default", "tiered", "tiered:economy", "tiered:quality"]
+CLASSES = {"light": "routine", "balanced": "standard"}  # the baseline tasks predate the six tiers
+QUOTA = "possible_rate_or_quota_limit"
 SCHEMA = {"type": "object", "additionalProperties": False, "required": ["answer", "evidence"],
           "properties": {"answer": {"type": "string"}, "evidence": {"type": "array", "items": {"type": "string"}}}}
 ISOLATION = ["--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
              "-c", 'approval_policy="never"', "-c", 'web_search="disabled"',
              "-c", "sandbox_workspace_write.network_access=false",
-             "--disable", "hooks", "--disable", "plugins", "--disable", "apps",
+             "--disable", "hooks", "--disable", "plugins", "--disable", "apps", "--disable", "multi_agent",
              "--enable", "skip_host_skill_discovery"]
 USAGE_KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning_output_tokens")
 
 
-def arm_settings(arm, task, env=None):
+def arm_settings(arm, task):
     """Return (model or None, effort or None) for an arm and task."""
     if arm == "fixed-high":
         return None, "high"
@@ -56,18 +75,13 @@ def arm_settings(arm, task, env=None):
         return None, None
     if arm.startswith("tiered"):
         sys.path.insert(0, str(SKILL_SCRIPTS))
-        import model_catalog
         import model_routing
         posture = arm.partition(":")[2] or None
-        _, workflow, flags = workspace.TASKS[task][:3]
+        _, workflow, flags = TASKS[task][:3]
         risks = [flags[i + 1] for i, f in enumerate(flags) if f == "--risk"]
         choice = model_routing.choose(workflow, posture=posture, risks=risks, small="--small" in flags,
-                                      multi_module="--multi-module" in flags, interpret="--interpret" in flags)
-        resolved = model_catalog.resolve(model_catalog.cache_dir(env), model_catalog.default_codex_home(env), "codex",
-                                         choice["tier"], choice["effort"], env=dict(env or os.environ,
-                                                                                     LAZY_DEV_CODEX_MODEL_MAPPING="on"))
-        model = None if resolved["model"] == "inherit" else resolved["model"]
-        return model, resolved["effort"]
+                                      multi_module="--multi-module" in flags, interpret="--interpret" in flags, host="codex")
+        return model_routing.load_policy()["hosts"]["codex"]["pinned_models"][choice["tier"]], choice["effort"]
     raise ValueError("unknown arm {!r}".format(arm))
 
 
@@ -137,13 +151,28 @@ def catalog_default_effort(model, codex_home=None):
     return None
 
 
-def run_one(task, arm, rep, codex="codex", revision=BASE_REVISION, timeout=420):
-    task_class, _, _, sandbox, prompt, _ = workspace.TASKS[task]
-    row = {"task": task, "class": task_class, "arm": arm, "rep": rep, "revision": revision}
+def run_process(cmd, prompt, env, cwd, timeout):
+    """Run Codex in its own process group, so a timeout also ends the binary behind its wrapper."""
+    process = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
+                               env=env, cwd=cwd, start_new_session=True)
+    try:
+        return process.communicate(prompt, timeout=timeout)[0], process.returncode
+    except BaseException:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            pass
+        process.communicate()
+        raise
+
+
+def run_one(task, arms, rep, codex="codex", revision=BASE_REVISION, timeout=900):
+    task_class, _, _, sandbox, prompt, oracle = TASKS[task]
+    row = {"task": task, "class": CLASSES.get(task_class, task_class), "arms": list(arms), "rep": rep, "revision": revision}
     auth = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
     if not auth.is_file():
         return dict(row, status="blocked", reason="auth_required")
-    model, effort = arm_settings(arm, task)
+    model, effort = arm_settings(arms[0], task)
     with tempfile.TemporaryDirectory(prefix="ld-route-eval-") as tmp:
         root = Path(tmp).resolve()
         home, ws = root / "home", root / "ws"
@@ -151,7 +180,7 @@ def run_one(task, arm, rep, codex="codex", revision=BASE_REVISION, timeout=420):
         ws.mkdir()
         (home / "auth.json").symlink_to(auth.resolve())
         (home / "config.toml").write_text('[projects.{}]\ntrust_level = "trusted"\n'.format(json.dumps(str(ws))))
-        workspace.build(ws)
+        (hard.build if task in hard.TASKS else lambda _, path: workspace.build(path))(task, ws)
         install_instructions(ws, revision)
         env = dict(benchmark_environment(), CODEX_HOME=str(home))
         subprocess.run(["git", "init", "-q", str(ws)], env=dict(env, GIT_CONFIG_GLOBAL=os.devnull), check=True)
@@ -161,11 +190,10 @@ def run_one(task, arm, rep, codex="codex", revision=BASE_REVISION, timeout=420):
         cmd = build_command(codex, ws, sandbox, model, effort, schema, result)
         started = time.monotonic()
         try:
-            done = subprocess.run(cmd, input=prompt + "\nWork only in this repository.", text=True,
-                                  capture_output=True, timeout=timeout, env=env, cwd=ws)
+            stdout, code = run_process(cmd, prompt + "\nWork only in this repository.", env, ws, timeout)
         except subprocess.TimeoutExpired:
             return dict(row, status="timeout", seconds=timeout, model=model, effort=effort)
-        usage, commands, failures, error, transient = parse_events(done.stdout)
+        usage, commands, failures, error, transient = parse_events(stdout)
         used_model, used_effort = session_settings(home)
         if used_model and not (used_effort or effort):
             used_effort = catalog_default_effort(used_model)
@@ -175,22 +203,44 @@ def run_one(task, arm, rep, codex="codex", revision=BASE_REVISION, timeout=420):
         except (OSError, ValueError):
             answer = ""
         changed = sorted(workspace.changed_files(before, workspace.digest(ws)))
-        ok = done.returncode == 0 and error is None
+        ok = code == 0 and error is None
+        if task in hard.TASKS:
+            stray = [name for name in changed if not name.startswith(oracle["allow"])]
+            passed, total, failed = hard.check(task, ws, dict(benchmark_environment(), HOME=str(home))) if ok else (0, 0, [])
+            row.update(passed=passed, checks=total, failed_checks=failed, stray_edits=len(stray))
+            correct = ok and not stray and bool(total) and passed == total
+        else:
+            correct = ok and workspace.score(task, ws, answer, changed)
+            if "keywords" in oracle:
+                row["answer"] = answer
         return dict(row, status="ok" if ok else "error",
-                    reason=None if ok else (error or "exit {}".format(done.returncode)),
-                    correct=ok and workspace.score(task, ws, answer, changed),
+                    reason=None if ok else (error or "exit {}".format(code)), correct=correct,
+                    sessions=len(list((home / "sessions").rglob("*.jsonl"))), looked_outside=str(ROOT) in stdout,
                     model=used_model or model or "default", effort=used_effort or effort or "default",
                     seconds=round(time.monotonic() - started, 2), usage=usage, commands=commands,
                     command_failures=failures, stream_errors=transient, changed_files=len(changed))
 
 
-def schedule(tasks, arms, reps):
-    """Alternate arm order per task and repetition so no arm always runs first."""
+def rescore(rows):
+    """Apply the current keyword oracles to stored answers; other rows are unchanged."""
+    result = []
+    for row in rows:
+        if "answer" in row and row.get("status") == "ok" and not row.get("changed_files"):
+            row = dict(row, correct=workspace.score(row["task"], ".", row["answer"], ()))
+        result.append(row)
+    return result
+
+
+def schedule(tasks, arms, reps, settings=arm_settings):
+    """One job per distinct setting; alternate their order so no arm always runs first."""
     jobs = []
     for rep in range(reps):
         for index, task in enumerate(tasks):
-            order = list(arms) if (rep + index) % 2 == 0 else list(reversed(arms))
-            jobs += [(task, arm, rep) for arm in order]
+            groups = {}
+            for arm in arms:
+                groups.setdefault(settings(arm, task), []).append(arm)
+            order = [tuple(group) for group in groups.values()]
+            jobs += [(task, group, rep) for group in (order if (rep + index) % 2 == 0 else reversed(order))]
     return jobs
 
 
@@ -209,16 +259,17 @@ def load_rows(path):
 
 
 def latest(rows):
-    """Keep the last row per task, arm, and repetition, so a resumed run replaces failed attempts."""
+    """One row per task, arm, and repetition; a resumed run replaces failed attempts."""
     keep = {}
     for row in rows:
-        keep[(row.get("task"), row.get("arm"), row.get("rep"))] = row
+        for arm in row.get("arms") or [row.get("arm")]:
+            keep[(row.get("task"), arm, row.get("rep"))] = dict(row, arm=arm)
     return list(keep.values())
 
 
 def pending(jobs, rows):
-    done = {(r.get("task"), r.get("arm"), r.get("rep")) for r in rows if r.get("status") == "ok"}
-    return [job for job in jobs if tuple(job) not in done]
+    done = {(r["task"], r["arm"], r["rep"]) for r in latest(rows) if r.get("status") == "ok"}
+    return [job for job in jobs if any((job[0], arm, job[2]) not in done for arm in job[1])]
 
 
 def _median(values):
@@ -227,17 +278,21 @@ def _median(values):
 
 def summarize(rows):
     """Per task and arm: correctness and median tokens; per arm: totals and tokens per correct task."""
-    groups, arms = {}, {}
+    groups, arms, classes = {}, {}, {}
     for row in latest(rows):
         groups.setdefault((row["task"], row["arm"]), []).append(row)
         arms.setdefault(row["arm"], []).append(row)
+        classes.setdefault((row.get("class"), row["arm"]), []).append(row)
 
     def stats(items):
         done = [r for r in items if r.get("status") == "ok"]
         usage = [r.get("usage") or {} for r in done]
         total = [u.get("input_tokens", 0) + u.get("output_tokens", 0) for u in usage]
         correct = sum(1 for r in done if r.get("correct"))
-        return {"runs": len(items), "completed": len(done), "correct": correct,
+        passed, checks = sum(r.get("passed", 0) for r in done), sum(r.get("checks", 0) for r in done)
+        # A timeout spent tokens nobody measured; it counts as a run that is not correct.
+        return {"runs": len(items), "completed": len(done), "correct": correct, "checks_passed": passed, "checks": checks,
+                "per_correct": round(sum(total) / correct) if correct else None,
                 "uncached_input": _median([u.get("input_tokens", 0) - u.get("cached_input_tokens", 0) for u in usage]),
                 "output": _median([u.get("output_tokens", 0) for u in usage]),
                 "reasoning": _median([u.get("reasoning_output_tokens", 0) for u in usage]),
@@ -253,7 +308,37 @@ def summarize(rows):
         s = stats(items)
         s["tokens_per_correct"] = round(s["total_sum"] / s["correct"]) if s["correct"] else None
         per_arm[arm] = s
-    return {"per_task": per_task, "per_arm": per_arm}
+    per_class = {"{} | {}".format(*key): stats(items) for key, items in sorted(classes.items(), key=str)}
+    return {"per_task": per_task, "per_class": per_class, "per_arm": per_arm}
+
+
+def decide(rows, arm, reference="fixed-high"):
+    """The plan's rule: no class less correct than the reference, and fewer median tokens per correct task."""
+    items = {}
+    for row in latest(rows):
+        if row["arm"] in (arm, reference):
+            items.setdefault(row["arm"], []).append(row)
+
+    def share(name, task_class):
+        picked = [r for r in items.get(name, []) if r.get("class") == task_class]
+        return sum(bool(r.get("correct")) for r in picked) / len(picked) if picked else 0.0
+
+    def cost(name):
+        by_task = {}
+        for r in items.get(name, []):
+            by_task.setdefault(r["task"], []).append(r)
+        values = []
+        for runs in by_task.values():
+            spent = sum((r.get("usage") or {}).get("input_tokens", 0) + (r.get("usage") or {}).get("output_tokens", 0) for r in runs)
+            right = sum(bool(r.get("correct")) for r in runs)
+            values.append(spent / right if right else float("inf"))
+        return statistics.median(values) if values else float("inf")
+
+    names = sorted({r.get("class") for r in items.get(reference, [])})
+    worse = [c for c in names if share(arm, c) < share(reference, c)]
+    ours, theirs = cost(arm), cost(reference)
+    return {"arm": arm, "worse_classes": worse, "tokens_per_correct": ours, "reference_tokens_per_correct": theirs,
+            "passes": bool(names) and not worse and ours < theirs}
 
 
 def markdown(summary):
@@ -272,15 +357,38 @@ def markdown(summary):
     return "\n".join(lines)
 
 
+def run_jobs(jobs, out, workers, run):
+    """Run jobs side by side, save each row as it finishes, and stop starting jobs at a usage limit."""
+    limited, lock = threading.Event(), threading.Lock()
+
+    def work(job):
+        if limited.is_set():
+            return
+        row = run(*job)
+        if row.get("reason") == QUOTA:
+            limited.set()
+        with lock:
+            out.write(json.dumps(row) + "\n")
+            out.flush()
+            print(json.dumps({k: row.get(k) for k in ("task", "arms", "rep", "status", "reason", "correct", "passed", "checks",
+                                                      "model", "effort", "seconds")}), flush=True)
+
+    with ThreadPoolExecutor(workers) as pool:
+        for done in [pool.submit(work, job) for job in jobs]:
+            done.result()
+    return not limited.is_set()
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
-    run.add_argument("--arm", action="append", required=True)
-    run.add_argument("--task", action="append", choices=sorted(workspace.TASKS))
+    run.add_argument("--arm", action="append", help="repeatable; default: every arm")
+    run.add_argument("--suite", choices=sorted(SUITES), default="baseline")
+    run.add_argument("--task", action="append", choices=sorted(TASKS))
     run.add_argument("--reps", type=int, default=3)
     run.add_argument("--workers", type=int, default=3)
-    run.add_argument("--timeout", type=int, default=420)
+    run.add_argument("--timeout", type=int, default=900)
     run.add_argument("--revision", default=BASE_REVISION)
     run.add_argument("--codex", default="codex")
     run.add_argument("--out", type=Path, required=True)
@@ -289,22 +397,18 @@ def main(argv=None):
     summ.add_argument("--json", action="store_true")
     args = parser.parse_args(argv)
     if args.command == "summarize":
-        summary = summarize(load_rows(args.rows))
+        rows = rescore(load_rows(args.rows))
+        summary, arms = summarize(rows), {r["arm"] for r in latest(rows)}
+        summary["decisions"] = [decide(rows, a) for a in sorted(arms) if "fixed-high" in arms and a != "fixed-high"]
         print(json.dumps(summary, indent=2) if args.json else markdown(summary))
         return 0
-    for arm in args.arm:
-        arm_settings(arm, next(iter(workspace.TASKS)))  # fail early on an unknown arm
-    jobs = pending(schedule(args.task or list(workspace.TASKS), args.arm, args.reps), load_rows(args.out))
+    jobs = pending(schedule(args.task or SUITES[args.suite], args.arm or ARMS, args.reps), load_rows(args.out))
     print(json.dumps({"pending_runs": len(jobs)}), flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    with ThreadPoolExecutor(args.workers) as pool, args.out.open("a", encoding="utf-8") as out:
-        for row in pool.map(lambda job: run_one(*job, codex=args.codex, revision=args.revision,
-                                                timeout=args.timeout), jobs):
-            out.write(json.dumps(row) + "\n")
-            out.flush()
-            print(json.dumps({k: row.get(k) for k in ("task", "arm", "rep", "status", "correct", "model", "effort",
-                                                      "seconds")}), flush=True)
-    return 0
+    with args.out.open("a", encoding="utf-8") as out:
+        complete = run_jobs(jobs, out, args.workers, lambda *job: run_one(*job, codex=args.codex, revision=args.revision,
+                                                                          timeout=args.timeout))
+    return 0 if complete else 3
 
 
 if __name__ == "__main__":

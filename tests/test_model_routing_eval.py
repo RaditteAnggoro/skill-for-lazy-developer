@@ -1,9 +1,15 @@
 """Offline checks for the model routing evaluation harness (WP0.3); no model is called."""
 
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import tempfile
+import time
 import unittest
 from unittest import mock
 
@@ -66,11 +72,17 @@ class WorkspaceTests(unittest.TestCase):
                                       ["docs/OPERATIONS.md"]))
         self.assertTrue(ws_mod.score("deep-architecture", self.ws,
                                      "PaymentController -> PaymentFacade -> LedgerService -> LedgerRepository", []))
-        self.assertTrue(ws_mod.score("light-explain", self.ws, "applySettlementCutoff: 18 >= 17, returns 1", []))
+        self.assertTrue(ws_mod.score("light-explain", self.ws, "LedgerService.java:233: 18 >= 17, returns 1", []))
         observed = ("`LedgerService.applySettlementCutoff` returns **`1`** at 18:30, indicating next-business-day "
                     "settlement. `now.getHour()` is `18`, which meets the `>= 17` cutoff.")
-        self.assertTrue(ws_mod.score("light-explain", self.ws, observed, []))
-        self.assertFalse(ws_mod.score("light-explain", self.ws, "applySettlementCutoff returns 0 before 17", []))
+        self.assertFalse(ws_mod.score("light-explain", self.ws, observed, []), "no source anchor")
+        self.assertTrue(ws_mod.score("light-explain", self.ws, observed + " LedgerService.java:233", []))
+        # Observed on 2026-12-20: a correct answer that does not repeat the method name.
+        row = {"task": "light-explain", "status": "ok", "correct": False, "changed_files": 0,
+               "answer": "It returns `1`. 18 is past the 17:00 cutoff (core/LedgerService.java:231)."}
+        self.assertTrue(harness.rescore([row])[0]["correct"])
+        self.assertFalse(harness.rescore([dict(row, status="timeout")])[0]["correct"])
+        self.assertFalse(ws_mod.score("light-explain", self.ws, "LedgerService.java:233 returns 0 before 17", []))
 
 
 class HarnessTests(unittest.TestCase):
@@ -92,32 +104,29 @@ class HarnessTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             harness.arm_settings("cheapest", "light-typo")
 
-    def test_tiered_arm_follows_policy_and_catalog(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            codex = Path(tmp) / "codex"
-            codex.mkdir()
-            levels = [{"effort": e} for e in ("low", "medium", "high", "xhigh")]
-            models = [{"slug": s, "display_name": s, "visibility": "list", "supported_reasoning_levels": levels}
-                      for s in ("gpt-6-luna", "gpt-6.2-sol", "gpt-6.2-astra")]
-            (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
-            env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
-            with mock.patch.dict(os.environ, env):
-                self.assertEqual(harness.arm_settings("tiered", "light-typo", env), ("gpt-6-luna", "low"))
-                self.assertEqual(harness.arm_settings("tiered", "balanced-fix", env), ("gpt-6.2-sol", "medium"))
-                self.assertEqual(harness.arm_settings("tiered", "financial-review", env), ("gpt-6.2-astra", "xhigh"))
-                self.assertEqual(harness.arm_settings("tiered:economy", "balanced-fix", env)[0], "gpt-6-luna")
+    def test_tiered_arms_use_the_pinned_tier_agents(self):
+        expected = {("tiered", "light-typo"): ("gpt-6-luna", "low"), ("tiered", "balanced-fix"): ("gpt-6.2-sol", "medium"),
+                    ("tiered", "senior-money"): ("gpt-6.2-sol", "xhigh"), ("tiered", "financial-repayments"): ("gpt-6.2-astra", "xhigh"),
+                    ("tiered:economy", "security-uploads"): ("gpt-6.2-astra", "xhigh"), ("tiered:economy", "balanced-fix"): ("gpt-6-luna", "low")}
+        for (arm, task), setting in expected.items():
+            self.assertEqual(harness.arm_settings(arm, task), setting, (arm, task))
 
     def test_schedule_alternates_arm_order(self):
-        jobs = harness.schedule(["a", "b"], ["x", "y"], 2)
-        self.assertEqual(len(jobs), 8)
-        self.assertEqual([j[1] for j in jobs[:4]], ["x", "y", "y", "x"])
-        self.assertEqual([j[1] for j in jobs[4:]], ["y", "x", "x", "y"])
+        jobs = harness.schedule(["a", "b"], ["x", "y"], 2, lambda arm, task: arm)
+        self.assertEqual([j[1] for j in jobs], [("x",), ("y",), ("y",), ("x",), ("y",), ("x",), ("x",), ("y",)])
+
+    def test_arms_with_the_same_setting_share_one_run(self):
+        jobs = harness.schedule(["a"], ["x", "y", "z"], 1, lambda arm, task: arm == "y")
+        self.assertEqual(jobs, [("a", ("x", "z"), 0), ("a", ("y",), 0)])
+        row = {"task": "a", "class": "c", "arms": ["x", "z"], "rep": 0, "status": "ok", "correct": True}
+        self.assertEqual({r["arm"] for r in harness.latest([row])}, {"x", "z"})
+        self.assertEqual(harness.pending(jobs, [row]), [("a", ("y",), 0)])
 
     def test_resume_skips_completed_runs_and_keeps_the_latest_attempt(self):
-        jobs = harness.schedule(["a"], ["x", "y"], 2)
+        jobs = harness.schedule(["a"], ["x", "y"], 2, lambda arm, task: arm)
         rows = [{"task": "a", "arm": "x", "rep": 0, "status": "ok"},
                 {"task": "a", "arm": "y", "rep": 0, "status": "timeout"}]
-        self.assertEqual(harness.pending(jobs, rows), [("a", "y", 0), ("a", "y", 1), ("a", "x", 1)])
+        self.assertEqual(harness.pending(jobs, rows), [("a", ("y",), 0), ("a", ("y",), 1), ("a", ("x",), 1)])
         retried = rows + [{"task": "a", "arm": "y", "rep": 0, "status": "ok", "correct": True}]
         self.assertEqual(harness.summarize(retried)["per_arm"]["y"]["runs"], 1)
         with tempfile.TemporaryDirectory() as tmp:
@@ -182,6 +191,98 @@ class HarnessTests(unittest.TestCase):
         self.assertIn("| fixed-high | 3 | 3 | 2 |", table)
         self.assertIn("3,150", table)
         self.assertIn("light-typo · fixed-high | 2 / 3", table)
+
+    def test_decision_needs_every_class_and_a_lower_cost(self):
+        def row(arm, task_class, correct, tokens, rep=0):
+            return {"task": task_class, "class": task_class, "arm": arm, "rep": rep, "status": "ok", "correct": correct,
+                    "usage": {"input_tokens": tokens}}
+        base = [row("fixed-high", "a", True, 100), row("fixed-high", "b", True, 100)]
+        self.assertTrue(harness.decide(base + [row("t", "a", True, 80), row("t", "b", True, 80)], "t")["passes"])
+        worse = harness.decide(base + [row("t", "a", True, 10), row("t", "b", False, 10)], "t")
+        self.assertEqual((worse["passes"], worse["worse_classes"]), (False, ["b"]))
+        self.assertFalse(harness.decide(base + [row("t", "a", True, 120), row("t", "b", True, 120)], "t")["passes"])
+        # Cheaper per correct task overall, yet one class got less reliable.
+        three = base + [row("fixed-high", "c", True, 100)] + [row("t", c, True, 10) for c in "ab"]
+        mixed = harness.decide(three + [row("t", "c", True, 10), row("t", "c", False, 10, rep=1)], "t")
+        self.assertLess(mixed["tokens_per_correct"], mixed["reference_tokens_per_correct"])
+        self.assertEqual((mixed["passes"], mixed["worse_classes"]), (False, ["c"]))
+        failed = dict(row("t", "b", False, 0), status="timeout")
+        self.assertEqual(harness.decide(base + [row("t", "a", True, 1), failed], "t")["worse_classes"], ["b"])
+
+    def test_usage_limit_stops_new_runs_but_keeps_finished_rows(self):
+        seen = []
+
+        def run(task, arms, rep):
+            seen.append(rep)
+            return {"task": task, "arms": list(arms), "rep": rep, "status": "error" if rep == 1 else "ok",
+                    "reason": harness.QUOTA if rep == 1 else None}
+
+        out = io.StringIO()
+        with redirect_stdout(io.StringIO()):
+            complete = harness.run_jobs([("a", ("x",), n) for n in range(5)], out, 1, run)
+        self.assertEqual((complete, seen, len(out.getvalue().splitlines())), (False, [0, 1], 2))
+
+    def test_timeout_ends_the_whole_process_group(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            script = "import subprocess,sys,time;p=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);" \
+                     "open('child','w').write(str(p.pid));time.sleep(60)"
+            started = time.monotonic()
+            with self.assertRaises(subprocess.TimeoutExpired):
+                harness.run_process([sys.executable, "-c", script], "", dict(os.environ), tmp, 2)
+            self.assertLess(time.monotonic() - started, 30, "waited for the orphan to exit on its own")
+            child = int((Path(tmp) / "child").read_text())
+            for _ in range(100):
+                try:
+                    os.kill(child, 0)
+                except ProcessLookupError:
+                    break
+                state = subprocess.run(["ps", "-o", "stat=", "-p", str(child)], capture_output=True, text=True).stdout.strip()
+                if not state or state.startswith("Z"):
+                    break
+                time.sleep(0.05)
+            else:
+                self.fail("the child process is still running")
+
+
+class HardSuiteTests(unittest.TestCase):
+    def test_start_fails_reference_passes_and_visible_tests_hold(self):
+        hard = harness.hard
+
+        def outcome(task):
+            with tempfile.TemporaryDirectory() as tmp:
+                hard.build(task, tmp)
+                start = hard.check(task, tmp)
+                hard.write(tmp, hard.REFERENCE[task])
+                package = hard.TASKS[task][5]["allow"].strip("/")
+                visible = subprocess.run([sys.executable, "-B", "-m", "unittest", "discover", "-s", package, "-t", "."],
+                                         cwd=tmp, capture_output=True).returncode
+                return task, start, hard.check(task, tmp), visible
+
+        with ThreadPoolExecutor(3) as pool:
+            for task, start, reference, visible in pool.map(outcome, hard.TASKS):
+                self.assertLess(start[0], start[1], task)
+                self.assertGreaterEqual(reference[1], 10, task)
+                self.assertEqual((reference[0], reference[2], visible), (reference[1], [], 0), task)
+
+    def test_workspace_never_contains_hidden_material(self):
+        hard = harness.hard
+        self.assertEqual(set(hard.FILES), set(hard.TASKS))
+        for task in hard.TASKS:
+            text = "\n".join(hard.FILES[task].values()) + hard.TASKS[task][4]
+            self.assertNotIn("hidden", text.casefold(), task)
+            for solution in hard.REFERENCE[task].values():
+                self.assertNotIn(solution, hard.FILES[task].values(), task)
+
+    def test_broken_module_scores_zero(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            harness.hard.build("standard-durations", tmp)
+            (Path(tmp) / "timing/durations.py").write_text("def broken(:\n")
+            self.assertEqual(harness.hard.check("standard-durations", tmp), (0, 11, ["load"]))
+
+    def test_result_counts_only_when_every_hidden_test_ran(self):
+        twice = "import unittest\nclass T(unittest.TestCase):\n    def test_a(self): pass\n    def test_a(self): pass\n"
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.dict(harness.hard.HIDDEN, {"standard-durations": twice}):
+            self.assertEqual(harness.hard.check("standard-durations", tmp), (0, 2, ["load"]))
 
 
 if __name__ == "__main__":
