@@ -88,6 +88,9 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
   after two fixes), at most three times per task, then stops and reports. `escalate` tells a
   reasoning failure from an environment blocker (usage limit, credential, permission,
   dependency, service), which is reported and never escalated.
+- **Codex models:** only GPT-6.3 Astra or newer is used from the Astra family. Older versions are
+  never chosen, even when 6.3 is unavailable; `routine` then falls back to GPT-6 Luna, and the
+  higher tiers inherit the session's model.
 - **Ask first:** `max`, `ultra`, and Fable 5.2 (Claude usage credits) are used only after you agree.
 - **Availability** is checked at most once a day in one cache shared by every project. It
   respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
@@ -105,16 +108,16 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Do the tiers hold up on harder work? | Partly tested on Codex, 28 of 90 runs | No conclusion yet. The financial, migration, and security tiers have no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
-The tier table therefore follows published model guidance, not proof from this repository, and
-no overall saving is claimed. Codex models were last checked against its catalog on 2026-12-20;
-`model_catalog.py drift` reports when a newer one appears. Astra versions before 6.3 are never
-used, even when 6.3 is unavailable. The defaults change only if the harder evaluation shows that
-tiered routing is at least as correct in every kind of work and uses fewer tokens.
+The tier table follows published model guidance and the maintainer's choices, such as using only
+Astra 6.3. It is not proven by this repository yet, so no overall saving is claimed, and the
+harder evaluation may still change it. Codex models were last checked against its catalog on
+2026-12-20; `model_catalog.py drift` reports when a newer one appears.
 
 #### Use the tiers in every project
 
 The Claude Code plugin already includes the tier agents. For Codex, or for a Claude Code setup
-with copied skills, copy them to the user level once:
+with copied skills, copy them to the user level. Repeat this after an update, because each file
+pins a model:
 
 ```sh
 cp .codex/agents/ld-tier-*.toml ~/.codex/agents/
@@ -188,10 +191,22 @@ codex plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
 codex plugin add skill-for-lazy-developer@skills-lazy-local
 ```
 
-Codex plugins do not include the tier agents; [copy them once](#adaptive-model-routing). Use either
+Codex plugins do not include the tier agents; [copy them separately](#adaptive-model-routing). Use either
 the plugin or copied skills on a host, not both, or every skill loads twice. No hook is installed.
 
-From a clone, check what each host loads, or search any project:
+**Update** the plugin to the current revision:
+
+```sh
+# Claude Code: reinstall, because the plugin version number does not change between releases
+claude plugin marketplace update lazy-developer
+claude plugin uninstall lazy-developer@lazy-developer
+claude plugin install lazy-developer@lazy-developer
+
+# Codex
+codex plugin marketplace upgrade skills-lazy-local
+```
+
+Then open a new session. From a clone, check what each host loads, or search any project:
 
 ```sh
 python3 .agents/skills/adaptive-workflow/scripts/doctor.py --project /path/to/your-project
