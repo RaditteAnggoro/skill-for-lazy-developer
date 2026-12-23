@@ -109,12 +109,12 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. That model is no longer used by any tier. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Partly tested on Codex, 41 of 81 runs | No conclusion yet. GPT-6.3 Astra at `low` matched GPT-6.2 Sol on coding tasks with fewer tokens, but has not passed the data migration task. The new `standard` setting has no results. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers hold up on harder work? | Tested on Codex, 81 runs | Correct, but not cheaper by default. All 81 runs were correct at every effort. The default tiers used 38% more tokens in total compared with always using `high`, because risk work runs at `xhigh`. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table follows published model guidance and the maintainer's choices, such as using no
-Astra or Sol before 6.3. It is not proven by this repository yet, so no overall saving is claimed, and the
-harder evaluation may still change it. Codex models were last checked against its catalog on
+Astra or Sol before 6.3. The evaluation did not show an overall saving, so none is claimed, and the
+defaults are under review. Codex models were last checked against its catalog on
 2026-12-20; `model_catalog.py drift` reports when a newer one appears.
 
 #### Use the tiers in every project

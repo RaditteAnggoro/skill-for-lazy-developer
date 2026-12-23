@@ -1,8 +1,10 @@
 # Paired evaluation of tiered routing (WP3.3)
 
-**Status 2026-12-20: in progress, no decision yet.** 41 of 81 runs are recorded; the Codex
-five-hour usage limit stopped the rest. The decision rule needs three repetitions of every task,
-so nothing here supports changing a default.
+**Status 2026-12-24: complete, 81 of 81 runs. The default tiers do not pass the decision rule.**
+Every run in every arm was correct, so the suite found no quality difference between `low`,
+`medium`, `high`, and `xhigh`. The default `standard` posture tied with fixed-high on the rule's
+median and used more tokens in total, because its risk floors run at `xhigh`. No default was
+changed.
 
 ## Setup
 
@@ -41,27 +43,46 @@ therefore describes this task set and is not independent confirmation of the new
 
 Tokens are not prices: a token on a larger model can use more of a plan's limit.
 
-## Observations so far
+## Result
 
-Correct runs of recorded runs, and median total tokens. GPT-6.2 Sol is no longer used and is
-shown for comparison.
+The rule: no task class less correct than fixed-high, and a lower median of tokens per correct
+task. The total is all input and output tokens of the arm's 27 runs, shared runs included.
 
-| Task | Astra 6.3 low | Astra 6.3 high | Astra 6.3 xhigh | Sol 6.2 medium | Sol 6.2 xhigh |
-| --- | --- | --- | --- | --- | --- |
-| light-explain | 3/3 · 47k | 3/3 · 50k | — | — | — |
-| light-typo | 2/2 · 65k | 2/2 · 96k | — | 2/2 · 73k | — |
-| balanced-fix | 2/2 · 79k | 2/2 · 98k | — | 2/2 · 117k | 2/2 · 126k |
-| standard-durations | 2/2 · 94k | 2/2 · 180k | — | 2/2 · 260k | 2/2 · 173k |
-| senior-money | 2/2 · 147k | 2/2 · 328k | — | 2/2 · 301k | 2/2 · 357k |
-| senior-scheduler | 2/2 · 166k | 2/2 · 257k | — | 2/2 · 325k | 2/2 · 433k |
-| financial-repayments | 2/2 · 149k | 2/2 · 444k | 2/2 · 752k | — | — |
-| migration-contacts | 0/2 · 109k | 1/2 · 379k | 1/1 · 632k | — | — |
-| security-uploads | 2/2 · 164k | 1/1 · 497k | 1/1 · 896k | — | — |
+| Arm | Correct | Median tokens per correct task | Total tokens | Total vs fixed-high | Rule |
+| --- | ---: | ---: | ---: | ---: | --- |
+| fixed-high | 27/27 | 271k | 6.95M | — | reference |
+| host-default | 27/27 | 131k | 3.18M | -54% | passes |
+| tiered | 27/27 | 271k | 9.57M | +38% | fails |
+| tiered:economy | 27/27 | 186k | 8.80M | +27% | passes |
+| tiered:quality | 27/27 | 271k | 10.32M | +48% | fails |
 
-- On the three coding tasks with hidden tests, Astra at `low` was as correct as Sol and used fewer
-  tokens at the median.
-- `migration-contacts` is the only task that separates the efforts: `low` has not passed it yet.
-- Astra at `medium`, the new `standard` setting, has not run yet.
+Median total tokens per task and effort on GPT-6.3 Astra. Each filled cell is three runs, all correct.
+
+| Task | low | medium | high | xhigh |
+| --- | ---: | ---: | ---: | ---: |
+| light-explain | 47k | — | 50k | — |
+| light-typo | 81k | 81k | 90k | — |
+| balanced-fix | 71k | 94k | 97k | — |
+| standard-durations | 94k | 140k | 179k | — |
+| senior-money | 124k | 229k | 333k | 522k |
+| senior-scheduler | 187k | 181k | 258k | — |
+| financial-repayments | 150k | — | 435k | 736k |
+| migration-contacts | 125k | — | 408k | 718k |
+| security-uploads | 187k | — | 446k | 707k |
+
+- **Risk floors cost the most.** On the financial, migration, and security tasks, `xhigh` used
+  1.7 times the tokens of `high` and about twice the time, with no measured gain.
+- **`economy` passes the rule but is not cheaper overall.** The median ignores its three `xhigh`
+  tasks; its total is higher than fixed-high.
+- **`low` passes everywhere**, including the risk tasks. That is a result about these small tasks,
+  not a reason to run real financial or security work at `low`.
+
+## Limits
+
+- Everything passed, so the suite is too easy to show what a higher effort adds. It cannot
+  show that `xhigh` is useless on larger or less clearly specified work.
+- Nine synthetic tasks, three repetitions, one host, one model. This is exploratory, not proof.
+- Subagents were disabled, so delegation overhead is not measured. Claude Code was not tested.
 
 ## Corrections during the run
 
@@ -69,3 +90,10 @@ shown for comparison.
   answers that said "It returns 1" were marked wrong. The oracle now requires the source file
   instead, all nine runs were repeated with answers stored, and all nine are correct.
 - Two migration checks were stricter than the rules document and were relaxed before any run.
+- One migration check assumed that every transaction deletes exactly `batch_size` customers; the rules
+  document says at most. Correct code was marked wrong, and earlier versions of this page and the
+  README said that `low` had not passed this task. The check now accepts every allowed count,
+  at each possible stopping point, and still rejects batches that are too large. All four failed runs had
+  failed only this check: one was rescored from its kept code, and three, whose code had not been
+  kept, were repeated. All four pass. Migration runs that had already passed were not checked again
+  with the stricter part.

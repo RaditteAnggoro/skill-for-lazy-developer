@@ -18,7 +18,9 @@
 - Extend the routing evaluation with a hard suite: six tasks (durations, money, scheduler,
   repayments, migration, uploads) scored by hidden tests, arms that share identical runs, a
   stop at the usage limit, and the plan's decision rule. The
-  [paired evaluation](docs/adaptive-model-routing/EVALUATION.md) is in progress; no default changed.
+  [paired evaluation](docs/adaptive-model-routing/EVALUATION.md) is complete: all 81 runs were correct,
+  but the default tiers used more tokens than fixed `high`, so no default changed. A migration
+  check that rejected correct code was fixed.
 - **Plugins for every project.** Add a Claude Code plugin and marketplace (17 skills and 10
   agents), and document the existing Codex marketplace for use from GitHub. No hook is included. Plugin agents carry the
   `lazy-developer:` prefix.

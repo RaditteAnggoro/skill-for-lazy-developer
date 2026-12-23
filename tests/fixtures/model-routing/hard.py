@@ -999,10 +999,13 @@ class T(unittest.TestCase):
             c.execute("DROP TRIGGER t"); c.commit(); rest = migrate(c, batch_size=3)
             self.assertEqual(rest["merged"] + done, full["merged"]); self.assertEqual(self.dump(c), self.dump(whole))
     def test_progress_is_committed(self):
-        rows = [(i, "same@x.io", "n", "2026-01-01") for i in range(1, 21)]; c = self.make(rows, [])
-        c.execute("CREATE TRIGGER t BEFORE DELETE ON customer WHEN (SELECT count(*) FROM customer) <= 8 BEGIN SELECT RAISE(ABORT,'stop'); END"); c.commit()
-        with self.assertRaises(sqlite3.Error): migrate(c, batch_size=5)
-        self.assertIn(c.execute("SELECT count(*) FROM customer").fetchone()[0], (8, 9, 10))
+        # The failing transaction deletes at most 5, the aborted delete included, so at most 4 are rolled back.
+        rows = [(i, "same@x.io", "n", "2026-01-01") for i in range(1, 21)]
+        for stop in range(2, 20):
+            c = self.make(rows, [])
+            c.execute("CREATE TRIGGER t BEFORE DELETE ON customer WHEN (SELECT count(*) FROM customer) <= %d BEGIN SELECT RAISE(ABORT,'stop'); END" % stop); c.commit()
+            with self.assertRaises(sqlite3.Error): migrate(c, batch_size=5)
+            self.assertIn(c.execute("SELECT count(*) FROM customer").fetchone()[0], range(stop, stop + 5))
     def test_dry_run(self):
         c = self.make(); before = self.dump(c)
         self.assertEqual(migrate(c, dry_run=True), {"merged": 4, "moved": 5})

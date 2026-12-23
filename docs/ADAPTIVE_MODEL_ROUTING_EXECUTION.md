@@ -312,8 +312,8 @@ tokens; that effect has not been measured.
 | 2.4 | Opt-in enforcement hooks | Done (Claude Code hook; Codex gap documented) | `integrations/claude/model_routing_hook.py` with `install-routing`/`check-routing`/`uninstall-routing`; no permission decision; fail-open; ledger without prompt text; 7 mutations caught. Codex: no hook ships, because a `PreToolUse` rewrite cannot set a spawn's model or effort (observed 2026-12-01) |
 | 3.1 | Shadow mode | Tooling done; collection pending (50 tasks or two weeks) | `routing_shadow.py` enable/record/report; opt-in marker; ledger without free text; 6 tests; 6 mutations caught; [SHADOW.md](adaptive-model-routing/SHADOW.md) |
 | 3.2 | Escalation activation | Done | `model_routing.py escalate`, `classify_failure`, `escalation_action`; 11 tests over synthetic Claude Code and Codex transcripts; 7 of 8 mutations caught (1 equivalent: a redundant dependency pattern) |
-| 3.3 | Paired evaluation | In progress: 41 of 81 runs; stopped by the Codex usage limit | [EVALUATION.md](adaptive-model-routing/EVALUATION.md); hard suite of six tasks with hidden tests; shared runs, resume, and the decision rule in `run_model_routing_eval.py` |
-| 3.4 | Reviewed defaults | Pending | — |
+| 3.3 | Paired evaluation | Done 2026-12-24: 81 of 81 runs, all correct; `standard` posture fails the decision rule | [EVALUATION.md](adaptive-model-routing/EVALUATION.md); hard suite of six tasks with hidden tests; shared runs, resume, and the decision rule in `run_model_routing_eval.py` |
+| 3.4 | Reviewed defaults | Next: WP3.3 failed the rule, so revise `model-tiers.json` after the maintainer's decision, then rerun | [Result](adaptive-model-routing/EVALUATION.md#result) |
 
 ## Definition of done
 

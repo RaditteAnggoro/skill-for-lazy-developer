@@ -316,6 +316,18 @@ class HardSuiteTests(unittest.TestCase):
             for solution in hard.REFERENCE[task].values():
                 self.assertNotIn(solution, hard.FILES[task].values(), task)
 
+    def test_migration_check_allows_smaller_batches_but_not_larger_ones(self):
+        hard = harness.hard
+        loop = "    moved = 0\n    for start in range(0, len(plan), batch_size):"
+        source = hard.REFERENCE["migration-contacts"]["contacts/migrate.py"]
+        self.assertEqual(source.count(loop), 1)
+        for size, failed in (("max(1, batch_size - 1)", []), ("batch_size * 2", ["test_progress_is_committed"]),
+                             ("len(plan) + 1", ["test_progress_is_committed"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                hard.build("migration-contacts", tmp)
+                hard.write(tmp, {"contacts/migrate.py": source.replace(loop, "    batch_size = " + size + "\n" + loop)})
+                self.assertEqual(hard.check("migration-contacts", tmp)[2], failed, size)
+
     def test_broken_module_scores_zero(self):
         with tempfile.TemporaryDirectory() as tmp:
             harness.hard.build("standard-durations", tmp)
