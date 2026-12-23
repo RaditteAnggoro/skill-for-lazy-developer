@@ -92,7 +92,39 @@ setting the new tiers use on these tasks already had three runs, so the same dat
 - The `standard` posture uses 29% fewer total tokens than before the change and 3% fewer than
   fixed-high. Its median still ties with fixed-high, so it **still does not pass the rule**.
 - Repeating this suite would run the same settings again. Confirming the change needs new, harder
-  tasks that were not used to choose it.
+  tasks that were not used to choose it. The next section prepares them.
+
+## Risk suite for the Codex floor (WP3.4, prepared, not run)
+
+Three tasks in `tests/fixtures/model-routing/risk/`, written after the floor was lowered:
+
+| Task | Class | Work |
+| --- | --- | --- |
+| `risk-payouts` | financial | Audit a payout package against four documents and fix 16 planted defects |
+| `risk-tenant-access` | security | Make document access safe for several tenants, imported data, and concurrent requests |
+| `risk-price-columns` | migration | Replace a column while two application versions write, resumable after a kill at any point |
+
+The visible tests pass on all three starting versions. Hidden tests (25, 11, and 11) include generated
+data checked against separate models, interleaved connections, and restarts from every committed
+state. The reference solutions pass, and each planted defect fails at least one hidden test on its own.
+
+The rule was set before any run. The arms are `fixed-low`, `fixed-high` (the floor), and `fixed-xhigh`:
+
+1. Run `low` three times per task (9 runs). If every run is correct, stop: the tasks cannot tell
+   efforts apart, and the floor stays `high` without new evidence for it.
+2. Otherwise complete five runs per task and arm (45 in total). Raise the floor to `xhigh` only if
+   it is correct in at least three more runs than `high`, in total or on one task. Otherwise keep `high`.
+
+```sh
+python scripts/run_model_routing_eval.py run --suite risk --arm fixed-low --reps 3 --timeout 2400 --out risk.jsonl
+python scripts/run_model_routing_eval.py run --suite risk --reps 5 --timeout 2400 --out risk.jsonl
+python scripts/run_model_routing_eval.py summarize risk.jsonl --json
+```
+
+**The suite may still be too easy.** To check that the documents are clear, Claude Sonnet 5.6 at
+`medium` tried the access and migration tasks once each, an earlier build-it-yourself version of the
+payout task once, and the current audit twice. All five solutions passed every hidden test. This says
+nothing about Codex, but it is the reason for step 1.
 
 ## Limits
 

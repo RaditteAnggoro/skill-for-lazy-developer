@@ -320,7 +320,7 @@ tokens; that effect has not been measured.
 | 3.1 | Shadow mode | Tooling done; collection pending (50 tasks or two weeks) | `routing_shadow.py` enable/record/report; opt-in marker; ledger without free text; 6 tests; 6 mutations caught; [SHADOW.md](adaptive-model-routing/SHADOW.md) |
 | 3.2 | Escalation activation | Done | `model_routing.py escalate`, `classify_failure`, `escalation_action`; 11 tests over synthetic Claude Code and Codex transcripts; 7 of 8 mutations caught (1 equivalent: a redundant dependency pattern) |
 | 3.3 | Paired evaluation | Done 2026-12-24: 81 of 81 runs, all correct; `standard` posture fails the decision rule | [EVALUATION.md](adaptive-model-routing/EVALUATION.md); hard suite of six tasks with hidden tests; shared runs, resume, and the decision rule in `run_model_routing_eval.py` |
-| 3.4 | Reviewed defaults | Codex risk floor lowered to `high` (2026-12-24); confirmation on new, harder tasks pending | [Result](adaptive-model-routing/EVALUATION.md#result) |
+| 3.4 | Reviewed defaults | Codex risk floor lowered to `high` (2026-12-24); `risk` suite and its rule prepared, runs pending | [Result](adaptive-model-routing/EVALUATION.md#result) |
 
 ## Definition of done
 

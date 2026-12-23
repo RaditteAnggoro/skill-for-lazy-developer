@@ -1,4 +1,4 @@
-"""Harder tasks for the paired routing evaluation (WP3.3).
+"""Harder tasks for the paired routing evaluation (WP3.3), and the risk suite for WP3.4 in `risk/`.
 
 Each task is a small Python package with a rules document, starting code whose visible tests pass,
 and hidden tests that check only what the document states. The hidden tests and the reference
@@ -7,6 +7,7 @@ solution never enter the agent's workspace; `score` runs the tests after the age
 
 import json
 from pathlib import Path
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -38,7 +39,51 @@ TASKS = {
         {"allow": "uploads/"}),
 }
 
+# The risk suite: written after the Codex floor was lowered, to test that choice (WP3.4).
+RISK = {
+    "risk-payouts": (
+        "financial", "transaction-safe-engineering", ["--risk", "financial"], "workspace-write",
+        "Some fees, wallet balances, and month-end reports came out wrong, although the tests pass. Compare the whole payouts "
+        "package with the documents in docs/ and fix every difference. The schema is fixed. Change only files under payouts/.", {"allow": "payouts/", "fixed": "payouts/schema.sql"}),
+    "risk-tenant-access": (
+        "security", "lean-senior-engineering", ["--risk", "security"], "workspace-write",
+        "A security review found access/service.py unsafe. Make it follow docs/ACCESS.md. The schema is fixed. "
+        "Change only files under access/.", {"allow": "access/", "fixed": "access/schema.sql"}),
+    "risk-price-columns": (
+        "migration", "lean-senior-engineering", ["--risk", "migration"], "workspace-write",
+        "shop/migrate.py must replace item.price while both shop versions run, as docs/PRICES.md describes. Finish it. "
+        "Change only files under shop/, and leave shop/schema.sql as it is.", {"allow": "shop/", "fixed": "shop/schema.sql"}),
+}
+TASKS.update(RISK)
+
 FILES, HIDDEN, REFERENCE = {}, {}, {}
+
+
+def _tree(folder):
+    return {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8") for path in sorted(folder.rglob("*"))
+            if path.suffix in (".md", ".py", ".sql")}
+
+
+def plant(files, defects):
+    """Return the files with each defect's correct text replaced by its broken text."""
+    files = dict(files)
+    for name, path, correct, broken in defects:
+        if files[path].count(correct) != 1:
+            raise ValueError("defect {} does not apply once".format(name))
+        files[path] = files[path].replace(correct, broken)
+    return files
+
+
+# risk-payouts is an audit: the starting code is the correct tree with every defect planted.
+DEFECTS = runpy.run_path(str(Path(__file__).resolve().parent / "risk/payouts/defects.py"))["DEFECTS"]
+for _name, _folder in (("risk-payouts", "payouts"), ("risk-tenant-access", "tenant-access"), ("risk-price-columns", "price-columns")):
+    _root = Path(__file__).resolve().parent / "risk" / _folder
+    if _name == "risk-payouts":
+        REFERENCE[_name] = _tree(_root / "tree")
+        FILES[_name] = plant(REFERENCE[_name], DEFECTS)
+    else:
+        FILES[_name], REFERENCE[_name] = _tree(_root / "start"), _tree(_root / "reference")
+    HIDDEN[_name] = (_root / "hidden_checks.py").read_text(encoding="utf-8")
 
 # --- standard-durations -------------------------------------------------------------------------
 FILES["standard-durations"] = {
@@ -1304,6 +1349,11 @@ print("RESULT " + json.dumps({"run": result.testsRun, "failed": sorted(bad)}))
 def check(task, workspace, env=None):
     """Run the hidden tests against a finished workspace; return (passed, total, failed names)."""
     total = HIDDEN[task].count("    def test_")
+    fixed = TASKS[task][5].get("fixed")
+    if fixed:  # the hidden tests build their database from this file
+        path = Path(workspace) / fixed
+        if not path.is_file() or path.read_text(encoding="utf-8") != FILES[task][fixed]:
+            return 0, total, ["fixed_file_changed"]
     with tempfile.TemporaryDirectory(prefix="ld-hidden-") as tmp:
         (Path(tmp) / "hidden_checks.py").write_text(HIDDEN[task], encoding="utf-8")
         (Path(tmp) / "runner.py").write_text(RUNNER, encoding="utf-8")

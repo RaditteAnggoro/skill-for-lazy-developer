@@ -287,6 +287,44 @@ print(json.dumps({{"type": "turn.completed", "usage": {{"input_tokens": 5}}}}))
                 self.fail("the child process is still running")
 
 
+class RiskFloorTests(unittest.TestCase):
+    def rows(self, low, high, xhigh, reps=5):
+        """Rows for each effort from the number of correct runs per task."""
+        return [{"task": task, "arm": "fixed-" + arm, "rep": rep, "status": "ok", "correct": rep < right}
+                for arm, counts in (("low", low), ("high", high), ("xhigh", xhigh))
+                for task, right in zip(harness.hard.RISK, counts) for rep in range(reps)]
+
+    def test_floor_rises_only_for_a_clear_gain(self):
+        def decide(*counts):
+            result = harness.decide_floor(self.rows(*counts))
+            return result["decision"], result["informative"]
+        self.assertEqual(decide((1, 1, 1), (4, 4, 4), (5, 5, 4)), ("keep high", True))
+        self.assertEqual(decide((1, 1, 1), (4, 4, 4), (5, 5, 5)), ("raise to xhigh", True))
+        self.assertEqual(decide((1, 1, 1), (5, 5, 2), (3, 4, 5)), ("raise to xhigh", True), "one task is enough")
+        self.assertEqual(decide((5, 5, 5), (5, 5, 5), (5, 5, 5)), ("keep high", False))
+
+    def test_floor_needs_every_run_and_counts_timeouts_as_wrong(self):
+        rows = self.rows((0, 0, 0), (5, 5, 5), (5, 5, 5))
+        self.assertEqual(harness.decide_floor(rows[:-1])["decision"], "incomplete")
+        self.assertEqual(harness.decide_floor(rows[:-1] + [dict(rows[-1], status="error")])["decision"], "incomplete")
+        slow = [dict(r, status="timeout", correct=None) if r["arm"] == "fixed-high" and r["rep"] < 1 else r for r in rows]
+        self.assertEqual(harness.decide_floor(slow)["decision"], "raise to xhigh")
+
+    def test_low_runs_first_and_can_end_the_evaluation(self):
+        low = [row for row in self.rows((3, 3, 3), (0, 0, 0), (0, 0, 0), reps=3) if row["arm"] == "fixed-low"]
+        self.assertEqual(harness.decide_floor(low)["decision"], "stop, low is always right")
+        self.assertEqual(harness.decide_floor(low[:-1])["decision"], "incomplete")
+        self.assertEqual(harness.decide_floor(low[:-1] + [dict(low[-1], correct=False)])["decision"], "incomplete")
+
+    def test_risk_suite_runs_three_efforts_on_risk_tasks_only(self):
+        jobs = harness.schedule(harness.SUITES["risk"], harness.SUITE_ARMS["risk"], harness.FLOOR_REPS)
+        self.assertEqual(len(jobs), 45)
+        self.assertEqual({harness.arm_settings(arm, task)[1] for task, arms, _ in jobs for arm in arms}, {"low", "high", "xhigh"})
+        self.assertFalse(set(harness.SUITES["risk"]) & set(harness.SUITES["hard"]))
+        for task in harness.SUITES["risk"]:  # the floor in use must be the one under test
+            self.assertEqual(harness.effective("tiered", task), harness.effective("fixed-high", task))
+
+
 class HardSuiteTests(unittest.TestCase):
     def test_start_fails_reference_passes_and_visible_tests_hold(self):
         hard = harness.hard
@@ -313,8 +351,24 @@ class HardSuiteTests(unittest.TestCase):
         for task in hard.TASKS:
             text = "\n".join(hard.FILES[task].values()) + hard.TASKS[task][4]
             self.assertNotIn("hidden", text.casefold(), task)
-            for solution in hard.REFERENCE[task].values():
-                self.assertNotIn(solution, hard.FILES[task].values(), task)
+            solved = [path for path, text in hard.REFERENCE[task].items() if hard.FILES[task].get(path) != text]
+            self.assertTrue(solved, task)
+            if task != "risk-payouts":  # its unchanged files are part of the starting code
+                self.assertEqual(len(solved), len(hard.REFERENCE[task]), task)
+
+    def test_every_planted_defect_is_caught_alone(self):
+        hard, task = harness.hard, "risk-payouts"
+
+        def outcome(defect):
+            with tempfile.TemporaryDirectory() as tmp:
+                hard.build(task, tmp)
+                hard.write(tmp, hard.plant(hard.REFERENCE[task], [defect]))
+                return defect[0], hard.check(task, tmp)[2]
+
+        with ThreadPoolExecutor(4) as pool:
+            for name, failed in pool.map(outcome, hard.DEFECTS):
+                self.assertTrue(failed, name)
+                self.assertNotEqual(failed, ["load"], name)
 
     def test_migration_check_allows_smaller_batches_but_not_larger_ones(self):
         hard = harness.hard
@@ -327,6 +381,16 @@ class HardSuiteTests(unittest.TestCase):
                 hard.build("migration-contacts", tmp)
                 hard.write(tmp, {"contacts/migrate.py": source.replace(loop, "    batch_size = " + size + "\n" + loop)})
                 self.assertEqual(hard.check("migration-contacts", tmp)[2], failed, size)
+
+    def test_changed_schema_scores_zero(self):
+        hard = harness.hard
+        for task, details in hard.RISK.items():
+            with tempfile.TemporaryDirectory() as tmp:
+                hard.build(task, tmp)
+                hard.write(tmp, hard.REFERENCE[task])
+                with (Path(tmp) / details[5]["fixed"]).open("a") as schema:
+                    schema.write("-- changed\n")
+                self.assertEqual(hard.check(task, tmp)[2], ["fixed_file_changed"], task)
 
     def test_broken_module_scores_zero(self):
         with tempfile.TemporaryDirectory() as tmp:

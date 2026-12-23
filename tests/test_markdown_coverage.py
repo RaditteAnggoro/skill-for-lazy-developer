@@ -12,6 +12,7 @@ STANDALONE = (
     ".github/",
     ".claude/agents/",
     "tests/enhancement/fixtures/",
+    "tests/fixtures/model-routing/",
     "tests/fixtures/security/",
     "tests/roles/",
     "tests/ui/",

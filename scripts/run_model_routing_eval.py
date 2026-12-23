@@ -1,7 +1,7 @@
-"""Paired model routing evaluation on synthetic workspaces (WP0.3 baseline, WP3.3 hard suite).
+"""Paired model routing evaluation on synthetic workspaces (WP0.3 baseline, WP3.3 hard suite, WP3.4 risk suite).
 
 Arms:
-  fixed-high      host default model, effort high (the current habit)
+  fixed-EFFORT    host default model at one effort; fixed-high is the reference
   host-default    host default model and effort
   tiered[:POSTURE] tier chosen by model_routing.choose, with the model the ld-tier agent pins
 
@@ -14,6 +14,7 @@ aggregates and hidden test names, plus the answer for tasks scored by keywords, 
 can be rescored (`rescore`). Every workspace is synthetic; keep row files out of Git anyway.
 Usage:
   python scripts/run_model_routing_eval.py run --suite hard --reps 3 --out rows.jsonl
+  python scripts/run_model_routing_eval.py run --suite risk --arm fixed-low --reps 3 --timeout 2400 --out risk.jsonl
   python scripts/run_model_routing_eval.py summarize rows.jsonl
 Rerunning `run` with the same --out resumes: completed runs are skipped and a retried run
 replaces the earlier attempt in the summary.
@@ -54,8 +55,13 @@ workspace, hard = _fixture("workspace"), _fixture("hard")
 TASKS = {**workspace.TASKS, **hard.TASKS}
 SUITES = {"baseline": list(workspace.TASKS),
           # Two routine and one standard baseline task keep every tier in the hard suite.
-          "hard": ["light-explain", "light-typo", "balanced-fix"] + list(hard.TASKS)}
+          "hard": ["light-explain", "light-typo", "balanced-fix"] + [t for t in hard.TASKS if t not in hard.RISK],
+          "risk": list(hard.RISK)}
 ARMS = ["fixed-high", "host-default", "tiered", "tiered:economy", "tiered:quality"]
+# The risk suite asks one question: is the floor high enough, or does xhigh find more? `low` shows
+# whether the tasks can tell efforts apart at all.
+SUITE_ARMS = {"risk": ["fixed-low", "fixed-high", "fixed-xhigh"]}
+FLOOR_REPS, FLOOR_MARGIN, GATE_REPS = 5, 3, 3
 CLASSES = {"light": "routine", "balanced": "standard"}  # the baseline tasks predate the six tiers
 QUOTA = "possible_rate_or_quota_limit"
 # What the default arms ran on 2026-12-20. Tiered arms with the same setting share those runs, and
@@ -73,8 +79,8 @@ USAGE_KEYS = ("input_tokens", "cached_input_tokens", "output_tokens", "reasoning
 
 def arm_settings(arm, task):
     """Return (model or None, effort or None) for an arm and task."""
-    if arm == "fixed-high":
-        return None, "high"
+    if arm in ("fixed-low", "fixed-medium", "fixed-high", "fixed-xhigh"):
+        return None, arm.partition("-")[2]
     if arm == "host-default":
         return None, None
     if arm.startswith("tiered"):
@@ -358,6 +364,33 @@ def decide(rows, arm, reference="fixed-high"):
             "passes": bool(names) and not worse and ours < theirs}
 
 
+def decide_floor(rows, tasks=None, reps=FLOOR_REPS, margin=FLOOR_MARGIN):
+    """The WP3.4 rule, set before any run: raise the Codex risk floor only for clearly more correct work.
+
+    xhigh must be right in at least `margin` more runs than high, over all tasks or within one task.
+    A timeout is a run that is not correct. Anything but `reps` finished runs per cell is incomplete.
+    Run `low` first: when GATE_REPS runs of every task are all correct, the tasks cannot tell efforts
+    apart, and the rest of the suite is not worth its tokens.
+    """
+    tasks, right, seen = tasks or list(hard.RISK), {}, {}
+    for row in latest(rows):
+        if row["task"] in tasks and row.get("status") in ("ok", "timeout"):
+            key = (row["arm"], row["task"])
+            seen[key] = seen.get(key, 0) + 1
+            right[key] = right.get(key, 0) + bool(row.get("correct"))
+    arms = SUITE_ARMS["risk"]
+    correct = {arm: sum(right.get((arm, t), 0) for t in tasks) for arm in arms}
+    if any(seen.get((arm, t), 0) != reps for arm in arms for t in tasks):
+        low = [(seen.get(("fixed-low", t), 0), right.get(("fixed-low", t), 0)) for t in tasks]
+        too_easy = all(runs >= GATE_REPS and runs == good for runs, good in low)
+        return {"correct": correct, "decision": "stop, low is always right" if too_easy else "incomplete"}
+    gains = [right["fixed-xhigh", t] - right["fixed-high", t] for t in tasks]
+    raise_floor = max(gains + [sum(gains)]) >= margin
+    return {"correct": correct, "decision": "raise to xhigh" if raise_floor else "keep high",
+            # When low is right every time, the tasks are too easy to support the choice.
+            "informative": correct["fixed-low"] < reps * len(tasks)}
+
+
 def markdown(summary):
     lines = ["| Arm | Runs | Completed | Correct | Median total tokens | Median uncached input | Median output |"
              " Tokens per correct task | Model · effort |", "| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |"]
@@ -404,7 +437,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
     run = sub.add_parser("run")
-    run.add_argument("--arm", action="append", help="repeatable; default: every arm")
+    run.add_argument("--arm", action="append", help="repeatable; default: the arms of the suite")
     run.add_argument("--suite", choices=sorted(SUITES), default="baseline")
     run.add_argument("--task", action="append", choices=sorted(TASKS))
     run.add_argument("--reps", type=int, default=3)
@@ -422,9 +455,11 @@ def main(argv=None):
         rows = rescore(load_rows(args.rows))
         summary, arms = summarize(rows), {r["arm"] for r in latest(rows)}
         summary["decisions"] = [decide(rows, a) for a in sorted(arms) if "fixed-high" in arms and a != "fixed-high"]
+        if any(r["task"] in hard.RISK for r in latest(rows)):
+            summary["risk_floor"] = decide_floor(rows)
         print(json.dumps(summary, indent=2) if args.json else markdown(summary))
         return 0
-    jobs = pending(schedule(args.task or SUITES[args.suite], args.arm or ARMS, args.reps), load_rows(args.out))
+    jobs = pending(schedule(args.task or SUITES[args.suite], args.arm or SUITE_ARMS.get(args.suite, ARMS), args.reps), load_rows(args.out))
     print(json.dumps({"pending_runs": len(jobs)}), flush=True)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("a", encoding="utf-8") as out:
