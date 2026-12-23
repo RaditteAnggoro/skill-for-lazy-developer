@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Show Opus 5.6 and Sonnet 5.6 in routing output and the README. The Claude Code tiers use the
+  `opus` and `sonnet` aliases, which already run those versions, so tiers and effort are unchanged.
 - `claude plugin update` now fetches new commits. The Claude Code plugin manifest no longer has a
   fixed version, so each commit counts as a new version; existing 0.1.0 installs update as well.
   `claude plugin validate --strict` reports the missing version as a warning.

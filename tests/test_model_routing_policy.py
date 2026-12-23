@@ -211,7 +211,7 @@ class RecommendTests(unittest.TestCase):
 
     def test_session_models_map_to_tiers_for_both_hosts(self):
         policy = model_routing.load_policy()
-        cases = {"claude-opus-5-5": "senior", "claude-sonnet-5-5": "standard", "claude-haiku-5-5": "routine",
+        cases = {"claude-opus-5-5": "senior", "claude-opus-5-6": "senior", "claude-sonnet-5-6": "standard", "claude-haiku-5-5": "routine",
                  "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "standard",
                  "gpt-6-luna": "routine", "gpt-6.1-terra": "visual", "some-other-model": None, None: None}
         for model, tier in cases.items():
@@ -266,6 +266,17 @@ class RecommendTests(unittest.TestCase):
                         model_routing.main(["recommend", "--session-model", "gpt-6.3-astra", "--session-effort", "high",
                                             "--workflow", "lean-senior-engineering", "--small", "--host", host])
                     self.assertTrue(stream.getvalue().startswith(expected), stream.getvalue())
+
+    def test_readme_tier_table_matches_the_policy(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+        hosts = model_routing.load_policy()["hosts"]
+        effort = lambda value: "XHigh" if value == "xhigh" else value.capitalize()
+        for tier, slug in hosts["codex"]["pinned_models"].items():
+            _, generation, family = slug.split("-")
+            row = next(line for line in readme.splitlines() if line.startswith("| `{}` |".format(tier)))
+            self.assertTrue(row.endswith("| GPT-{} {} · {} | {} · {} |".format(
+                generation, family.capitalize(), effort(hosts["codex"]["efforts"][tier]),
+                hosts["claude"]["display"][hosts["claude"]["families"][tier][0]], effort(hosts["claude"]["efforts"][tier]))), row)
 
     def test_cli_recommend_never_claims_a_switch(self):
         stream = io.StringIO()

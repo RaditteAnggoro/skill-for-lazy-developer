@@ -352,7 +352,7 @@ def drop_stale(entries, window=STALE_WINDOW):
 
 
 def picker_label(result):
-    """Format like the host model pickers, for example `Sonnet 5.5 · Medium`."""
+    """Format like the host model pickers, for example `Sonnet 5.6 · Medium`."""
     name = result.get("display") or result["model"]
     if name == "inherit":
         name = "session model"

@@ -23,7 +23,7 @@ in the current session does not need it.
   ceiling; it is not an effort level. Map a request in any language ("mode hemat") to the
   canonical name.
 - Report a choice as `tier · effort`, for example `standard · medium`. When naming a host model,
-  use the name its model picker shows (`resolve --display`), for example `Sonnet 5.5 · Medium`
+  use the name its model picker shows (`resolve --display`), for example `Sonnet 5.6 · Medium`
   in Claude Code or `GPT-6.3 Astra · Medium` in Codex.
 
 The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in

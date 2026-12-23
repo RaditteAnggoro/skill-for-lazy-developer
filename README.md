@@ -66,11 +66,11 @@ English vocabulary, reported as `tier · effort`:
 | Tier | Typical work | Codex | Claude Code |
 | --- | --- | --- | --- |
 | `routine` | Parse, format, extract, small edits, simple logs | GPT-6.3 Astra · Low | Haiku 5.5 · Low |
-| `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.5 · Medium |
-| `standard` | Everyday coding, tests, feature work | GPT-6.3 Astra · Medium | Sonnet 5.5 · Medium |
-| `senior` | Complex or cross-module work, debugging | GPT-6.3 Astra · High | Opus 5.5 · High |
-| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · XHigh | Opus 5.5 · XHigh |
-| `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.5 · XHigh |
+| `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.6 · Medium |
+| `standard` | Everyday coding, tests, feature work | GPT-6.3 Astra · Medium | Sonnet 5.6 · Medium |
+| `senior` | Complex or cross-module work, debugging | GPT-6.3 Astra · High | Opus 5.6 · High |
+| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · XHigh | Opus 5.6 · XHigh |
+| `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.6 · XHigh |
 
 **How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
 risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the model and effort:

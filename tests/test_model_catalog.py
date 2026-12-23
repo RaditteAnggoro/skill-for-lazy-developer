@@ -169,8 +169,9 @@ class ResolutionTests(CatalogTestCase):
         self.assertEqual(self.resolve("codex", "standard", env=env)["model"], "gpt-7.2-sol")
 
     def test_picker_labels_match_host_pickers(self):
-        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "standard", "--display"), "Sonnet 5.5 · Medium")
-        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), "Opus 5.5 · High")
+        names = catalog.load_policy()["hosts"]["claude"]["display"]
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "standard", "--display"), names["sonnet"] + " · Medium")
+        self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), names["opus"] + " · High")
         self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect", "--display"), "GPT-6.3 Astra · XHigh")
         self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "routine", "--display"), "GPT-6.3 Astra · Low")
         self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect"), "gpt-6.3-astra · xhigh")
