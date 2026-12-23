@@ -23,6 +23,14 @@ def _tier(role):
     return policy["hosts"]["claude"]["families"][tier][0], role.get("effort") or policy["default_effort"][tier]
 
 
+def _codex_effort(role, effort):
+    """A role at the shared risk floor uses the Codex floor effort; any other role keeps its own."""
+    floor = routing_policy()["risk_floor"]
+    if (role.get("reasoning_tier"), effort) == (floor["tier"], floor["effort"]):
+        return floor.get("host_efforts", {}).get("codex", effort)
+    return effort
+
+
 def _instruction(role):
     return (
         "You are a bounded advisory specialist: {purpose}\n\n"
@@ -45,7 +53,7 @@ def _instruction(role):
 
 def render_codex(role, model=None):
     instruction = _instruction(role).replace('"""', '\\"\\"\\"')
-    _, effort = _tier(role)
+    effort = _codex_effort(role, _tier(role)[1])
     # Model and effort for every tiered role: pinned models, or today's catalog with --with-model-mapping.
     if model is None and "reasoning_tier" in role:
         model = routing_policy()["hosts"]["codex"]["pinned_models"][role["reasoning_tier"]]

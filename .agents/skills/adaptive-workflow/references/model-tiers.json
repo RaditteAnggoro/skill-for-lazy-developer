@@ -14,7 +14,7 @@
     "standard": {"shift": 0, "ceiling": {"tier": "critical", "effort": "xhigh"}},
     "quality": {"shift": 1, "ceiling": {"tier": "critical", "effort": "xhigh"}, "shift_only_for": ["implementation", "review"]}
   },
-  "risk_floor": {"tier": "architect", "effort": "xhigh"},
+  "risk_floor": {"tier": "architect", "effort": "xhigh", "host_efforts": {"codex": "high"}},
   "small_change_kinds": ["implementation", "verification"],
   "risk_flags": ["financial", "security", "data-integrity", "migration"],
   "workflows": {
@@ -52,7 +52,7 @@
       "families": {"routine": ["astra", "luna"], "visual": ["terra"], "standard": ["sol", "astra"], "senior": ["astra"],
                    "architect": ["astra"], "critical": ["astra"]},
       "efforts": {"routine": "low", "visual": "medium", "standard": "medium", "senior": "high",
-                  "architect": "xhigh", "critical": "xhigh"},
+                  "architect": "high", "critical": "xhigh"},
       "ask_first": {"families": {}, "efforts": ["max", "ultra"],
                     "reason": "max and ultra cost more; use them only after the user agrees"},
       "excluded_families": [],
@@ -63,7 +63,7 @@
       "pinned_checked": "2026-12-20 Codex catalog (client 0.167.0)"
     }
   },
-  "sources": "User-supplied references for GPT and Claude model and effort routing (2026-12-02); standard effort set to medium from the WP0.3 baseline",
+  "sources": "User-supplied references for GPT and Claude model and effort routing (2026-12-02); standard effort set to medium from the WP0.3 baseline; Codex risk floor set to high from the WP3.3 evaluation",
   "limits": {
     "automatic_escalation_steps": 3,
     "max_concurrent_delegations": 2,

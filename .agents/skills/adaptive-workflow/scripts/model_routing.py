@@ -40,6 +40,12 @@ def tier_effort(tier, policy, host=None):
     return policy["default_effort"][tier]
 
 
+def floor_effort(policy, host=None):
+    """The risk floor's effort; a host may set its own."""
+    floor = policy["risk_floor"]
+    return floor.get("host_efforts", {}).get(host, floor["effort"])
+
+
 def choose(workflow, posture=None, phase=None, risks=(), escalated=0, multi_module=False,
            interpret=False, small=False, policy=None, host=None):
     """Return the tier, effort, and reasons for one unit of work.
@@ -93,13 +99,13 @@ def choose(workflow, posture=None, phase=None, risks=(), escalated=0, multi_modu
 
     floor_needed = "floor" in entry or set(risks) & set(policy["risk_flags"])
     if floor_needed:
-        floor = policy["risk_floor"]
+        floor, least = policy["risk_floor"], floor_effort(policy, host)
         if rank(tier, policy) < rank(floor["tier"], policy):
             tier = floor["tier"]
             effort = tier_effort(tier, policy, host)
-        if efforts.index(effort) < efforts.index(floor["effort"]):
-            effort = floor["effort"]
-        reasons.append("risk floor {} · {}".format(floor["tier"], floor["effort"]))
+        if efforts.index(effort) < efforts.index(least):
+            effort = least
+        reasons.append("risk floor {} · {}".format(floor["tier"], least))
 
     ceiling = rules["ceiling"]
     if rank(tier, policy) > rank(ceiling["tier"], policy):
@@ -159,7 +165,8 @@ def recommend(session_model, session_effort, workflow, policy=None, **flags):
     protected = "floor" in policy["workflows"].get(workflow, {}) or bool(
         set(flags.get("risks") or ()) & set(policy["risk_flags"]))
     reason, direction = None, None
-    if protected and high < wanted:
+    # One model can serve every tier, so a known effort two tiers short of the floor also counts.
+    if protected and (high < wanted or (session_effort and wanted - rank(current, policy) >= 2)):
         reason, direction = "below the risk floor", "higher"
     elif low - wanted >= 2:
         reason, direction = "two tiers away", "lower"

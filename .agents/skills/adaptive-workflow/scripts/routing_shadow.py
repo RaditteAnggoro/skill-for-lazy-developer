@@ -51,7 +51,7 @@ def record(directory, host, workflow, ran_model, ran_effort, risks=(), small=Fal
     policy = policy or model_routing.load_policy()
     workflow = workflow if workflow in policy["workflows"] else "unknown"
     risks = sorted(r for r in set(risks) if r in policy["risk_flags"])
-    recommended = model_routing.choose(workflow, phase=phase, risks=risks, small=small, policy=policy)
+    recommended = model_routing.choose(workflow, phase=phase, risks=risks, small=small, policy=policy, host=host)
     effort = ran_effort if ran_effort in policy["efforts"] + ["ultra"] else None
     line = {
         "ts": (now or datetime.now(timezone.utc)).replace(microsecond=0).isoformat(),

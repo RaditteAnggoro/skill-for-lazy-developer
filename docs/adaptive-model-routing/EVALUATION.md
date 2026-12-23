@@ -3,8 +3,8 @@
 **Status 2026-12-24: complete, 81 of 81 runs. The default tiers do not pass the decision rule.**
 Every run in every arm was correct, so the suite found no quality difference between `low`,
 `medium`, `high`, and `xhigh`. The default `standard` posture tied with fixed-high on the rule's
-median and used more tokens in total, because its risk floors run at `xhigh`. No default was
-changed.
+median and used more tokens in total, because its risk floors ran at `xhigh`. The Codex risk
+floor was then lowered to `high`; see [the follow-up](#follow-up-codex-risk-floor-at-high-wp34).
 
 ## Setup
 
@@ -76,6 +76,23 @@ Median total tokens per task and effort on GPT-6.3 Astra. Each filled cell is th
   tasks; its total is higher than fixed-high.
 - **`low` passes everywhere**, including the risk tasks. That is a result about these small tasks,
   not a reason to run real financial or security work at `low`.
+
+## Follow-up: Codex risk floor at `high` (WP3.4)
+
+On 2026-12-24 the maintainer lowered the Codex risk floor and the `architect` tier from `xhigh` to
+`high`. `critical` stays at `xhigh`, so escalation still reaches it, and Claude Code is unchanged. Every
+setting the new tiers use on these tasks already had three runs, so the same data gives:
+
+| Arm | Median tokens per correct task | Total tokens | Total vs fixed-high |
+| --- | ---: | ---: | ---: |
+| tiered | 271k | 6.76M | -3% |
+| tiered:economy | 186k | 5.99M | -14% |
+| tiered:quality | 271k | 7.90M | +14% |
+
+- The `standard` posture uses 29% fewer total tokens than before the change and 3% fewer than
+  fixed-high. Its median still ties with fixed-high, so it **still does not pass the rule**.
+- Repeating this suite would run the same settings again. Confirming the change needs new, harder
+  tasks that were not used to choose it.
 
 ## Limits
 

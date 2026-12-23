@@ -106,8 +106,8 @@ class HarnessTests(unittest.TestCase):
 
     def test_tiered_arms_use_the_pinned_tier_agents(self):
         expected = {("tiered", "light-typo"): ("gpt-6.3-astra", "low"), ("tiered", "balanced-fix"): ("gpt-6.3-astra", "medium"),
-                    ("tiered", "senior-money"): ("gpt-6.3-astra", "high"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "xhigh"),
-                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "xhigh"), ("tiered:economy", "balanced-fix"): ("gpt-6.3-astra", "low")}
+                    ("tiered", "senior-money"): ("gpt-6.3-astra", "high"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "high"),
+                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "high"), ("tiered:economy", "balanced-fix"): ("gpt-6.3-astra", "low")}
         for (arm, task), setting in expected.items():
             self.assertEqual(harness.arm_settings(arm, task), setting, (arm, task))
 

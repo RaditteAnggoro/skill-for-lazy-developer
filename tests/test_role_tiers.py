@@ -80,7 +80,8 @@ class WrapperRenderTests(unittest.TestCase):
         pins = {"routine": "gpt-6.3-astra", "standard": "gpt-6.3-astra", "architect": "gpt-6.3-astra"}
         for role_id, (tier, effort, _) in EXPECTED_TIERS.items():
             data = tomli.loads(generated[role_id])
-            self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], effort), role_id)
+            expected = "high" if tier == "architect" else effort  # the Codex risk floor
+            self.assertEqual((data["model"], data["model_reasoning_effort"]), (pins[tier], expected), role_id)
 
     def test_committed_wrappers_match_unmapped_render(self):
         for host in ("claude", "codex"):

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Lower the Codex risk floor and `architect` tier from `xhigh` to `high`, after an evaluation in which
+  `xhigh` used 1.7 times the tokens without better results. `critical` and Claude Code keep `xhigh`.
+- Warn when a Codex session at `low` or `medium` effort handles financial, security, data-integrity, or
+  migration work. No warning appeared before.
 - Show Opus 5.6 and Sonnet 5.6 in routing output and the README. The Claude Code tiers use the
   `opus` and `sonnet` aliases, which already run those versions, so tiers and effort are unchanged.
 - `claude plugin update` now fetches new commits. The Claude Code plugin manifest no longer has a
@@ -11,7 +15,7 @@
   `model_routing.py escalate` confirm it from actual output, continue independent work, correct
   earlier wrong findings, and report at the end, without bypassing permissions or failing tests.
 - Codex `routine`, `standard`, `senior`, `architect`, and `critical` now use GPT-6.3 Astra at `low`,
-  `medium`, `high`, `xhigh`, and `xhigh`. Astra and Sol generations before 6.3 are never used, even as
+  `medium`, `high`, `high`, and `xhigh`. Astra and Sol generations before 6.3 are never used, even as
   a fallback. `standard` moves to GPT-6.3 Sol when the Codex catalog offers it, and GPT-6 Luna
   remains the fallback for `routine`. A cached catalog is discarded as soon as the
   policy changes. User-level copies of the skills and agents need to be copied again.

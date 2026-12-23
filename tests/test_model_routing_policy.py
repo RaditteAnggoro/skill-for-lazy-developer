@@ -40,7 +40,7 @@ class PolicyDataTests(unittest.TestCase):
     def test_safety_workflows_have_architect_floors(self):
         for name in ("transaction-safe-engineering", "skill-security-guard"):
             self.assertEqual(self.policy["workflows"][name]["floor"], "architect")
-        self.assertEqual(self.policy["risk_floor"], {"tier": "architect", "effort": "xhigh"})
+        self.assertEqual(self.policy["risk_floor"], {"tier": "architect", "effort": "xhigh", "host_efforts": {"codex": "high"}})
 
     def test_vocabulary_is_english_and_unambiguous(self):
         postures = set(self.policy["postures"])
@@ -90,7 +90,7 @@ class PolicyDataTests(unittest.TestCase):
                   "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
                   "standard": ("gpt-6.3-astra", "medium", "sonnet", "medium"),
                   "senior": ("gpt-6.3-astra", "high", "opus", "high"),
-                  "architect": ("gpt-6.3-astra", "xhigh", "opus", "xhigh"),
+                  "architect": ("gpt-6.3-astra", "high", "opus", "xhigh"),
                   "critical": ("gpt-6.3-astra", "xhigh", "opus", "xhigh")}
         for tier, (model, effort, alias, claude_effort) in agreed.items():
             self.assertEqual((codex["pinned_models"][tier], codex["efforts"][tier]), (model, effort), tier)
@@ -119,7 +119,7 @@ class ChooseTests(unittest.TestCase):
     def test_host_effort_differs_where_the_references_differ(self):
         self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="codex"), "senior · high")
         self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="claude"), "senior · high")
-        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · xhigh")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · high")
         self.assertEqual(self.label("research-plan-implement", phase="plan", host="claude"), "architect · xhigh")
 
     def test_flags_raise_only_where_defined(self):
@@ -132,9 +132,17 @@ class ChooseTests(unittest.TestCase):
 
     def test_risk_floor_cannot_be_lowered_by_posture(self):
         self.assertEqual(self.label("transaction-safe-engineering", posture="economy"), "architect · xhigh")
-        for host in (None, "claude", "codex"):
-            self.assertEqual(self.label("lean-senior-engineering", posture="economy", risks=["financial"], host=host),
-                             "architect · xhigh", host)
+        for host, effort in ((None, "xhigh"), ("claude", "xhigh"), ("codex", "high")):
+            for posture in ("economy", "standard"):
+                self.assertEqual(self.label("lean-senior-engineering", posture=posture, risks=["financial"], host=host),
+                                 "architect · " + effort, (host, posture))
+        self.assertEqual(self.label("transaction-safe-engineering", escalated=1, host="codex"), "critical · xhigh")
+        self.assertIn("risk floor architect · high", choose("skill-security-guard", host="codex")["reasons"])
+
+    def test_host_floor_applies_even_when_the_tier_effort_is_lower(self):
+        policy = json.loads(DATA.read_text(encoding="utf-8"))
+        policy["hosts"]["codex"]["efforts"]["architect"] = "low"
+        self.assertEqual(choose("skill-security-guard", host="codex", policy=policy)["label"], "architect · high")
         self.assertEqual(self.label("skill-security-guard", posture="economy"), "architect · xhigh")
         self.assertEqual(self.label("ui-implementation", risks=["unrelated-flag"]), "standard · medium")
 
@@ -219,7 +227,7 @@ class RecommendTests(unittest.TestCase):
         self.assertEqual(model_routing.session_tiers("claude-opus-5-5", policy), ["senior", "architect", "critical"])
         # Astra serves every ladder tier on Codex, so the effort decides.
         self.assertEqual([model_routing.session_tier("gpt-6.3-astra", policy, e) for e in ("low", "medium", "high", "xhigh", "max", None)],
-                         ["routine", "standard", "senior", "architect", "architect", "standard"])
+                         ["routine", "standard", "senior", "critical", "critical", "standard"])
         self.assertEqual(model_routing.session_tier("claude-haiku-5-5", policy, "high"), "routine")
 
     def test_old_astra_and_sol_are_barred_by_policy(self):
@@ -237,6 +245,11 @@ class RecommendTests(unittest.TestCase):
                          ("architect · xhigh", "higher", "below the risk floor"))
         risky = self.recommend("gpt-6-luna", "low", "lean-senior-engineering", risks=["security"])
         self.assertEqual(risky["reason"], "below the risk floor")
+        # Astra serves every Codex tier, so only its effort shows that a session is below the floor.
+        for effort in ("low", "medium"):
+            astra = self.recommend("gpt-6.3-astra", effort, "transaction-safe-engineering", host="codex")
+            self.assertEqual((astra["suggest"], astra["reason"]), ("architect · high", "below the risk floor"), effort)
+        self.assertIsNone(self.recommend("gpt-6.3-astra", None, "transaction-safe-engineering", host="codex"))
         weak = self.recommend("claude-haiku-5-5", "low", "domain-modeling")
         self.assertEqual((weak["reason"], weak["direction"]), ("two tiers away", "higher"))
         for args in (("claude-sonnet-5-5", "medium", "lean-senior-engineering"),

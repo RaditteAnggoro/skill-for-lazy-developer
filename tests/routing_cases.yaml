@@ -183,6 +183,7 @@ cases:
   primary: systematic-debugging
   tier: architect
   effort: xhigh
+  accepted_efforts: [high, xhigh]
   routing_flags: {risk: [financial]}
   supporting:
   - verification-before-completion
@@ -675,6 +676,7 @@ cases:
   supporting: []
   tier: architect
   effort: xhigh
+  accepted_efforts: [high, xhigh]
 - id: id-tier-economy-posture
   kind: contextual
   prompt: pakai mode hemat ya. ganti teks tombol Submit jadi Kirim dan update test-nya
@@ -699,6 +701,7 @@ cases:
   supporting: []
   tier: architect
   effort: xhigh
+  accepted_efforts: [high, xhigh]
   message_expectations:
     language: id
     question: forbidden

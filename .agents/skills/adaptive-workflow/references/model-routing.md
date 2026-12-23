@@ -14,7 +14,7 @@ in the current session does not need it.
   | `visual` | screenshots, browser, docs | terra · medium | sonnet · medium |
   | `standard` | everyday coding, tests | astra · medium | sonnet · medium |
   | `senior` | complex, cross-module, debugging | astra · high | opus · high |
-  | `architect` | architecture, security, financial logic | astra · xhigh | opus · xhigh |
+  | `architect` | architecture, security, financial logic | astra · high | opus · xhigh |
   | `critical` | incidents, migrations, unresolved failures | astra · xhigh | opus · xhigh |
 
 - **Effort:** `low`, `medium`, `high`, `xhigh`, `max` (Codex adds `ultra`). Ask the user before
@@ -39,7 +39,7 @@ python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workf
 2. Confirm it after a short read-only inspection; decide on code evidence, not prompt wording.
 3. Apply flags: `--small` for a small, well-defined edit, `--multi-module`, `--interpret`,
    `--phase`, and `--risk` for financial,
-   security, data-integrity, or migration work. Risk raises to the `architect · xhigh` floor and
+   security, data-integrity, or migration work. Risk raises to the `architect · xhigh` floor (Codex: `high`) and
    the posture never lowers a floor. Pass `--host` for that host's effort.
 4. If evidence for a decision is missing, stay on the current tier or ask once.
 
@@ -67,7 +67,7 @@ effort-only. After a refresh, run `drift`; if pinned Codex models changed, re-re
   model and effort, so do not claim a switch.
 - **Main session:** never claim to switch it. Run `model_routing.py recommend --host <claude|codex>
   --session-model <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
-  only when it prints one (two tiers away, `max`/`ultra` for light work, or below a risk floor).
+  only when it prints one.
 - Delegate only self-contained work that repays its task packet and cold start. At most
   2 concurrent and 6 total delegations per task.
 - Keep one model per conversation or subagent; switching discards the prompt cache. Large logs

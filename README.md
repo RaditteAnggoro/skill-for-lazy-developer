@@ -69,7 +69,7 @@ English vocabulary, reported as `tier · effort`:
 | `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.6 · Medium |
 | `standard` | Everyday coding, tests, feature work | GPT-6.3 Astra · Medium | Sonnet 5.6 · Medium |
 | `senior` | Complex or cross-module work, debugging | GPT-6.3 Astra · High | Opus 5.6 · High |
-| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · XHigh | Opus 5.6 · XHigh |
+| `architect` | Architecture, security, financial logic | GPT-6.3 Astra · High | Opus 5.6 · XHigh |
 | `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.6 · XHigh |
 
 **How a tier is assigned.** The router picks the tier from the workflow, phase, scope, and
@@ -83,7 +83,7 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 - **Postures** `economy`, `standard` (default), and `quality` move the starting tier. Ask in
   any language, such as "pakai mode hemat".
 - **Risk floors** keep financial, security, data-integrity, and migration work at
-  `architect · xhigh`. Posture never lowers a floor.
+  the `architect` tier: `xhigh` on Claude Code and `high` on Codex. Posture never lowers a floor.
 - **Escalation** climbs one tier per trigger (two refuted hypotheses, or the same test failing
   after two fixes), at most three times per task, then stops and reports. `escalate` tells a
   reasoning failure from an environment blocker (usage limit, credential, permission,
@@ -109,12 +109,11 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 | Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
 | Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. That model is no longer used by any tier. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Tested on Codex, 81 runs | Correct, but not cheaper by default. All 81 runs were correct at every effort. The default tiers used 38% more tokens in total compared with always using `high`, because risk work runs at `xhigh`. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do the tiers hold up on harder work? | Tested on Codex, 81 runs | Correct, but no clear saving. All 81 runs were correct at every effort. The tiers used 38% more tokens than always using `high`, so the Codex risk floor was lowered from `xhigh`. On the same data the tiers now use 3% fewer, which still misses the adoption rule. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table follows published model guidance and the maintainer's choices, such as using no
-Astra or Sol before 6.3. The evaluation did not show an overall saving, so none is claimed, and the
-defaults are under review. Codex models were last checked against its catalog on
+Astra or Sol before 6.3. The evaluation did not confirm an overall saving, so none is claimed. Codex models were last checked against its catalog on
 2026-12-20; `model_catalog.py drift` reports when a newer one appears.
 
 #### Use the tiers in every project

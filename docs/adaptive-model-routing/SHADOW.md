@@ -37,7 +37,7 @@ python3 .agents/skills/adaptive-workflow/scripts/routing_shadow.py report --mark
 | Tier agrees | Same tier, possibly another effort |
 | Ran below recommendation | Suspected under-tiering: check these tasks for quality problems |
 | Ran above recommendation | Possible saving if quality holds at the recommended tier |
-| Risk-flagged task ran below its floor | Financial, security, data-integrity, or migration work that ran below `architect · xhigh` |
+| Risk-flagged task ran below its floor | Financial, security, data-integrity, or migration work that ran below the `architect` floor (`xhigh`, or `high` on Codex) |
 | Model outside the tier families | Models the policy does not know |
 
 ## Limitations

@@ -89,7 +89,7 @@ class ResolutionTests(CatalogTestCase):
 
     def test_codex_names_model_and_effort_unless_turned_off(self):
         chosen = self.resolve("codex", "architect")
-        self.assertEqual((chosen["model"], chosen["effort"], chosen["display"]), ("gpt-6.3-astra", "xhigh", "GPT-6.3-Astra"))
+        self.assertEqual((chosen["model"], chosen["effort"], chosen["display"]), ("gpt-6.3-astra", "high", "GPT-6.3-Astra"))
         off = self.resolve("codex", "standard", env={**self.env, "LAZY_DEV_CODEX_MODEL_MAPPING": "off"})
         self.assertEqual((off["model"], off["effort"]), ("inherit", "medium"))
 
@@ -172,9 +172,9 @@ class ResolutionTests(CatalogTestCase):
         names = catalog.load_policy()["hosts"]["claude"]["display"]
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "standard", "--display"), names["sonnet"] + " · Medium")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), names["opus"] + " · High")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect", "--display"), "GPT-6.3 Astra · XHigh")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect", "--display"), "GPT-6.3 Astra · High")
         self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "routine", "--display"), "GPT-6.3 Astra · Low")
-        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect"), "gpt-6.3-astra · xhigh")
+        self.assertEqual(self.cli("resolve", "--host", "codex", "--tier", "architect"), "gpt-6.3-astra · high")
         self.cli("mark-unavailable", "--host", "claude", "--model", "opus")
         self.assertEqual(self.cli("resolve", "--host", "claude", "--tier", "senior", "--display"), "session model · High")
         off = {**self.env, "LAZY_DEV_MODEL_CATALOG": "off"}

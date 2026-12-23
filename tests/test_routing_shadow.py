@@ -49,6 +49,8 @@ class ShadowLedgerTests(unittest.TestCase):
         line = shadow.record(self.dir, "claude", "systematic-debugging", "claude-sonnet-5-5 ; rm -rf /", "high",
                              risks=["financial", "made up words"], now=NOW)
         self.assertEqual(line["recommended"], {"tier": "architect", "effort": "xhigh"})
+        codex = shadow.record(self.dir, "codex", "systematic-debugging", "gpt-6.3-astra", "high", risks=["financial"], now=NOW)
+        self.assertEqual(codex["recommended"], {"tier": "architect", "effort": "high"})
         self.assertEqual(line["ran"]["tier"], "standard")
         self.assertEqual(line["ran"]["model"], "claude-sonnet-5-5rm-rf")
         self.assertEqual(line["risks"], ["financial"])
