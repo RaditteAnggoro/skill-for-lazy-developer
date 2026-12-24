@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add a [roadmap](docs/ROADMAP.md) of proposed skills and tools for general use. Nothing on it is
+  built yet.
 - Add a `risk` suite to the routing evaluation: three harder financial, security, and migration tasks
   and a decision rule for the Codex risk floor, set before any run. At `low`, 8 of the first 9 runs
   were correct; the `high` runs are pending.

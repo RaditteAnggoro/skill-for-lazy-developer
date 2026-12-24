@@ -381,8 +381,9 @@ python3 -m venv .venv
 ```
 
 On Windows, use `.venv\Scripts\python.exe`. See the [contribution guide](CONTRIBUTING.md)
-for maintainer commands, the [changelog](CHANGELOG.md) for repository changes, and
-[publishing](docs/PUBLISHING.md) for source archives and releases.
+for maintainer commands, the [changelog](CHANGELOG.md) for repository changes, the
+[roadmap](docs/ROADMAP.md) for proposed work, and [publishing](docs/PUBLISHING.md) for source
+archives and releases.
 
 ## Voice
 
