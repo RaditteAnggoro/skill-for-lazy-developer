@@ -36,7 +36,7 @@ class HermesEnhancementContractTests(unittest.TestCase):
             text = "\n".join(
                 path.read_text(encoding="utf-8")
                 for path in (ROOT / ".agents/skills" / skill).rglob("*")
-                if path.is_file()
+                if path.is_file() and "__pycache__" not in path.parts  # bytecode left by tests that import a skill script
             )
             for phrase in phrases:
                 self.assertIn(phrase, text, (skill, phrase))
