@@ -304,7 +304,7 @@ class RiskFloorTests(unittest.TestCase):
         self.assertEqual(decide((5, 5, 5), (5, 5, 5), (5, 5, 5)), ("keep high", False))
 
     def test_floor_needs_every_run_and_counts_timeouts_as_wrong(self):
-        rows = self.rows((0, 0, 0), (5, 5, 5), (5, 5, 5))
+        rows = self.rows((0, 0, 0), (4, 4, 4), (5, 5, 5))  # high alone cannot settle this
         self.assertEqual(harness.decide_floor(rows[:-1])["decision"], "incomplete")
         self.assertEqual(harness.decide_floor(rows[:-1] + [dict(rows[-1], status="error")])["decision"], "incomplete")
         slow = [dict(r, status="timeout", correct=None) if r["arm"] == "fixed-high" and r["rep"] < 1 else r for r in rows]
@@ -315,6 +315,20 @@ class RiskFloorTests(unittest.TestCase):
         self.assertEqual(harness.decide_floor(low)["decision"], "stop, low is always right")
         self.assertEqual(harness.decide_floor(low[:-1])["decision"], "incomplete")
         self.assertEqual(harness.decide_floor(low[:-1] + [dict(low[-1], correct=False)])["decision"], "incomplete")
+
+    def test_high_can_settle_the_question_without_xhigh(self):
+        def decide(low, high, reps=5):
+            rows = self.rows(low, high, (0, 0, 0))
+            return harness.decide_floor([r for r in rows if r["arm"] != "fixed-xhigh" and r["rep"] < reps])["decision"]
+        settled = "keep high, xhigh cannot reach the margin"
+        self.assertEqual(decide((5, 5, 4), (5, 5, 5)), settled)
+        self.assertEqual(decide((5, 5, 4), (5, 4, 4)), settled)
+        self.assertEqual(decide((5, 5, 4), (4, 4, 4)), "incomplete")
+        self.assertEqual(decide((5, 5, 4), (5, 5, 2)), "incomplete")
+        self.assertEqual(decide((5, 5, 3), (5, 5, 5), reps=4), "incomplete", "missing runs count as lost")
+        # The shortcut never disagrees with the full rule, whatever xhigh does.
+        for high in ((5, 5, 3), (4, 4, 5), (5, 4, 4)):
+            self.assertEqual(harness.decide_floor(self.rows((4, 5, 5), high, (5, 5, 5)))["decision"], "keep high")
 
     def test_risk_suite_runs_three_efforts_on_risk_tasks_only(self):
         jobs = harness.schedule(harness.SUITES["risk"], harness.SUITE_ARMS["risk"], harness.FLOOR_REPS)

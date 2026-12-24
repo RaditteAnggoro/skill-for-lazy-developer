@@ -370,7 +370,8 @@ def decide_floor(rows, tasks=None, reps=FLOOR_REPS, margin=FLOOR_MARGIN):
     xhigh must be right in at least `margin` more runs than high, over all tasks or within one task.
     A timeout is a run that is not correct. Anything but `reps` finished runs per cell is incomplete.
     Run `low` first: when GATE_REPS runs of every task are all correct, the tasks cannot tell efforts
-    apart, and the rest of the suite is not worth its tokens.
+    apart, and the rest of the suite is not worth its tokens. Run `high` next: once so many of its runs
+    are correct that `margin` is out of reach, even a perfect xhigh cannot change the answer.
     """
     tasks, right, seen = tasks or list(hard.RISK), {}, {}
     for row in latest(rows):
@@ -383,7 +384,12 @@ def decide_floor(rows, tasks=None, reps=FLOOR_REPS, margin=FLOOR_MARGIN):
     if any(seen.get((arm, t), 0) != reps for arm in arms for t in tasks):
         low = [(seen.get(("fixed-low", t), 0), right.get(("fixed-low", t), 0)) for t in tasks]
         too_easy = all(runs >= GATE_REPS and runs == good for runs, good in low)
-        return {"correct": correct, "decision": "stop, low is always right" if too_easy else "incomplete"}
+        if too_easy:
+            return {"correct": correct, "decision": "stop, low is always right"}
+        lost = [reps - right.get(("fixed-high", t), 0) for t in tasks]  # a run not made yet counts as lost
+        low_failed = any(runs > good for runs, good in low)
+        settled = low_failed and max(lost + [sum(lost)]) < margin
+        return {"correct": correct, "decision": "keep high, xhigh cannot reach the margin" if settled else "incomplete"}
     gains = [right["fixed-xhigh", t] - right["fixed-high", t] for t in tasks]
     raise_floor = max(gains + [sum(gains)]) >= margin
     return {"correct": correct, "decision": "raise to xhigh" if raise_floor else "keep high",

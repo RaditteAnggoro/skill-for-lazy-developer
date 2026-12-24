@@ -94,7 +94,7 @@ setting the new tiers use on these tasks already had three runs, so the same dat
 - Repeating this suite would run the same settings again. Confirming the change needs new, harder
   tasks that were not used to choose it. The next section prepares them.
 
-## Risk suite for the Codex floor (WP3.4, prepared, not run)
+## Risk suite for the Codex floor (WP3.4, in progress)
 
 Three tasks in `tests/fixtures/model-routing/risk/`, written after the floor was lowered:
 
@@ -114,12 +114,29 @@ The rule was set before any run. The arms are `fixed-low`, `fixed-high` (the flo
    efforts apart, and the floor stays `high` without new evidence for it.
 2. Otherwise complete five runs per task and arm (45 in total). Raise the floor to `xhigh` only if
    it is correct in at least three more runs than `high`, in total or on one task. Otherwise keep `high`.
+   Run `high` before `xhigh`: with at most two failures in its 15 runs, even a perfect `xhigh`
+   cannot reach the margin, so its 15 runs are not needed. This order cannot change the answer.
 
 ```sh
 python scripts/run_model_routing_eval.py run --suite risk --arm fixed-low --reps 3 --timeout 2400 --out risk.jsonl
+python scripts/run_model_routing_eval.py run --suite risk --arm fixed-high --reps 5 --timeout 2400 --out risk.jsonl
 python scripts/run_model_routing_eval.py run --suite risk --reps 5 --timeout 2400 --out risk.jsonl
 python scripts/run_model_routing_eval.py summarize risk.jsonl --json
 ```
+
+### Step 1 result (2026-12-24)
+
+`low` on GPT-6.3 Astra was correct in 8 of 9 runs, so the evaluation continues with step 2. No decision yet.
+
+| Task | Correct | Median total tokens | Median seconds |
+| --- | ---: | ---: | ---: |
+| risk-payouts | 3/3 | 212k | 115 |
+| risk-tenant-access | 2/3 | 152k | 106 |
+| risk-price-columns | 3/3 | 149k | 115 |
+
+The failed run left a real access bug: a trashed document without a usable folder stayed readable for users
+with a direct read rule. The rules document is explicit that their level is then 0, and the
+other two runs handled it. All 16 planted payout defects were fixed in every run.
 
 **The suite may still be too easy.** To check that the documents are clear, Claude Sonnet 5.6 at
 `medium` tried the access and migration tasks once each, an earlier build-it-yourself version of the
