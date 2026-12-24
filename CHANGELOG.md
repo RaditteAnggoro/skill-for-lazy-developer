@@ -3,7 +3,8 @@
 ## Unreleased
 
 - Add a `risk` suite to the routing evaluation: three harder financial, security, and migration tasks
-  and a decision rule for the Codex risk floor, set before any run. At `low`, 8 of 9 first runs were correct; `high` and `xhigh` are pending.
+  and a decision rule for the Codex risk floor, set before any run. At `low`, 8 of the first 9 runs
+  were correct; the `high` runs are pending.
 - Lower the Codex risk floor and `architect` tier from `xhigh` to `high`, after an evaluation in which
   `xhigh` used 1.7 times the tokens without better results. `critical` and Claude Code keep `xhigh`.
 - Warn when a Codex session at `low` or `medium` effort handles financial, security, data-integrity, or
@@ -25,7 +26,7 @@
   repayments, migration, uploads) scored by hidden tests, arms that share identical runs, a
   stop at the usage limit, and the plan's decision rule. The
   [paired evaluation](docs/adaptive-model-routing/EVALUATION.md) is complete: all 81 runs were correct,
-  but the default tiers used more tokens than fixed `high`, so no default changed. A migration
+  but the default tiers used more tokens than fixed `high`, which led to the lower Codex floor. A migration
   check that rejected correct code was fixed.
 - **Plugins for every project.** Add a Claude Code plugin and marketplace (17 skills and 10
   agents), and document the existing Codex marketplace for use from GitHub. No hook is included. Plugin agents carry the

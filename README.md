@@ -84,6 +84,8 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
   any language, such as "pakai mode hemat".
 - **Risk floors** keep financial, security, data-integrity, and migration work at
   the `architect` tier: `xhigh` on Claude Code and `high` on Codex. Posture never lowers a floor.
+  If your main session runs well below the floor, such as Codex at `low`, the router recommends
+  a stronger setting.
 - **Escalation** climbs one tier per trigger (two refuted hypotheses, or the same test failing
   after two fixes), at most three times per task, then stops and reports. `escalate` tells a
   reasoning failure from an environment blocker (usage limit, credential, permission,
@@ -104,17 +106,21 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
 
 #### What has been tested
 
-| Question | Status | Result |
+In short: both hosts apply the tiers correctly, and the tiers solved every task in the 81-run
+evaluation. An overall token saving has not been shown, so none is claimed.
+
+| Question | Tested on | Result |
 | --- | --- | --- |
-| Do both hosts apply a tier's model and effort? | Tested | Yes, for Codex tier agents and for Claude Code agent files. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
-| Does everyday work need `high` effort? | Tested on Codex, 42 runs | No difference on seven simple tasks: `gpt-6.2-sol` was correct 21/21 at both `high` and `low`, and `low` used 15% fewer tokens. That model is no longer used by any tier. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
-| Does the router pick the expected tier? | Tested, one trial per case | 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
-| Do the tiers hold up on harder work? | Tested on Codex, 81 runs | Correct, but no clear saving. All 81 runs were correct at every effort. The tiers used 38% more tokens than always using `high`, so the Codex risk floor was lowered from `xhigh`. On the same data the tiers now use 3% fewer, which still misses the adoption rule. [Evaluation](docs/adaptive-model-routing/EVALUATION.md) |
+| Do both hosts apply a tier's model and effort? | Codex and Claude Code | Yes, through the tier agents. [Host checks](docs/adaptive-model-routing/STAGE0_EVIDENCE.md) |
+| Does the router pick the expected tier? | One trial per case | In 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
+| Do simple tasks need `high` effort? | Codex, 42 runs, on an older model | No. `low` was correct as often and used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
+| Do the tiers save tokens on harder tasks? | Codex, 81 runs | Not clearly. Every run was correct at every effort. After the Codex risk floor was lowered to `high`, the same data shows 3% fewer tokens than always using `high`, which misses the adoption rule. [Evaluation](docs/adaptive-model-routing/EVALUATION.md#result) |
+| Is `high` enough for financial, security, and migration work on Codex? | Codex, 9 runs so far, all at `low` | In progress. `low` was correct in 8 of 9 runs, and the ninth left an access bug. The `high` runs come next. [Risk suite](docs/adaptive-model-routing/EVALUATION.md#risk-suite-for-the-codex-floor-wp34-in-progress) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table follows published model guidance and the maintainer's choices, such as using no
-Astra or Sol before 6.3. The evaluation did not confirm an overall saving, so none is claimed. Codex models were last checked against its catalog on
-2026-12-20; `model_catalog.py drift` reports when a newer one appears.
+Astra or Sol before 6.3. Codex models were last checked against its catalog on 2026-12-20;
+`model_catalog.py drift` reports when a newer one appears.
 
 #### Use the tiers in every project
 
@@ -142,8 +148,9 @@ Decide whether a failure calls for a higher tier:
 python3 .agents/skills/adaptive-workflow/scripts/model_routing.py escalate --log failing-output.txt --refuted 2
 ```
 
-Repeat the harder evaluation. It uses your Codex plan's limits, and running the same command
-again continues where it stopped:
+Repeat the evaluation on harder tasks, or use `--suite risk` for the financial, security, and
+migration tasks. It uses your Codex plan's limits, and running the same command again continues
+where it stopped:
 
 ```sh
 python scripts/run_model_routing_eval.py run --suite hard --reps 3 --out rows.jsonl
