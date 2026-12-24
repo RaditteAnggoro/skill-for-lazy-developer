@@ -29,7 +29,10 @@
         "spec-to-code-verification",
         "skill-security-guard",
         "transaction-safe-engineering",
-        "browser-journey-testing"
+        "browser-journey-testing",
+        "source-checked-docs",
+        "data-model-map",
+        "use-case-map"
       ]
     },
     "supporting": {
@@ -53,7 +56,10 @@
           "spec-to-code-verification",
           "skill-security-guard",
           "transaction-safe-engineering",
-          "browser-journey-testing"
+          "browser-journey-testing",
+          "source-checked-docs",
+          "data-model-map",
+          "use-case-map"
         ]
       }
     },

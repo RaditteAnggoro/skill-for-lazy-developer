@@ -22,6 +22,7 @@
     "architecture-map": {"default": "routine", "kind": "analysis", "multi_module": "senior"},
     "browser-diagnostics": {"default": "visual", "kind": "diagnosis"},
     "browser-journey-testing": {"default": "visual", "kind": "verification"},
+    "data-model-map": {"default": "routine", "kind": "analysis", "multi_module": "senior"},
     "domain-modeling": {"default": "senior", "kind": "analysis"},
     "feature-discovery": {"default": "senior", "kind": "analysis"},
     "lean-senior-engineering": {"default": "standard", "kind": "implementation", "multi_module": "senior"},
@@ -29,12 +30,14 @@
     "research-plan-implement": {"default": "standard", "kind": "implementation", "multi_module": "senior",
                                 "phases": {"plan": "architect"}},
     "skill-security-guard": {"default": "architect", "kind": "review", "floor": "architect"},
+    "source-checked-docs": {"default": "standard", "kind": "implementation"},
     "spec-to-code-verification": {"default": "senior", "kind": "review"},
     "systematic-debugging": {"default": "standard", "kind": "diagnosis", "interpretation": "senior"},
     "transaction-safe-engineering": {"default": "architect", "kind": "review", "floor": "architect"},
     "ui-design-intelligence": {"default": "senior", "kind": "analysis"},
     "ui-implementation": {"default": "standard", "kind": "implementation"},
     "ui-quality-verification": {"default": "visual", "kind": "verification"},
+    "use-case-map": {"default": "routine", "kind": "analysis", "multi_module": "senior"},
     "verification-before-completion": {"default": "routine", "kind": "verification", "interpretation": "standard"}
   },
   "hosts": {

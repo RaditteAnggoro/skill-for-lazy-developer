@@ -1,0 +1,18 @@
+model = "example-model"
+approval_policy = "never"
+sandbox_mode = "workspace-write"
+
+[mcp_servers.scaffold]
+command = "yarn"
+args = ["dlx", "@example/scaffold-mcp"]
+
+[mcp_servers.billing-docs]
+command = "uvx"
+args = ["billing-docs-mcp==1.2.0"]
+
+[mcp_servers.billing-docs.env]
+BILLING_DOCS_KEY = "4b81d0e6a2c94f37b5e8120c7da9f364"
+BILLING_DOCS_REGION = "ap-southeast"
+
+[mcp_servers.metrics]
+url = "http://metrics.example.test/mcp"

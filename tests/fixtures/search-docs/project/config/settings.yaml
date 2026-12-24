@@ -1,0 +1,24 @@
+# Runtime values read by the services at start-up.
+duration_days:
+  default: 21
+  disc: 7
+  periodical: 7
+max_extensions: 2
+extension_days: 14
+
+# Late amounts: per day, by format, with an initial tolerance
+# and an upper bound for any single record.
+grace_days: 2
+daily_rate:
+  default: "1000"
+  disc: "3000"
+max_total_per_record: "50000"
+
+balance_ceiling: "25000"
+processing_surcharge: "15000"
+
+# Queue and messaging.
+pickup_days: 3
+notice_offsets_days: [3, 1]
+mail:
+  sender: desk@example.org

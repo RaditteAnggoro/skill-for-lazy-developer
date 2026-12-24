@@ -353,8 +353,35 @@ capabilities:
     owner: adaptive-workflow
     trigger: a substantial task crosses planning, backend, UI, and verification phases
     non_goal: load every skill or ask after each authorized phase
+  - id: source-checked-docs
+    phase: 6
+    disposition: new-skill
+    owner: source-checked-docs
+    trigger: write or update documentation whose statements must match the code
+    non_goal: handle a typo or wording-only edit, or change code to match a document
+  - id: data-model-map
+    phase: 6
+    disposition: new-skill
+    owner: data-model-map
+    trigger: map existing tables and relations from schema files, model mappings, and SQL
+    non_goal: design a new schema or run a migration
+  - id: use-case-map
+    phase: 6
+    disposition: new-skill
+    owner: use-case-map
+    trigger: inventory what an existing system does from its entry points
+    non_goal: trace one flow in depth or specify a new feature
 
 overlap_decisions:
+  - left: architecture-explanation
+    right: use-case-map
+    decision: the architecture map traces one flow or impact in depth; the use-case map inventories what the system does across entry points
+  - left: domain-modeling
+    right: data-model-map
+    decision: domain modeling settles terms, states, and invariants; the data model map records the tables and relations that exist in schema and code
+  - left: implementation-and-review
+    right: source-checked-docs
+    decision: a typo or wording-only edit stays with implementation; documentation whose statements must match the code uses source-checked docs
   - left: requirement-discovery
     right: domain-modeling
     decision: discovery owns unresolved product choices; domain modeling owns terminology, states, events, and invariants

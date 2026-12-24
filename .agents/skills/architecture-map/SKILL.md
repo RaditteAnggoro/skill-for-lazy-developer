@@ -26,7 +26,7 @@ Choose the smallest useful format:
 - Component diagram for service ownership or boundaries.
 - Table for field-to-field transformations or storage mappings.
 
-Use Mermaid in Markdown by default. Use an HTML/SVG artifact when interaction or richer annotation is useful and supported. Keep generated artifacts self-contained when practical; do not upload source material to a third-party renderer. Check syntax with an available renderer, or disclose if rendering was not verified.
+Use Mermaid in Markdown by default. Use an HTML/SVG artifact when interaction or richer annotation is useful and supported. Keep generated artifacts self-contained when practical; do not upload source material to a third-party renderer. Check a saved diagram with this skill's `scripts/check_diagrams.py <file-or-folder>`: it reports Mermaid blocks that will not parse, as `path:line`. It is a structural lint, so a clean result is not proof of rendering; `--render` also parses each block with an `mmdc` that is already installed. Disclose which of the two ran, or that neither did.
 
 Give important nodes or edges identifiers and connect them to real file locations in an evidence table. Use repository-relative links in saved portable documents; use the host's clickable file convention in chat.
 

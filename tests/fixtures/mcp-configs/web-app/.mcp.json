@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "buildboard": { "type": "http", "url": "http://tools.example.com/mcp" },
+    "analytics": {
+      "type": "http",
+      "url": "https://analytics.example.org/mcp",
+      "headers": {
+        "Authorization": "Bearer q7Lm2Xv9RbT4nKc8WdY1pHs6FgJ3aZe5UoQ0iMtB",
+        "X-Workspace": "storefront"
+      }
+    },
+    "sql-helper": { "command": "uvx", "args": ["example-sql-mcp"] }
+  }
+}

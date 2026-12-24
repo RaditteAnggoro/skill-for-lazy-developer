@@ -2,8 +2,27 @@
 
 ## Unreleased
 
-- Add a [roadmap](docs/ROADMAP.md) of proposed skills and tools for general use. Nothing on it is
-  built yet.
+- Add three skills, each with a script and a blind fixture: `source-checked-docs` (documentation
+  traced to source, with a checker for links, paths, make targets, package scripts, and flags),
+  `data-model-map` (an ER diagram from migrations, model mappings, and SQL joins, with evidence per
+  relation), and `use-case-map` (use cases, flows, and table usage from entry points). The pack now
+  has 20 skills. User-level copies of the skills need to be copied again.
+- `skill-security-guard` and `scripts/scan_skill_security.py` now review MCP server and plugin
+  configuration in JSON and TOML: unpinned packages, secrets in files, shell launchers, broad
+  folders, instructions in tool text, auto-approval, and hook commands. Secret values are never
+  printed.
+- Add `check_diagrams.py` to `architecture-map`: a Mermaid lint that reports blocks that will not
+  parse, with an optional pass through an installed `mmdc`.
+- Add an optional destructive-command guard for Claude Code
+  (`scripts/install_claude_adapter.py install-guard`). It asks before a recursive delete, forced
+  push, hard reset, or table drop, never allows or blocks by itself, and is off until installed.
+- `project_search.py` accepts `--docs`, `--docs-only`, and `--glossary`. On held-out queries the
+  glossary gave no gain, and a small agent trial showed no token saving, so the flags are opt-in.
+- `ui-implementation` states what a screenshot or mockup shows and what it cannot, and
+  `ui-quality-verification` gains `compare_screens.py` to report where two pictures differ.
+- Record [what was measured for roadmap items 1 to 8](docs/ROADMAP_EVIDENCE.md), including first-run
+  numbers, the limits of each tool, and what was not run.
+- Add a [roadmap](docs/ROADMAP.md) of proposed skills and tools for general use.
 - Add a `risk` suite to the routing evaluation: three harder financial, security, and migration tasks
   and a decision rule for the Codex risk floor, set before any run. At `low`, 8 of the first 9 runs
   were correct; the `high` runs are pending.

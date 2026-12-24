@@ -1,0 +1,7 @@
+# Copy to feedsync.toml, or run `feedsync init`.
+timeout = 10
+workers = 4
+max_items = 20
+output_dir = "digests"
+database = "feedsync.db"
+user_agent = "feedsync/0.4"

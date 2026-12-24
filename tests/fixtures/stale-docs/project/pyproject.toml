@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "feedsync"
+version = "0.4.0"
+description = "Fetch RSS feeds and write a digest"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff"]
+
+[project.scripts]
+feedsync = "feedsync.cli:main"
+
+[tool.setuptools]
+packages = ["feedsync"]
+
+[tool.ruff]
+line-length = 88

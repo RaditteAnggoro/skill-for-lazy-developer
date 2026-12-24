@@ -1,6 +1,6 @@
 ---
 name: ui-implementation
-description: "Implement an agreed UI design in the project's existing stack, including responsive behavior, keyboard access, and empty/loading/error states. Use when the intended interface is already clear; do not invent a new design direction."
+description: "Implement an agreed UI design, written or given as a screenshot or mockup, in the project's existing stack, including responsive behavior, keyboard access, and empty/loading/error states. Use when the intended interface is already clear; do not invent a new design direction."
 ---
 
 # UI Implementation
@@ -19,6 +19,22 @@ success, disabled, and permission-limited.
 
 Preserve explicit user and design decisions. Do not silently redesign spacing, copy,
 navigation, or interaction patterns while implementing a local change.
+
+## Start from a picture
+
+When the design arrives as a screenshot or mockup, first confirm that the image can actually
+be read in this session; if it cannot, say so and ask for a description or the file.
+Before writing code, state two lists:
+
+- **Read from the picture:** layout and grouping, order, relative sizes and spacing, visible
+  text, colors, and the components that appear.
+- **Not in a picture:** behaviour, hover, focus, loading, empty, and error states, responsive
+  rules, exact tokens, real data ranges, and anything outside the frame.
+
+Map what was read to the project's existing tokens and components; choose the nearest
+existing token instead of copying a pixel value. Decide what the picture cannot show from the
+product's conventions, and name each such decision in the report. A picture of one viewport
+is a specification for that viewport only.
 
 ## Build the interface
 

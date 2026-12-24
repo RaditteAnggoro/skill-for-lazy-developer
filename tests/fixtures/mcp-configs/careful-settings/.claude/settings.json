@@ -1,0 +1,18 @@
+{
+  "enableAllProjectMcpServers": false,
+  "enabledMcpjsonServers": ["docs"],
+  "permissions": {
+    "allow": ["mcp__docs__search_pages", "Bash(git diff:*)", "Bash(npm run test:*)", "Read(./src/**)"],
+    "ask": ["Bash(git push:*)"],
+    "deny": ["Bash(rm -rf:*)", "mcp__*"]
+  },
+  "mcpServers": {
+    "docs": {
+      "command": "npx",
+      "args": ["-y", "@example/docs-mcp@3.0.2"],
+      "autoApprove": [],
+      "trust": false
+    }
+  },
+  "hooks": {}
+}

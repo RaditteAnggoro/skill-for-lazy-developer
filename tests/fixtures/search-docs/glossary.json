@@ -1,0 +1,20 @@
+{"terms": [
+  {"term": "loan", "aliases": ["borrowing", "peminjaman", "pinjaman", "on loan"], "identifiers": ["CirculationService", "open_record", "circulation_record"]},
+  {"term": "loan period", "aliases": ["lending period", "lama peminjaman"], "identifiers": ["resolve_duration", "CirculationService"]},
+  {"term": "due date", "aliases": ["tanggal jatuh tempo", "jatuh tempo"], "identifiers": ["circulation_record", "DueDateService"]},
+  {"term": "borrowing limit", "aliases": ["loan limit", "batas jumlah pinjaman"], "identifiers": ["TierPolicy", "assertWithinCap"]},
+  {"term": "membership category", "aliases": ["member type", "kategori anggota"], "identifiers": ["TierPolicy", "maxOpenFor"]},
+  {"term": "renewal", "aliases": ["renew a loan", "perpanjangan pinjaman", "memperpanjang pinjaman"], "identifiers": ["DueDateService", "extend_due_date"]},
+  {"term": "item return", "aliases": ["returning an item", "pengembalian", "mengembalikan"], "identifiers": ["ReturnService", "check_in"]},
+  {"term": "lost item", "aliases": ["replacement charge", "bahan pustaka hilang", "biaya penggantian"], "identifiers": ["MissingItemService", "declare_missing", "recovery_amount"]},
+  {"term": "suspension", "aliases": ["borrowing privileges suspended", "unpaid charges", "penangguhan"], "identifiers": ["AccountStandingService", "is_restricted", "require_good_standing"]},
+  {"term": "overdue fine", "aliases": ["late fee", "denda keterlambatan", "denda"], "identifiers": ["PenaltyAccrual", "accrue_penalty", "ledger_entry"]},
+  {"term": "grace period", "aliases": ["masa tenggang", "maximum fine", "batas maksimum denda"], "identifiers": ["PenaltyAccrual", "days_past"]},
+  {"term": "hold", "aliases": ["reservation", "reservasi", "waiting list", "antrean reservasi"], "identifiers": ["QueueEntry", "QueueService", "join_queue", "queue_entry"]},
+  {"term": "pickup window", "aliases": ["collection deadline", "batas waktu pengambilan", "hangus"], "identifiers": ["queue_entry", "promote_next"]},
+  {"term": "reminder", "aliases": ["due date notice", "pengingat"], "identifiers": ["NotificationService", "dispatch_upcoming"]},
+  {"term": "membership", "aliases": ["member", "keanggotaan", "anggota", "joining the library"], "identifiers": ["AccountRegistrar", "enroll", "patron"]},
+  {"term": "junior member", "aliases": ["parent or guardian", "anggota anak", "wali"], "identifiers": ["AccountRegistrar", "enroll"]},
+  {"term": "library card", "aliases": ["card expiry", "kartu anggota", "masa berlaku kartu"], "identifiers": ["ValidityScheduler", "deactivateEnded", "revalidate"]},
+  {"term": "outstanding charges", "aliases": ["debtor list", "tunggakan", "tagihan"], "identifiers": ["ledger_entry", "open_balance"]}
+]}

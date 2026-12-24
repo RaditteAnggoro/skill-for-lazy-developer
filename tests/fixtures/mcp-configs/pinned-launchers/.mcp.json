@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "a-npx": { "command": "npx", "args": ["-y", "@example/search-mcp@1.4.2"] },
+    "b-pnpm": { "command": "pnpm", "args": ["dlx", "example-lint-mcp@0.3.0"] },
+    "c-yarn": { "command": "yarn", "args": ["dlx", "@example/i18n-mcp@5.1.0"] },
+    "d-bunx": { "command": "bunx", "args": ["example-icons-mcp@2.2.2"] },
+    "e-uvx": { "command": "uvx", "args": ["example-geo-mcp==0.9.1"] },
+    "f-uvx-from": { "command": "uvx", "args": ["--from", "example-toolbox==0.9.1", "toolbox-mcp"] },
+    "g-pipx": { "command": "pipx", "args": ["run", "example-pdf-mcp==4.0.3"] },
+    "h-docker-tag": { "command": "docker", "args": ["run", "--rm", "-i", "registry.example.com:5000/tools/ocr:1.4.2"] },
+    "i-docker-digest": {
+      "command": "docker",
+      "args": ["run", "--rm", "-i", "registry.example.com/tools/scan@sha256:1111222233334444555566667777888899990000aaaabbbbccccddddeeeeffff"]
+    }
+  }
+}

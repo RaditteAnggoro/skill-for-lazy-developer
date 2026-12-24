@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "notes": {
+      "command": "npx",
+      "args": ["-y", "@example/notes-mcp"]
+    },
+    "tickets": {
+      "command": "npx",
+      "args": ["-y", "@example/tickets-mcp@2.3.1"],
+      "env": {
+        "TICKETS_API_TOKEN": "9f2c4a7be1d05386c4ab19e7f0d2358a",
+        "TICKETS_BASE_URL": "https://tickets.example.com"
+      }
+    },
+    "files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "/Users/jordan"]
+    }
+  }
+}

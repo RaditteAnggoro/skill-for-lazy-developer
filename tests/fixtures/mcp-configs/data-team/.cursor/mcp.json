@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "warehouse": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@example/postgres-mcp@0.6.4",
+        "postgres://app:Winter2024pw@db.internal.example/app"
+      ]
+    },
+    "charts": {
+      "command": "pnpm",
+      "args": ["dlx", "@example/chart-mcp@latest"]
+    },
+    "report-runner": {
+      "command": "bash",
+      "args": ["-lc", "cd ./tools && source .venv/bin/activate && python report_server.py"]
+    }
+  }
+}

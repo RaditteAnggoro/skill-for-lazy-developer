@@ -1,0 +1,173 @@
+{
+  "note": "Queries were written from the requirement documents alone, without access to the project code, the glossary, or the search implementation.",
+  "cases": [
+    {
+      "id": "REQ-01",
+      "query": "maximum items a member can borrow simultaneously"
+    },
+    {
+      "id": "REQ-01",
+      "query": "refuse checkout when patron already holds too many"
+    },
+    {
+      "id": "REQ-01",
+      "query": "how many loans does each member type allow?"
+    },
+    {
+      "id": "REQ-02",
+      "query": "calculate due date based on item format"
+    },
+    {
+      "id": "REQ-02",
+      "query": "issuing a disc or magazine to a borrower"
+    },
+    {
+      "id": "REQ-02",
+      "query": "can we lend a copy that is not available?"
+    },
+    {
+      "id": "REQ-03",
+      "query": "extend the return deadline on an existing loan"
+    },
+    {
+      "id": "REQ-03",
+      "query": "block extension when someone else is waiting"
+    },
+    {
+      "id": "REQ-03",
+      "query": "how often can a borrower prolong a checkout?"
+    },
+    {
+      "id": "REQ-04",
+      "query": "process a checked-in item and close the loan"
+    },
+    {
+      "id": "REQ-04",
+      "query": "damaged book handed back at the desk"
+    },
+    {
+      "id": "REQ-04",
+      "query": "where does a returned copy go next?"
+    },
+    {
+      "id": "REQ-05",
+      "query": "charge borrower for an item they cannot find"
+    },
+    {
+      "id": "REQ-05",
+      "query": "patron says the borrowed book went missing"
+    },
+    {
+      "id": "REQ-05",
+      "query": "how is the replacement fee calculated?"
+    },
+    {
+      "id": "REQ-06",
+      "query": "block borrowing when debt exceeds the threshold"
+    },
+    {
+      "id": "REQ-06",
+      "query": "member pays off fines and regains privileges"
+    },
+    {
+      "id": "REQ-06",
+      "query": "when is an account with unpaid fees frozen?"
+    },
+    {
+      "id": "REQ-07",
+      "query": "hitung denda harian untuk pengembalian terlambat"
+    },
+    {
+      "id": "REQ-07",
+      "query": "anggota telat mengembalikan buku atau cakram"
+    },
+    {
+      "id": "REQ-07",
+      "query": "calculate daily overdue fine by item type"
+    },
+    {
+      "id": "REQ-08",
+      "query": "batas maksimal denda untuk satu pinjaman"
+    },
+    {
+      "id": "REQ-08",
+      "query": "apakah telat sebentar tetap kena biaya?"
+    },
+    {
+      "id": "REQ-08",
+      "query": "grace period and cap on late fees"
+    },
+    {
+      "id": "REQ-09",
+      "query": "memesan buku yang sedang dibawa anggota lain"
+    },
+    {
+      "id": "REQ-09",
+      "query": "cegah pemesanan ganda pada judul yang sama"
+    },
+    {
+      "id": "REQ-09",
+      "query": "place a hold and join the waiting queue"
+    },
+    {
+      "id": "REQ-10",
+      "query": "pesanan hangus karena tidak segera diambil"
+    },
+    {
+      "id": "REQ-10",
+      "query": "berapa lama buku pesanan ditahan untuk pemesan?"
+    },
+    {
+      "id": "REQ-10",
+      "query": "expire uncollected hold and notify next person"
+    },
+    {
+      "id": "REQ-11",
+      "query": "kirim email sebelum batas pengembalian buku"
+    },
+    {
+      "id": "REQ-11",
+      "query": "jadwal notifikasi agar peminjam tidak terlambat"
+    },
+    {
+      "id": "REQ-11",
+      "query": "send reminder emails for upcoming due loans"
+    },
+    {
+      "id": "REQ-12",
+      "query": "register a new patron with identity documents"
+    },
+    {
+      "id": "REQ-12",
+      "query": "child signing up needs a guardian"
+    },
+    {
+      "id": "REQ-12",
+      "query": "can one person hold two library accounts?"
+    },
+    {
+      "id": "REQ-13",
+      "query": "check whether a library card has expired"
+    },
+    {
+      "id": "REQ-13",
+      "query": "renew lapsed membership and confirm home address"
+    },
+    {
+      "id": "REQ-13",
+      "query": "how long does a membership stay active?"
+    },
+    {
+      "id": "REQ-14",
+      "query": "report of members who owe money"
+    },
+    {
+      "id": "REQ-14",
+      "query": "sort debtors by amount for staff follow-up"
+    },
+    {
+      "id": "REQ-14",
+      "query": "which accounts have the oldest overdue balances?"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{"requirements":[
+  {"id": "REQ-01", "document": "requirements/lending-rules.md", "heading": "REQ-01 Borrowing limit by membership category", "file": "project/java/TierPolicy.java", "symbol": "public void assertWithinCap"},
+  {"id": "REQ-02", "document": "requirements/lending-rules.md", "heading": "REQ-02 Loan period by material type", "file": "project/services/circulation_service.py", "symbol": "def open_record"},
+  {"id": "REQ-03", "document": "requirements/lending-rules.md", "heading": "REQ-03 Renewal of a loan", "file": "project/services/due_date_service.py", "symbol": "def extend_due_date"},
+  {"id": "REQ-04", "document": "requirements/lending-rules.md", "heading": "REQ-04 Returning an item", "file": "project/services/return_service.py", "symbol": "def check_in"},
+  {"id": "REQ-05", "document": "requirements/lending-rules.md", "heading": "REQ-05 Lost items", "file": "project/services/missing_item_service.py", "symbol": "def declare_missing"},
+  {"id": "REQ-06", "document": "requirements/lending-rules.md", "heading": "REQ-06 Suspension for unpaid charges", "file": "project/services/account_standing_service.py", "symbol": "def is_restricted"},
+  {"id": "REQ-07", "document": "requirements/aturan-denda-dan-reservasi.md", "heading": "REQ-07 Perhitungan denda keterlambatan", "file": "project/services/penalty_service.py", "symbol": "def accrue_penalty"},
+  {"id": "REQ-08", "document": "requirements/aturan-denda-dan-reservasi.md", "heading": "REQ-08 Masa tenggang dan batas maksimum denda", "file": "project/config/settings.yaml", "symbol": "max_total_per_record:"},
+  {"id": "REQ-09", "document": "requirements/aturan-denda-dan-reservasi.md", "heading": "REQ-09 Reservasi judul yang sedang dipinjam", "file": "project/services/queue_service.py", "symbol": "def join_queue"},
+  {"id": "REQ-10", "document": "requirements/aturan-denda-dan-reservasi.md", "heading": "REQ-10 Batas waktu pengambilan reservasi", "file": "project/db/stale_queue.sql", "symbol": "UPDATE queue_entry"},
+  {"id": "REQ-11", "document": "requirements/aturan-denda-dan-reservasi.md", "heading": "REQ-11 Pengingat sebelum jatuh tempo", "file": "project/services/notification_service.py", "symbol": "def dispatch_upcoming"},
+  {"id": "REQ-12", "document": "requirements/membership-policy.html", "heading": "REQ-12 Joining the library", "file": "project/java/AccountRegistrar.java", "symbol": "public Patron enroll"},
+  {"id": "REQ-13", "document": "requirements/membership-policy.html", "heading": "REQ-13 Card validity and expiry", "file": "project/java/ValidityScheduler.java", "symbol": "public void deactivateEnded"},
+  {"id": "REQ-14", "document": "requirements/membership-policy.html", "heading": "REQ-14 Review of outstanding charges", "file": "project/db/open_balances.sql", "symbol": "SELECT p.id,"}
+]}

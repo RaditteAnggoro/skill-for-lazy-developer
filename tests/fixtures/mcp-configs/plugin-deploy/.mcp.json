@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "rollout": {
+      "type": "sse",
+      "url": "http://rollout.example.com/sse?api_key=c6e0a19d4f7b82350ae1d9c4b70f5e28"
+    }
+  }
+}

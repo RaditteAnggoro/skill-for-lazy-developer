@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RECEPTION
+  DOCTOR
+}
+
+enum AppointmentStatus {
+  BOOKED
+  COMPLETED
+  CANCELLED
+}
+
+enum InvoiceStatus {
+  ISSUED
+  PAID
+  OVERDUE
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  fullName  String   @map("full_name")
+  role      Role     @default(RECEPTION)
+  createdAt DateTime @default(now()) @map("created_at")
+  doctor    Doctor?
+
+  @@map("users")
+}
+
+model Doctor {
+  id            String        @id @default(cuid())
+  userId        String        @unique @map("user_id")
+  user          User          @relation(fields: [userId], references: [id])
+  licenseNumber String        @unique @map("license_number")
+  supervisorId  String?       @map("supervisor_id")
+  supervisor    Doctor?       @relation("Supervision", fields: [supervisorId], references: [id])
+  trainees      Doctor[]      @relation("Supervision")
+  specialties   Specialty[]
+  appointments  Appointment[]
+
+  @@index([supervisorId])
+  @@map("doctors")
+}
+
+model Specialty {
+  id      String   @id @default(cuid())
+  name    String   @unique
+  doctors Doctor[]
+}
+
+model Patient {
+  id            String          @id @default(cuid())
+  fullName      String          @map("full_name")
+  phone         String
+  dateOfBirth   DateTime        @map("date_of_birth")
+  createdAt     DateTime        @default(now())
+  profile       MedicalProfile?
+  appointments  Appointment[]
+  prescriptions Prescription[]
+
+  @@index([phone])
+  @@map("patients")
+}
+
+model MedicalProfile {
+  id        String  @id @default(cuid())
+  patientId String  @unique @map("patient_id")
+  patient   Patient @relation(fields: [patientId], references: [id])
+  bloodType String? @map("blood_type")
+  allergies String?
+
+  @@map("medical_profiles")
+}
+
+model Appointment {
+  id            String            @id @default(cuid())
+  doctorId      String            @map("doctor_id")
+  doctor        Doctor            @relation(fields: [doctorId], references: [id])
+  patientId     String            @map("patient_id")
+  patient       Patient           @relation(fields: [patientId], references: [id])
+  startsAt      DateTime          @map("starts_at")
+  status        AppointmentStatus @default(BOOKED)
+  reason        String?
+  invoice       Invoice?
+  prescriptions Prescription[]
+
+  @@unique([doctorId, startsAt])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+model Invoice {
+  id            String        @id @default(cuid())
+  appointmentId String        @unique @map("appointment_id")
+  appointment   Appointment   @relation(fields: [appointmentId], references: [id])
+  amountCents   Int           @map("amount_cents")
+  status        InvoiceStatus @default(ISSUED)
+  dueAt         DateTime      @map("due_at")
+
+  @@index([status, dueAt])
+  @@map("invoices")
+}
+
+model Prescription {
+  id             String       @id @default(cuid())
+  patientId      String
+  patient        Patient      @relation(fields: [patientId], references: [id])
+  appointmentId  String?
+  appointment    Appointment? @relation(fields: [appointmentId], references: [id])
+  prescribedById String
+  medication     String
+  dosage         String
+  issuedAt       DateTime     @default(now())
+
+  @@index([prescribedById])
+}

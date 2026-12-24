@@ -12,7 +12,10 @@ STANDALONE = (
     ".github/",
     ".claude/agents/",
     "tests/enhancement/fixtures/",
+    "tests/fixtures/model-map/",
     "tests/fixtures/model-routing/",
+    "tests/fixtures/search-docs/",
+    "tests/fixtures/stale-docs/",
     "tests/fixtures/security/",
     "tests/roles/",
     "tests/ui/",
@@ -66,7 +69,7 @@ class MarkdownCoverageTests(unittest.TestCase):
 
     def test_every_skill_identity_has_a_skill_file(self):
         skills = list((ROOT / ".agents/skills").glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 17)
+        self.assertEqual(len(skills), 20)
 
     def test_phase_evidence_docs_are_linked(self):
         report = (ROOT / "docs/HERMES_IMPLEMENTATION_REPORT.md").read_text(encoding="utf-8")

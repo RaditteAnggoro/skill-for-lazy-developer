@@ -29,6 +29,8 @@ EVENTS = {
 ROUTING_SOURCE = ROOT / "integrations/claude/model_routing_hook.py"
 ROUTING_POLICY = ROOT / ".agents/skills/adaptive-workflow/references/model-tiers.json"
 ROUTING_MARKER = "lazy-developer/model_routing_hook.py"
+GUARD_SOURCE = ROOT / "integrations/claude/command_guard.py"
+GUARD_MARKER = "lazy-developer/command_guard.py"
 
 
 class AdapterError(RuntimeError):
@@ -380,6 +382,101 @@ def uninstall_routing(home, dry_run=False):
     return {"changed": True, "home": str(home), "backup": backup}
 
 
+def guard_path(home):
+    return Path(home) / "lazy-developer" / "command_guard.py"
+
+
+def _guard_handler(handler):
+    return (isinstance(handler, dict) and handler.get("type") == "command"
+            and isinstance(handler.get("command"), str) and GUARD_MARKER in handler["command"])
+
+
+def _strip_guard(hooks):
+    cleaned = {}
+    for event, groups in hooks.items():
+        if not isinstance(groups, list):
+            raise AdapterError("hooks.{} must be an array".format(event))
+        kept_groups = []
+        for group in groups:
+            handlers = group.get("hooks") if isinstance(group, dict) else None
+            if not isinstance(handlers, list):
+                raise AdapterError("hooks.{} group is missing a handlers array".format(event))
+            kept = [handler for handler in handlers if not _guard_handler(handler)]
+            if kept:
+                kept_groups.append({**group, "hooks": kept})
+        if kept_groups:
+            cleaned[event] = kept_groups
+    return cleaned
+
+
+def _guard_group(home):
+    return {"matcher": "Bash", "hooks": [{
+        "type": "command", "command": "{} {}".format(shlex.quote(_python()), shlex.quote(str(guard_path(home)))),
+        "timeout": 5, "statusMessage": "Checking for destructive commands"}]}
+
+
+def _guard_settings(home):
+    settings_file = settings_path(home)
+    settings = _read_json(settings_file, {})
+    hooks = settings.get("hooks", {})
+    if not isinstance(hooks, dict):
+        raise AdapterError("settings.json hooks must be an object")
+    return settings_file, settings, _strip_guard(hooks)
+
+
+def install_guard(home, dry_run=False):
+    """Install the opt-in destructive-command guard; never called by other installers."""
+    home = Path(home).resolve()
+    script = guard_path(home)
+    settings_file, settings, cleaned = _guard_settings(home)
+    cleaned.setdefault("PreToolUse", []).append(_guard_group(home))
+    updated = dict(settings, hooks=cleaned)
+    if dry_run:
+        return {"changed": True, "dry_run": True, "home": str(home)}
+    if updated == settings and script.is_file() and script.read_bytes() == GUARD_SOURCE.read_bytes():
+        return {"changed": False, "home": str(home), "backup": None}
+    backup = _backup(home, [settings_file, script])
+    script.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(GUARD_SOURCE, script)
+    _write_json(settings_file, updated)
+    return {"changed": True, "home": str(home), "backup": backup, "hook": str(script),
+            "verify": "{} {} --check 'git stash clear'".format(shlex.quote(_python()), shlex.quote(str(script)))}
+
+
+def check_guard(home):
+    home = Path(home).resolve()
+    script, errors = guard_path(home), []
+    if not script.is_file():
+        errors.append("missing command guard: {}".format(script))
+    elif script.read_bytes() != GUARD_SOURCE.read_bytes():
+        errors.append("command guard is out of date; run install-guard")
+    hooks = _read_json(settings_path(home), {}).get("hooks", {})
+    groups = hooks.get("PreToolUse", []) if isinstance(hooks, dict) else []
+    found = [group for group in groups if isinstance(group, dict) and group.get("matcher") == "Bash"
+             for handler in group.get("hooks", []) if _guard_handler(handler)]
+    if len(found) != 1:
+        errors.append("PreToolUse must have exactly one Bash command guard (found {})".format(len(found)))
+    return {"home": str(home), "ok": not errors, "errors": errors}
+
+
+def uninstall_guard(home, dry_run=False):
+    home = Path(home).resolve()
+    script = guard_path(home)
+    settings_file, settings, cleaned = _guard_settings(home)
+    if dry_run:
+        return {"changed": True, "dry_run": True, "home": str(home)}
+    backup = _backup(home, [settings_file, script])
+    if settings_file.exists():
+        _write_json(settings_file, dict(settings, hooks=cleaned))
+    if script.exists():
+        script.unlink()
+    try:
+        script.parent.rmdir()
+    except OSError:
+        pass
+    return {"changed": True, "home": str(home), "backup": backup}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -401,6 +498,12 @@ def main(argv=None):
         command.add_argument("--json", action="store_true")
         if name != "check-routing":
             command.add_argument("--dry-run", action="store_true")
+    for name in ("install-guard", "check-guard", "uninstall-guard"):
+        command = subparsers.add_parser(name, help="opt-in guard that asks before destructive shell commands")
+        command.add_argument("--claude-home", type=Path)
+        command.add_argument("--json", action="store_true")
+        if name != "check-guard":
+            command.add_argument("--dry-run", action="store_true")
     rollback_parser = subparsers.add_parser("rollback")
     rollback_parser.add_argument("--claude-home", type=Path)
     rollback_parser.add_argument("--backup", type=Path, required=True)
@@ -416,6 +519,15 @@ def main(argv=None):
                 result = install_routing(home, args.dry_run)
             else:
                 result = uninstall_routing(home, args.dry_run)
+            print(json.dumps(result, ensure_ascii=False, indent=2 if args.json else None))
+            return 0 if result.get("ok", True) else 1
+        if args.command in ("install-guard", "check-guard", "uninstall-guard"):
+            if args.command == "check-guard":
+                result = check_guard(home)
+            elif args.command == "install-guard":
+                result = install_guard(home, args.dry_run)
+            else:
+                result = uninstall_guard(home, args.dry_run)
             print(json.dumps(result, ensure_ascii=False, indent=2 if args.json else None))
             return 0 if result.get("ok", True) else 1
         if args.command == "check":

@@ -1,0 +1,3 @@
+# Keep the .vscode fixtures in git.
+!.vscode/
+!.vscode/mcp.json

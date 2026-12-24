@@ -1,0 +1,16 @@
+{
+  // Secrets are prompted for once and stored by the editor, never written here.
+  "inputs": [
+    { "type": "promptString", "id": "tracker-token", "description": "Tracker API token", "password": true }
+  ],
+  "servers": {
+    "tracker": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "@example/tracker-mcp@1.8.0"],
+      "env": { "TRACKER_TOKEN": "${input:tracker-token}" }
+    },
+    /* Do not switch this to plain http:// outside your own machine. */
+    "preview": { "type": "http", "url": "http://localhost:5173/mcp" }
+  }
+}

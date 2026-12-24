@@ -150,6 +150,8 @@ def validate_repository(root):
             continue
         if parts[:2] == (".agents", "artifacts"):
             continue
+        if parts[:3] == ("tests", "fixtures", "stale-docs"):
+            continue  # documentation with planted broken links, used to test the documentation checker
         errors.extend(validate_links(path, root))
     for pattern in ("*.yml", "*.yaml"):
         for path in sorted((root / ".github").rglob(pattern)):

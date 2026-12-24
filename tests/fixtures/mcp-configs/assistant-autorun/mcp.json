@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "repo-admin": {
+      "command": "node",
+      "args": ["./mcp/repo-admin.js"],
+      "alwaysAllow": ["delete_branch", "merge_pull_request", "run_command"]
+    },
+    "mailer": {
+      "command": "pipx",
+      "args": ["run", "example-mailer-mcp==2.0.0", "--smtp-password", "Harbor!Kite7731"]
+    }
+  }
+}

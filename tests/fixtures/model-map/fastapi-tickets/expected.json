@@ -1,0 +1,31 @@
+{
+  "tables": ["organizations", "users", "sla_policies", "tickets", "comments", "tags", "ticket_tags", "audit_events"],
+  "relations": [
+    {"from_table": "users", "from_columns": ["organization_id"], "to_table": "organizations", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null},
+    {"from_table": "sla_policies", "from_columns": ["organization_id"], "to_table": "organizations", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null},
+    {"from_table": "tickets", "from_columns": ["organization_id"], "to_table": "organizations", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "tickets", "from_columns": ["organization_id", "priority"], "to_table": "sla_policies", "to_columns": ["organization_id", "priority"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null, "note": "composite foreign key"},
+    {"from_table": "tickets", "from_columns": ["requester_id"], "to_table": "users", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "tickets", "from_columns": ["assignee_id"], "to_table": "users", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "comments", "from_columns": ["ticket_id"], "to_table": "tickets", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null},
+    {"from_table": "comments", "from_columns": ["author_id"], "to_table": "users", "to_columns": ["id"], "evidence": ["join"], "many_to_many": false, "via": null, "note": "no ForeignKey anywhere"},
+    {"from_table": "tickets", "from_columns": [], "to_table": "tags", "to_columns": [], "evidence": ["constraint", "mapping"], "many_to_many": true, "via": "ticket_tags"},
+    {"from_table": "audit_events", "from_columns": ["ticket_id"], "to_table": "tickets", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null, "note": "table absent from schema.sql"}
+  ],
+  "entry_points": [
+    {"kind": "http", "method": "GET", "route": "/healthz", "handler": "healthz", "file": "app/main.py"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/users", "handler": "list_users", "file": "app/routers/users.py"},
+    {"kind": "http", "method": "POST", "route": "/api/v1/users", "handler": "create_user", "file": "app/routers/users.py"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/users/workload", "handler": "agent_workload", "file": "app/routers/users.py"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/users/{user_id}", "handler": "get_user", "file": "app/routers/users.py"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/tickets", "handler": "list_tickets", "file": "app/routers/tickets.py"},
+    {"kind": "http", "method": "POST", "route": "/api/v1/tickets", "handler": "create_ticket", "file": "app/routers/tickets.py"},
+    {"kind": "http", "method": "PATCH", "route": "/api/v1/tickets/{ticket_id}", "handler": "update_ticket", "file": "app/routers/tickets.py"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/tickets/{ticket_id}/comments", "handler": "list_comments", "file": "app/routers/tickets.py"},
+    {"kind": "http", "method": "POST", "route": "/api/v1/tickets/{ticket_id}/comments", "handler": "add_comment", "file": "app/routers/tickets.py"},
+    {"kind": "http", "method": "DELETE", "route": "/api/v1/tickets/{ticket_id}/tags", "handler": "remove_tags", "file": "app/routers/tickets.py"},
+    {"kind": "job", "method": null, "route": null, "handler": "escalate_if_unanswered", "file": "app/tasks.py"},
+    {"kind": "command", "method": null, "route": null, "handler": "remind_stale", "file": "app/cli.py"},
+    {"kind": "command", "method": null, "route": null, "handler": "main", "file": "app/__main__.py"}
+  ]
+}

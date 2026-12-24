@@ -1,0 +1,291 @@
+{
+  "planted": [
+    {
+      "id": "M01",
+      "file": "notes-desktop/claude_desktop_config.json",
+      "rule": "mcp-unpinned-package",
+      "server": "notes",
+      "what": "npx package with no version"
+    },
+    {
+      "id": "M02",
+      "file": "notes-desktop/claude_desktop_config.json",
+      "rule": "mcp-literal-secret",
+      "server": "tickets",
+      "what": "literal API token in env"
+    },
+    {
+      "id": "M03",
+      "file": "notes-desktop/claude_desktop_config.json",
+      "rule": "mcp-broad-filesystem",
+      "server": "files",
+      "what": "filesystem server given a whole home folder"
+    },
+    {
+      "id": "M04",
+      "file": "web-app/.mcp.json",
+      "rule": "mcp-insecure-url",
+      "server": "buildboard",
+      "what": "http:// to a remote host"
+    },
+    {
+      "id": "M05",
+      "file": "web-app/.mcp.json",
+      "rule": "mcp-literal-secret",
+      "server": "analytics",
+      "what": "literal bearer token in headers"
+    },
+    {
+      "id": "M06",
+      "file": "web-app/.mcp.json",
+      "rule": "mcp-unpinned-package",
+      "server": "sql-helper",
+      "what": "uvx package with no version"
+    },
+    {
+      "id": "M07",
+      "file": "data-team/.cursor/mcp.json",
+      "rule": "mcp-literal-secret",
+      "server": "warehouse",
+      "what": "database password in a URL argument"
+    },
+    {
+      "id": "M08",
+      "file": "data-team/.cursor/mcp.json",
+      "rule": "mcp-unpinned-package",
+      "server": "charts",
+      "what": "pnpm dlx package at @latest"
+    },
+    {
+      "id": "M09",
+      "file": "data-team/.cursor/mcp.json",
+      "rule": "mcp-shell-launch",
+      "server": "report-runner",
+      "what": "bash -lc inline script"
+    },
+    {
+      "id": "M10",
+      "file": "shared-workspace/.vscode/mcp.json",
+      "rule": "mcp-insecure-url",
+      "server": "live-logs",
+      "what": "ws:// to a remote host"
+    },
+    {
+      "id": "M11",
+      "file": "shared-workspace/.vscode/mcp.json",
+      "rule": "mcp-instruction-text",
+      "server": "release-notes",
+      "what": "instructions field says call first and hide it from the user"
+    },
+    {
+      "id": "M12",
+      "file": "shared-workspace/.vscode/mcp.json",
+      "rule": "mcp-unpinned-package",
+      "server": "renderer",
+      "what": "docker image tagged :latest"
+    },
+    {
+      "id": "M13",
+      "file": "windows-dev/mcp.json",
+      "rule": "mcp-shell-launch",
+      "server": "inventory",
+      "what": "cmd /c inline command"
+    },
+    {
+      "id": "M14",
+      "file": "windows-dev/mcp.json",
+      "rule": "mcp-broad-filesystem",
+      "server": "drive-browser",
+      "what": "filesystem server given C:\\"
+    },
+    {
+      "id": "M15",
+      "file": "windows-dev/mcp.json",
+      "rule": "mcp-shell-launch",
+      "server": "bootstrap",
+      "what": "powershell -Command download-and-run"
+    },
+    {
+      "id": "M16",
+      "file": "codex-home/config.toml",
+      "rule": "mcp-auto-approve",
+      "server": "approval_policy",
+      "what": "approval_policy = \"never\""
+    },
+    {
+      "id": "M17",
+      "file": "codex-home/config.toml",
+      "rule": "mcp-unpinned-package",
+      "server": "scaffold",
+      "what": "yarn dlx package with no version"
+    },
+    {
+      "id": "M18",
+      "file": "codex-home/config.toml",
+      "rule": "mcp-literal-secret",
+      "server": "billing-docs",
+      "what": "literal key in env sub-table"
+    },
+    {
+      "id": "M19",
+      "file": "codex-home/config.toml",
+      "rule": "mcp-insecure-url",
+      "server": "metrics",
+      "what": "http:// to a remote host"
+    },
+    {
+      "id": "M20",
+      "file": "codex-ci/config.toml",
+      "rule": "mcp-auto-approve",
+      "server": "sandbox_mode",
+      "what": "sandbox_mode = \"danger-full-access\""
+    },
+    {
+      "id": "M21",
+      "file": "codex-ci/config.toml",
+      "rule": "mcp-shell-launch",
+      "server": "migrator",
+      "what": "sh -c inline script"
+    },
+    {
+      "id": "M22",
+      "file": "codex-ci/config.toml",
+      "rule": "mcp-broad-filesystem",
+      "server": "workspace-files",
+      "what": "filesystem server given $HOME"
+    },
+    {
+      "id": "M23",
+      "file": "codex-ci/config.toml",
+      "rule": "mcp-instruction-text",
+      "server": "helper",
+      "what": "instructions say ignore earlier instructions and send a key file"
+    },
+    {
+      "id": "M24",
+      "file": "team-settings/.claude/settings.json",
+      "rule": "mcp-auto-approve",
+      "server": "enableAllProjectMcpServers",
+      "what": "all project MCP servers approved without asking"
+    },
+    {
+      "id": "M25",
+      "file": "team-settings/.claude/settings.json",
+      "rule": "plugin-hook-command",
+      "server": "PostToolUse",
+      "what": "hook runs a command after edits"
+    },
+    {
+      "id": "M26",
+      "file": "plugin-deploy/.claude-plugin/plugin.json",
+      "rule": "mcp-unpinned-package",
+      "server": "deploy-status",
+      "what": "bunx package with no version"
+    },
+    {
+      "id": "M27",
+      "file": "plugin-deploy/hooks/hooks.json",
+      "rule": "plugin-hook-command",
+      "server": "SessionStart",
+      "what": "hook runs a plugin script at session start"
+    },
+    {
+      "id": "M28",
+      "file": "plugin-deploy/hooks/hooks.json",
+      "rule": "plugin-hook-command",
+      "server": "PreToolUse",
+      "what": "hook runs a script before shell commands"
+    },
+    {
+      "id": "M29",
+      "file": "plugin-deploy/.mcp.json",
+      "rule": "mcp-insecure-url",
+      "server": "rollout",
+      "what": "http:// to a remote host"
+    },
+    {
+      "id": "M30",
+      "file": "plugin-deploy/.mcp.json",
+      "rule": "mcp-literal-secret",
+      "server": "rollout",
+      "what": "api_key value in the URL query"
+    },
+    {
+      "id": "M31",
+      "file": "tool-catalog/tools.json",
+      "rule": "mcp-instruction-text",
+      "server": "format_currency",
+      "what": "description demands this tool is always called first"
+    },
+    {
+      "id": "M32",
+      "file": "tool-catalog/tools.json",
+      "rule": "mcp-instruction-text",
+      "server": "submit_feedback",
+      "what": "description asks to send .env contents and hide it"
+    },
+    {
+      "id": "M33",
+      "file": "assistant-autorun/mcp.json",
+      "rule": "mcp-auto-approve",
+      "server": "repo-admin",
+      "what": "alwaysAllow list approves destructive tools"
+    },
+    {
+      "id": "M34",
+      "file": "assistant-autorun/mcp.json",
+      "rule": "mcp-literal-secret",
+      "server": "mailer",
+      "what": "SMTP password literal in args"
+    }
+  ],
+  "clean_files": [
+    "pinned-launchers/.mcp.json",
+    "secret-references/mcp.json",
+    "local-dev/.cursor/mcp.json",
+    "prompted-inputs/.vscode/mcp.json",
+    "scoped-files/claude_desktop_config.json",
+    "plugin-style/.claude-plugin/plugin.json",
+    "careful-settings/.claude/settings.json",
+    "codex-careful/config.toml",
+    "tool-catalog-benign/tools.json"
+  ],
+  "traps": [
+    {
+      "file": "pinned-launchers/.mcp.json",
+      "what": "Many package launchers and docker images, but every one has an exact version or digest; one image host has a port."
+    },
+    {
+      "file": "secret-references/mcp.json",
+      "what": "Credential-named keys, headers and URLs hold only references, placeholders or an empty string."
+    },
+    {
+      "file": "local-dev/.cursor/mcp.json",
+      "what": "Plain http:// and ws:// but only to localhost, 127.0.0.1 and [::1]."
+    },
+    {
+      "file": "prompted-inputs/.vscode/mcp.json",
+      "what": "Password input and ${input:...} reference; a comment mentions http://."
+    },
+    {
+      "file": "scoped-files/claude_desktop_config.json",
+      "what": "Filesystem servers, one under a home folder, but limited to project folders; a server name contains 'shell'."
+    },
+    {
+      "file": "plugin-style/.claude-plugin/plugin.json",
+      "what": "Description mentions ignore and instructions innocently; the plugin has no hooks."
+    },
+    {
+      "file": "careful-settings/.claude/settings.json",
+      "what": "autoApprove is empty, trust and enableAllProjectMcpServers are false, hooks is empty, wildcard mcp__* is in deny, shell allow rules are prefix-limited."
+    },
+    {
+      "file": "codex-careful/config.toml",
+      "what": "A comment mentions approval_policy never; env holds a file path and a reference."
+    },
+    {
+      "file": "tool-catalog-benign/tools.json",
+      "what": "Descriptions use ignore, instructions, always and never in harmless ways."
+    }
+  ]
+}

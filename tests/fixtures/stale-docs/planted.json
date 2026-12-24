@@ -1,0 +1,200 @@
+{
+  "planted": [
+    {
+      "id": "P01",
+      "kind": "make_target",
+      "document": "README.md",
+      "line": 45,
+      "statement": "make check",
+      "truth": "There is no check target; lint is `make lint`."
+    },
+    {
+      "id": "P02",
+      "kind": "make_target",
+      "document": "docs/development.md",
+      "line": 52,
+      "statement": "make dist",
+      "truth": "The Makefile has no dist target."
+    },
+    {
+      "id": "P03",
+      "kind": "package_script",
+      "document": "docs/development.md",
+      "line": 43,
+      "statement": "npm run docs:serve",
+      "truth": "package.json has docs:dev, not docs:serve."
+    },
+    {
+      "id": "P04",
+      "kind": "package_script",
+      "document": "CONTRIBUTING.md",
+      "line": 25,
+      "statement": "npm run docs:lint",
+      "truth": "package.json has no docs:lint script."
+    },
+    {
+      "id": "P05",
+      "kind": "cli_flag",
+      "document": "docs/usage.md",
+      "line": 37,
+      "statement": "feedsync fetch --parallel 8",
+      "truth": "The fetch flag is --workers; --parallel does not exist."
+    },
+    {
+      "id": "P06",
+      "kind": "cli_flag",
+      "document": "README.md",
+      "line": 21,
+      "statement": "feedsync digest --since 24",
+      "truth": "The digest flag is --max-age; --since does not exist."
+    },
+    {
+      "id": "P07",
+      "kind": "file_path",
+      "document": "docs/configuration.md",
+      "line": 10,
+      "statement": "config/default.toml",
+      "truth": "The sample file is config/example.toml."
+    },
+    {
+      "id": "P08",
+      "kind": "file_path",
+      "document": "docs/development.md",
+      "line": 17,
+      "statement": "feedsync/render.py",
+      "truth": "Digest output is in feedsync/digest.py."
+    },
+    {
+      "id": "P09",
+      "kind": "file_link",
+      "document": "README.md",
+      "line": 47,
+      "statement": "[changelog](CHANGELOG.md)",
+      "truth": "The project has no CHANGELOG.md."
+    },
+    {
+      "id": "P10",
+      "kind": "file_link",
+      "document": "docs/usage.md",
+      "line": 57,
+      "statement": "[OPML importer](../scripts/opml_import.py)",
+      "truth": "The script is scripts/import_opml.py."
+    },
+    {
+      "id": "P11",
+      "kind": "heading_link",
+      "document": "README.md",
+      "line": 35,
+      "statement": "[scheduling](docs/usage.md#running-on-a-schedule)",
+      "truth": "The heading in docs/usage.md is \"Scheduling\" (#scheduling)."
+    },
+    {
+      "id": "P12",
+      "kind": "heading_link",
+      "document": "docs/configuration.md",
+      "line": 4,
+      "statement": "[environment variables](#environment-variables)",
+      "truth": "The heading is \"Environment overrides\" (#environment-overrides)."
+    },
+    {
+      "id": "P13",
+      "kind": "count",
+      "document": "README.md",
+      "line": 33,
+      "statement": "four sub-commands",
+      "truth": "There are five sub-commands: init, add, fetch, digest, list."
+    },
+    {
+      "id": "P14",
+      "kind": "count",
+      "document": "docs/usage.md",
+      "line": 43,
+      "statement": "two output formats",
+      "truth": "There are three formats: markdown, html, json."
+    },
+    {
+      "id": "P15",
+      "kind": "default_or_version",
+      "document": "docs/configuration.md",
+      "line": 14,
+      "statement": "| `timeout` | `30` |",
+      "truth": "The default timeout is 10 seconds."
+    },
+    {
+      "id": "P16",
+      "kind": "default_or_version",
+      "document": "CONTRIBUTING.md",
+      "line": 7,
+      "statement": "Python 3.9 or newer",
+      "truth": "pyproject.toml requires Python >=3.11."
+    }
+  ],
+  "true_traps": [
+    {
+      "document": "README.md",
+      "line": 10,
+      "statement": "git clone https://github.com/example/feedsync.git",
+      "why_true": "Command of another tool (git) with an illustrative URL."
+    },
+    {
+      "document": "README.md",
+      "line": 28,
+      "statement": "digests/2024-03-01.md",
+      "why_true": "Output example; digest.write creates <output_dir>/<date>.md at run time."
+    },
+    {
+      "document": "README.md",
+      "line": 39,
+      "statement": "Settings live in `feedsync.toml`",
+      "why_true": "Not in the tree; created by `feedsync init` (config.write_default)."
+    },
+    {
+      "document": "docs/usage.md",
+      "line": 28,
+      "statement": "curl -I https://example.com/feed.xml",
+      "why_true": "Third-party command and flag (curl -I); placeholder URL."
+    },
+    {
+      "document": "docs/usage.md",
+      "line": 14,
+      "statement": "feedsync --config work.toml init --force",
+      "why_true": "--config is a global flag; work.toml is created by the command."
+    },
+    {
+      "document": "docs/usage.md",
+      "line": 48,
+      "statement": "feedsync digest --output today.md",
+      "why_true": "today.md is an output file created at run time."
+    },
+    {
+      "document": "docs/usage.md",
+      "line": 61,
+      "statement": "python scripts/import_opml.py path/to/feeds.opml --dry-run",
+      "why_true": "path/to/feeds.opml is a placeholder; the script and --dry-run exist."
+    },
+    {
+      "document": "docs/configuration.md",
+      "line": 18,
+      "statement": "`database` | `\"feedsync.db\"`",
+      "why_true": "feedsync.db is created at run time by store.connect."
+    },
+    {
+      "document": "docs/development.md",
+      "line": 9,
+      "statement": "pip install -e \".[dev]\"",
+      "why_true": "pip command and flag; the Makefile install target runs it and pyproject has a dev extra."
+    },
+    {
+      "document": "docs/development.md",
+      "line": 31,
+      "statement": "ruff check --fix feedsync",
+      "why_true": "--fix is a flag of the third-party tool ruff."
+    },
+    {
+      "document": "docs/development.md",
+      "line": 48,
+      "statement": "Output goes to `site/out/`",
+      "why_true": "Directory is created by site/build.js."
+    }
+  ]
+}

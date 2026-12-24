@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "docs-files": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem@2025.8.21", "./docs"]
+    },
+    "project-files": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-filesystem@2025.8.21",
+        "/Users/jordan/projects/storefront",
+        "~/projects/design-tokens"
+      ]
+    },
+    "shell-named": { "command": "node", "args": ["./mcp/shell-history-docs.js", "--root", "./docs"] }
+  }
+}

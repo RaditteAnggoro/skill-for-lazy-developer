@@ -2,7 +2,7 @@
 
 Use `adaptive-workflow` to route unnamed tasks to skills in `.agents/skills/`.
 Announce the route, load relevant skills and references, and prefer adequate native tools.
-Send independent read-only tool calls together in one turn when the host allows it, and wait
+Send independent read-only tool calls together when the host allows it, and wait
 for long commands with a blocking wait or notification instead of repeated short polls.
 Give each delegation a `tier · effort` from the model-routing reference; never claim to switch the session model.
 
@@ -14,7 +14,7 @@ Route by outcome and consequence:
 - **Missing information blocks safe progress:** ask one concise question and continue
   read-only inspection when possible.
 
-Use one primary and no more than two supporting skills per phase. Do not run all skills. Preserve boundaries such as diagnosis only. Specialist roles are optional; use only for independent evidence. A named skill overrides routing; add another only when necessary.
+Use one primary and no more than two supporting skills per phase. Preserve boundaries such as diagnosis only. Specialist roles are optional; use only for independent evidence. A named skill overrides routing; add another only when necessary.
 
 A short continue command alone (`lanjut`, `gas`, `next`, `lanjut p4`) refers to an
 active handoff: check `.agents/artifacts/*/handoff.md` first and resume its named or
@@ -27,21 +27,23 @@ because an authorized diagnosis may end in a focused code fix.
 
 | Request | Skill |
 | --- | --- |
-| Select and combine workflows from a natural-language task | `adaptive-workflow` |
+| Route a natural-language task | `adaptive-workflow` |
 | Implement, refactor, review, audit, or inventory technical debt | `lean-senior-engineering` |
 | Investigate a bug, build error, or test failure | `systematic-debugging` |
-| Verify a coding change before handoff | `verification-before-completion` |
-| Clarify an ambiguous feature or consequential design decision | `feature-discovery` |
-| Research or execute a substantial change across modules or sessions | `research-plan-implement` |
-| Explain architecture, data processing, or impact with code evidence | `architecture-map` |
-| Assess a release and its outstanding checks | `release-readiness` |
+| Verify a change before handoff | `verification-before-completion` |
+| Clarify an ambiguous feature or design decision | `feature-discovery` |
+| Substantial change across modules or sessions | `research-plan-implement` |
+| Explain architecture, data flow, or impact | `architecture-map` |
+| Map data model (ERD); list use cases | `data-model-map`; `use-case-map` |
+| Write or update docs from source | `source-checked-docs` |
+| Assess release readiness | `release-readiness` |
 | Reproduce a web UI issue using browser evidence | `browser-diagnostics` |
 | Define UI direction and enterprise data patterns | `ui-design-intelligence` |
 | Implement agreed responsive UI states | `ui-implementation` |
 | Browser journeys; UI audit | `browser-journey-testing`; `ui-quality-verification` |
 | Clarify domain terms and invariants | `domain-modeling` |
 | Trace requirements to evidence | `spec-to-code-verification` |
-| Review third-party skills before adoption | `skill-security-guard` |
+| Review third-party skills, plugins, MCP servers | `skill-security-guard` |
 | Protect money, ledger, and batch integrity | `transaction-safe-engineering` |
 
 Keep checks proportional and reuse project commands. Diagnosis and review produce findings

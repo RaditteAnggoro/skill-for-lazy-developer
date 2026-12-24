@@ -1,0 +1,33 @@
+{
+  "tables": ["customers", "categories", "products", "tags", "product_tags", "orders", "order_items", "payments", "shipment_lines", "stock_movements"],
+  "relations": [
+    {"from_table": "categories", "from_columns": ["parent_id"], "to_table": "categories", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "products", "from_columns": ["category_id"], "to_table": "categories", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "products", "from_columns": [], "to_table": "tags", "to_columns": [], "evidence": ["constraint", "mapping", "join"], "many_to_many": true, "via": "product_tags"},
+    {"from_table": "orders", "from_columns": ["customer_id"], "to_table": "customers", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "order_items", "from_columns": ["order_id"], "to_table": "orders", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "order_items", "from_columns": ["product_id"], "to_table": "products", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null, "note": "constraint dropped in V4"},
+    {"from_table": "payments", "from_columns": ["order_id"], "to_table": "orders", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null},
+    {"from_table": "payments", "from_columns": ["payer_customer_id"], "to_table": "customers", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "shipment_lines", "from_columns": ["order_id", "line_no"], "to_table": "order_items", "to_columns": ["order_id", "line_no"], "evidence": ["constraint", "join"], "many_to_many": false, "via": null},
+    {"from_table": "stock_movements", "from_columns": ["product_sku"], "to_table": "products", "to_columns": ["sku"], "evidence": ["join"], "many_to_many": false, "via": null},
+    {"from_table": "stock_movements", "from_columns": ["order_id"], "to_table": "orders", "to_columns": ["id"], "evidence": ["join"], "many_to_many": false, "via": null}
+  ],
+  "entry_points": [
+    {"kind": "http", "method": "GET", "route": "/api/v1/orders", "handler": "listOpen", "file": "src/main/java/com/example/shop/web/OrderController.java"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/orders/{id}/shipments", "handler": "shipments", "file": "src/main/java/com/example/shop/web/OrderController.java"},
+    {"kind": "http", "method": "POST", "route": "/api/v1/orders", "handler": "create", "file": "src/main/java/com/example/shop/web/OrderController.java"},
+    {"kind": "http", "method": "PUT", "route": "/api/v1/orders/{id}/status", "handler": "updateStatus", "file": "src/main/java/com/example/shop/web/OrderController.java"},
+    {"kind": "http", "method": "DELETE", "route": "/api/v1/orders/{id}", "handler": "cancel", "file": "src/main/java/com/example/shop/web/OrderController.java"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/products/{id}", "handler": "get", "file": "src/main/java/com/example/shop/web/ProductController.java"},
+    {"kind": "http", "method": "GET", "route": "/api/v1/products", "handler": "byTag", "file": "src/main/java/com/example/shop/web/ProductController.java"},
+    {"kind": "http", "method": "POST", "route": "/api/v1/products", "handler": "create", "file": "src/main/java/com/example/shop/web/ProductController.java"},
+    {"kind": "http", "method": "PATCH", "route": "/api/v1/products/{id}/price", "handler": "reprice", "file": "src/main/java/com/example/shop/web/ProductController.java"},
+    {"kind": "http", "method": "GET", "route": "/api/reports/category-sales", "handler": "categorySales", "file": "src/main/java/com/example/shop/web/ReportController.java"},
+    {"kind": "http", "method": "GET", "route": "/api/reports/stock/{productId}", "handler": "stockHistory", "file": "src/main/java/com/example/shop/web/ReportController.java"},
+    {"kind": "job", "method": null, "route": null, "handler": "cancelAbandonedOrders", "file": "src/main/java/com/example/shop/jobs/StaleOrderJob.java"},
+    {"kind": "listener", "method": null, "route": null, "handler": "onPaymentCaptured", "file": "src/main/java/com/example/shop/messaging/PaymentEventListener.java"},
+    {"kind": "command", "method": null, "route": null, "handler": "run", "file": "src/main/java/com/example/shop/config/SearchWarmup.java"},
+    {"kind": "command", "method": null, "route": null, "handler": "main", "file": "src/main/java/com/example/shop/ShopApplication.java"}
+  ]
+}

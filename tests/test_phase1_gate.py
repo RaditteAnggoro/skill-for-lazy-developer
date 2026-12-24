@@ -31,7 +31,7 @@ class Phase1GateTests(unittest.TestCase):
 
     def test_no_new_skill_count(self):
         skills = list((ROOT / ".agents/skills").glob("*/SKILL.md"))
-        self.assertEqual(len(skills), 17)
+        self.assertEqual(len(skills), 20)
 
     def test_phase1_references_exist(self):
         for relative in (

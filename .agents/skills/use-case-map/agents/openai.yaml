@@ -1,0 +1,6 @@
+interface:
+  display_name: "Use-Case Map"
+  short_description: "List use cases from entry points with flows and tables"
+  default_prompt: "List this system's use cases from its entry points, with main and error flows and the tables each one reads or writes, citing the code."
+policy:
+  allow_implicit_invocation: true

@@ -61,6 +61,9 @@ because an authorized diagnosis may end in a focused code fix.
 | Clarify an ambiguous feature or consequential design decision | `feature-discovery` |
 | Research or execute a substantial change across modules or sessions | `research-plan-implement` |
 | Explain architecture, data processing, or impact with code evidence | `architecture-map` |
+| Map tables and relations as an ER diagram with evidence | `data-model-map` |
+| List use cases, flows, and table usage from entry points | `use-case-map` |
+| Write or update documentation checked against source | `source-checked-docs` |
 | Assess a release and its outstanding checks | `release-readiness` |
 | Reproduce a web UI issue using browser evidence | `browser-diagnostics` |
 | Define UI direction and enterprise data patterns | `ui-design-intelligence` |
@@ -68,7 +71,7 @@ because an authorized diagnosis may end in a focused code fix.
 | Audit visual and interaction quality | `ui-quality-verification` |
 | Clarify domain terms and invariants | `domain-modeling` |
 | Trace requirements to evidence | `spec-to-code-verification` |
-| Review third-party skills before adoption | `skill-security-guard` |
+| Review third-party skills, plugins, and MCP servers before adoption | `skill-security-guard` |
 | Protect money, ledger, and batch integrity | `transaction-safe-engineering` |
 
 Keep checks proportional; reuse project commands. A simple fix needs focused checks, not a specification or map. A diagnosis or review request produces findings

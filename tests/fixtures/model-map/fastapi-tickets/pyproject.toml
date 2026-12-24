@@ -1,0 +1,15 @@
+[project]
+name = "fastapi-tickets"
+version = "0.3.0"
+requires-python = ">=3.11"
+dependencies = [
+  "fastapi>=0.110",
+  "uvicorn>=0.29",
+  "sqlalchemy>=2.0",
+  "psycopg[binary]>=3.1",
+  "celery[redis]>=5.3",
+  "typer>=0.12",
+]
+
+[project.scripts]
+tickets-admin = "app.cli:cli"

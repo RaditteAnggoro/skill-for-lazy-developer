@@ -1,0 +1,31 @@
+{
+  "tables": ["authors", "catalog_genre", "catalog_book", "catalog_book_authors", "book_copies", "lending_member", "lending_membercard", "lending_loan", "fines", "lending_readinglist", "lending_readinglistentry"],
+  "relations": [
+    {"from_table": "catalog_genre", "from_columns": ["parent_id"], "to_table": "catalog_genre", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "catalog_book", "from_columns": ["genre_id"], "to_table": "catalog_genre", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "catalog_book", "from_columns": [], "to_table": "authors", "to_columns": [], "evidence": ["mapping"], "many_to_many": true, "via": "catalog_book_authors"},
+    {"from_table": "book_copies", "from_columns": ["book_id"], "to_table": "catalog_book", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "lending_membercard", "from_columns": ["holder_id"], "to_table": "lending_member", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "lending_loan", "from_columns": ["copy_id"], "to_table": "book_copies", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "lending_loan", "from_columns": ["member_id"], "to_table": "lending_member", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "fines", "from_columns": ["loan_ref"], "to_table": "lending_loan", "to_columns": ["id"], "evidence": ["mapping", "join"], "many_to_many": false, "via": null, "note": "db_constraint=False"},
+    {"from_table": "lending_readinglist", "from_columns": ["owner_id"], "to_table": "lending_member", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null},
+    {"from_table": "lending_readinglist", "from_columns": [], "to_table": "catalog_book", "to_columns": [], "evidence": ["mapping"], "many_to_many": true, "via": "lending_readinglistentry", "note": "explicit through model; its two foreign keys are not listed separately"},
+    {"from_table": "book_copies", "from_columns": ["shelf_code"], "to_table": "catalog_genre", "to_columns": ["shelf_code"], "evidence": ["join"], "many_to_many": false, "via": null}
+  ],
+  "entry_points": [
+    {"kind": "http", "method": "GET", "route": "/api/catalog/books/", "handler": "get", "file": "catalog/views.py"},
+    {"kind": "http", "method": "POST", "route": "/api/catalog/books/", "handler": "post", "file": "catalog/views.py"},
+    {"kind": "http", "method": "GET", "route": "/api/catalog/books/<int:pk>/", "handler": "get", "file": "catalog/views.py"},
+    {"kind": "http", "method": "DELETE", "route": "/api/catalog/books/<int:pk>/", "handler": "delete", "file": "catalog/views.py"},
+    {"kind": "http", "method": "GET", "route": "/api/catalog/genres/(?P<slug>[-\\w]+)/books/", "handler": "books_by_genre", "file": "catalog/views.py"},
+    {"kind": "http", "method": "GET", "route": "/api/lending/loans/", "handler": "get", "file": "lending/views.py"},
+    {"kind": "http", "method": "POST", "route": "/api/lending/loans/", "handler": "post", "file": "lending/views.py"},
+    {"kind": "http", "method": "POST", "route": "/api/lending/loans/<int:pk>/return/", "handler": "return_loan", "file": "lending/views.py"},
+    {"kind": "http", "method": "GET", "route": "/api/lending/members/<int:member_id>/loans/", "handler": "member_loans", "file": "lending/views.py"},
+    {"kind": "http", "method": "GET", "route": "/api/lending/reports/shelves/", "handler": "shelf_report", "file": "lending/views.py"},
+    {"kind": "job", "method": null, "route": null, "handler": "assess_overdue_fines", "file": "lending/tasks.py"},
+    {"kind": "job", "method": null, "route": null, "handler": "send_due_reminder", "file": "lending/tasks.py"},
+    {"kind": "command", "method": null, "route": null, "handler": "handle", "file": "lending/management/commands/expire_cards.py"}
+  ]
+}

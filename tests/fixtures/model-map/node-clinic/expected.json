@@ -1,0 +1,32 @@
+{
+  "tables": ["users", "doctors", "specialty", "patients", "medical_profiles", "appointments", "invoices", "prescription", "_doctortospecialty"],
+  "relations": [
+    {"from_table": "doctors", "from_columns": ["user_id"], "to_table": "users", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null, "note": "one-to-one"},
+    {"from_table": "doctors", "from_columns": ["supervisor_id"], "to_table": "doctors", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null, "note": "self-relation"},
+    {"from_table": "doctors", "from_columns": [], "to_table": "specialty", "to_columns": [], "evidence": ["constraint", "mapping"], "many_to_many": true, "via": "_doctortospecialty", "note": "Prisma implicit many-to-many"},
+    {"from_table": "medical_profiles", "from_columns": ["patient_id"], "to_table": "patients", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null, "note": "one-to-one"},
+    {"from_table": "appointments", "from_columns": ["doctor_id"], "to_table": "doctors", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "appointments", "from_columns": ["patient_id"], "to_table": "patients", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null},
+    {"from_table": "invoices", "from_columns": ["appointment_id"], "to_table": "appointments", "to_columns": ["id"], "evidence": ["constraint", "mapping", "join"], "many_to_many": false, "via": null, "note": "one-to-one"},
+    {"from_table": "prescription", "from_columns": ["patientId"], "to_table": "patients", "to_columns": ["id"], "evidence": ["constraint", "mapping"], "many_to_many": false, "via": null},
+    {"from_table": "prescription", "from_columns": ["appointmentId"], "to_table": "appointments", "to_columns": ["id"], "evidence": ["mapping"], "many_to_many": false, "via": null, "note": "no foreign key in migrations"},
+    {"from_table": "prescription", "from_columns": ["prescribedById"], "to_table": "doctors", "to_columns": ["id"], "evidence": ["join"], "many_to_many": false, "via": null, "note": "no Prisma relation"}
+  ],
+  "entry_points": [
+    {"kind": "http", "method": "GET", "route": "/healthz", "handler": "healthCheck", "file": "src/app.ts"},
+    {"kind": "http", "method": "GET", "route": "/api/patients", "handler": "listPatients", "file": "src/routes/patients.ts"},
+    {"kind": "http", "method": "POST", "route": "/api/patients", "handler": "createPatient", "file": "src/routes/patients.ts"},
+    {"kind": "http", "method": "GET", "route": "/api/patients/:id", "handler": "getPatient", "file": "src/routes/patients.ts"},
+    {"kind": "http", "method": "PUT", "route": "/api/patients/:id/profile", "handler": "upsertProfile", "file": "src/routes/patients.ts"},
+    {"kind": "http", "method": "GET", "route": "/api/appointments/schedule", "handler": "getSchedule", "file": "src/routes/appointments.ts"},
+    {"kind": "http", "method": "POST", "route": "/api/appointments", "handler": "createAppointment", "file": "src/routes/appointments.ts"},
+    {"kind": "http", "method": "PATCH", "route": "/api/appointments/:id/complete", "handler": "markCompleted", "file": "src/routes/appointments.ts"},
+    {"kind": "http", "method": "DELETE", "route": "/api/appointments/:id", "handler": "removeAppointment", "file": "src/routes/appointments.ts"},
+    {"kind": "http", "method": "GET", "route": "/api/doctors", "handler": "listDoctors", "file": "src/routes/doctors.ts"},
+    {"kind": "http", "method": "POST", "route": "/api/doctors/:id/specialties", "handler": "addSpecialty", "file": "src/routes/doctors.ts"},
+    {"kind": "http", "method": "GET", "route": "/api/doctors/:id/prescriptions", "handler": "listPrescriptions", "file": "src/routes/doctors.ts"},
+    {"kind": "job", "method": null, "route": null, "handler": "enqueueTomorrowReminders", "file": "src/jobs/reminders.cron.ts"},
+    {"kind": "listener", "method": null, "route": null, "handler": "processReminder", "file": "src/workers/reminder.worker.ts"},
+    {"kind": "command", "method": null, "route": null, "handler": "main", "file": "src/cli/mark-overdue.ts"}
+  ]
+}

@@ -1,0 +1,19 @@
+# approval_policy = "never" is deliberately not used here.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[mcp_servers.tracker]
+command = "npx"
+args = ["-y", "@example/tracker-mcp@1.8.0"]
+env_vars = ["TRACKER_TOKEN"]
+
+[mcp_servers.tracker.env]
+TRACKER_TOKEN_FILE = "./.secrets/tracker-token"
+TRACKER_API_KEY = "${TRACKER_API_KEY}"
+
+[mcp_servers.local]
+url = "http://localhost:8080/mcp"
+
+[mcp_servers.remote]
+url = "https://mcp.example.org/mcp"
+bearer_token_env_var = "REMOTE_MCP_TOKEN"

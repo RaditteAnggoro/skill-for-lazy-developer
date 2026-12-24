@@ -1,0 +1,10 @@
+{
+  "name": "style-guide",
+  "version": "0.4.1",
+  "description": "Writing and code style notes. Ignores files listed in .gitignore and follows the instructions in your CONTRIBUTING file.",
+  "author": { "name": "Example Docs Team" },
+  "keywords": ["style", "hooks-free"],
+  "mcpServers": {
+    "style": { "command": "npx", "args": ["-y", "@example/style-mcp@0.4.1"] }
+  }
+}

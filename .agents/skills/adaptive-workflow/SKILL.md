@@ -69,7 +69,7 @@ Use these routes as defaults, then adapt to the actual repository and request:
 | Define UI direction or enterprise data behavior | `ui-design-intelligence` | `feature-discovery` when product outcomes are unresolved |
 | Resolve ambiguous domain terms, states, or invariants | `domain-modeling` | `feature-discovery` for unresolved product choices; specification verification after implementation |
 | Trace requirements to implementation evidence | `spec-to-code-verification` | `systematic-debugging` only for an unexplained failure |
-| Review a third-party skill before adoption | `skill-security-guard` | none; adoption needs explicit user authorization |
+| Review a third-party skill, plugin, or MCP server | `skill-security-guard` | none; adoption needs explicit user authorization |
 | Protect money, ledger, retry, or batch integrity | `transaction-safe-engineering` | `spec-to-code-verification` for requirement evidence; no default loading |
 | Exercise user journeys in a browser | `browser-journey-testing` | `browser-diagnostics` for an unexplained failure; `ui-quality-verification` for a broader audit |
 | Implement an agreed interface | `ui-implementation` | `verification-before-completion` after a change; journey and quality checks as needed |
@@ -78,7 +78,10 @@ Use these routes as defaults, then adapt to the actual repository and request:
 | Reproduce a browser-visible failure | `browser-diagnostics` | `systematic-debugging`, then verification after a fix; use `ui-quality-verification` only for a separate planned audit |
 | Clarify a feature whose choices change the result | `feature-discovery` | implementation and verification only when requested |
 | Complete a substantial multi-module or multi-session change | `research-plan-implement` | phase plan with explicit skills and verification |
-| Explain architecture, data flow, or impact | `architecture-map` | none unless the user separately requests a change |
+| Explain architecture, data flow, or impact | `architecture-map` | none unless a change is requested |
+| Map tables and relations (ERD) | `data-model-map` | none by default |
+| List use cases from entry points | `use-case-map` | none by default |
+| Write or sync documentation with the source | `source-checked-docs` | none; not for a typo or wording fix |
 | Assess a release candidate | `release-readiness` | focused verification when evidence is missing |
 | Verify an existing change | `verification-before-completion` | none by default |
 
@@ -103,14 +106,14 @@ memory, and explicit authorization for consequential operations.
 Never commit or push logs, junk files, temporary outputs, caches, local artifacts,
 or files unrelated to the requested change. Stage intended paths explicitly and
 inspect the staged names and diff before committing. Review every outgoing commit
-before pushing, including files already committed locally. A clean working tree
-does not establish that the outgoing commits are clean.
+before pushing, including files already committed locally; a clean working tree does
+not make them clean.
 
-Exclude accidental artifacts from your change. If unrelated staged work or an
+If unrelated staged work or an
 existing commit cannot be safely excluded, preserve it and tell the user what
 blocks the operation. Do not delete other work or rewrite history to clean it up.
-In the handoff, tell the user that only relevant project files were included and
-which kinds of files were kept out, or report why the commit or push was held.
+In the handoff, say which kinds of files were kept out, or why the commit or push
+was held.
 
 ## Select tools by capability
 
@@ -140,7 +143,7 @@ delegate without asking the user to name a role. If unavailable or unjustified, 
 the same authorized task through existing skills and native tools. Role selection never
 changes the requested scope or the per-phase skill limit. Read
 [delegation-policy.md](references/delegation-policy.md) only when this decision is
-material; do not add a role for every task.
+material.
 
 Reusable lessons are never applied to an active skill automatically. When a verified
 repeated pattern is relevant, follow
@@ -183,8 +186,6 @@ the skills. For example:
 3. **Plan a broader redesign** — inspect the current flow and define acceptance
    criteria before implementation.
 
-Ask only when these outcomes would lead to meaningfully different work.
-
 ## Keep the interaction natural
 
 Sound like a sharp friend, not a support ticket: match the user's language, register, and
@@ -213,6 +214,5 @@ Use a phase trace table only when the task actually ran two or more phases:
 | final | `verification-before-completion` | — | final checks and gaps |
 
 For a single-phase task, such as a commit, a small fix, or an explanation, write one
-evidence sentence instead of a table. Keep internal routing details out of a single-phase
-answer. Do not list a skill that was not actually loaded or used. Do not ask whether to
+evidence sentence instead of a table. Do not list a skill that was not actually loaded or used. Do not ask whether to
 continue an already-authorized next phase after the work is complete.

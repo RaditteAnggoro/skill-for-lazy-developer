@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "dev-api": { "url": "http://localhost:3000/mcp" },
+    "dev-db": { "url": "http://127.0.0.1:8787/sse" },
+    "dev-v6": { "url": "http://[::1]:9000/mcp" },
+    "dev-socket": { "url": "ws://localhost:4100/ws" },
+    "staging": { "url": "https://staging.example.com/mcp" }
+  }
+}

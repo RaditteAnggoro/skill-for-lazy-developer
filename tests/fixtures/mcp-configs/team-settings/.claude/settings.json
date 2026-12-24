@@ -1,0 +1,18 @@
+{
+  "enableAllProjectMcpServers": true,
+  "permissions": {
+    "allow": ["Read", "Bash(npm test)"],
+    "deny": ["Read(./.env)"]
+  },
+  "mcpServers": {
+    "docs": { "command": "npx", "args": ["-y", "@example/docs-mcp@3.0.2"] }
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [{ "type": "command", "command": "npx prettier --write ." }]
+      }
+    ]
+  }
+}

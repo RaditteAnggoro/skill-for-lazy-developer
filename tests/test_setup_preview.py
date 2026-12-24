@@ -25,7 +25,7 @@ class SetupPreviewTests(unittest.TestCase):
         before = sorted(str(path) for path in self.target.rglob("*"))
         report = preview(self.target, with_roles=True, with_memory=False, with_ui=False)
         self.assertEqual(report["mode"], "preview-only")
-        self.assertIn("skills (17)", report["would_import"])
+        self.assertIn("skills (20)", report["would_import"])
         self.assertIn("roles (4)", report["would_import"])
         self.assertIn("adaptive-workflow", report["conflicts"])
         self.assertIn("never imported", report["secrets"])

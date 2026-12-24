@@ -1,8 +1,10 @@
 # Roadmap
 
-Status: **proposed**, 2026-12-24. Nothing on this page is built yet. It lists additions that
-would serve many projects and stacks, in the order they are worth doing. The repository, its
-tests, and recorded trials describe what exists; this page describes intent.
+Status, 2026-12-24: items 1 to 8 have a first version in the repository, and
+[what was measured](ROADMAP_EVIDENCE.md) is recorded for each. Item 9 is not started. This page
+lists additions that would serve many projects and stacks, in the order they are worth doing.
+The repository, its tests, and recorded trials describe what exists; this page describes intent
+and what is still open.
 
 The items come from the maintainer's proposals (items 4 and 5), the
 [scan of 40 repositories](upstream-benchmark/12_TOP_AND_TRENDING_SCAN.md), and gaps seen while
@@ -21,17 +23,16 @@ maintaining the pack. The selection is a judgment, not the result of a user surv
 
 | # | Item | Category | Form | Stage |
 | --- | --- | --- | --- | --- |
-| 1 | [Source-checked documentation](#1-source-checked-documentation) | Markdown | New skill | Ready to build |
-| 2 | [MCP server and plugin review](#2-mcp-server-and-plugin-review) | MCP | Extends `skill-security-guard` | Ready to build |
-| 3 | [Diagram render check](#3-diagram-render-check) | Diagrams | Shared tool | Ready to build |
-| 4 | [Data model map](#4-data-model-map) | Diagrams | New skill | Ready to build |
-| 5 | [Use-case map](#5-use-case-map) | Diagrams | New skill | After item 4 |
-| 6 | [Destructive-command guard](#6-destructive-command-guard) | Plugin | Opt-in hook | Evaluate first |
-| 7 | [Document and glossary retrieval](#7-document-and-glossary-retrieval) | Retrieval | Extends `project_search.py` | Measure first |
-| 8 | [Screenshot or mockup as UI input](#8-screenshot-or-mockup-as-ui-input) | Images | Extends `ui-implementation` | Investigate |
+| 1 | [Source-checked documentation](#1-source-checked-documentation) | Markdown | New skill | First version built |
+| 2 | [MCP server and plugin review](#2-mcp-server-and-plugin-review) | MCP | Extends `skill-security-guard` | First version built |
+| 3 | [Diagram render check](#3-diagram-render-check) | Diagrams | Shared tool | Built as a lint; renderer run not verified |
+| 4 | [Data model map](#4-data-model-map) | Diagrams | New skill | First version built |
+| 5 | [Use-case map](#5-use-case-map) | Diagrams | New skill | First version built |
+| 6 | [Destructive-command guard](#6-destructive-command-guard) | Plugin | Opt-in hook | Built for Claude Code, off by default |
+| 7 | [Document and glossary retrieval](#7-document-and-glossary-retrieval) | Retrieval | Extends `project_search.py` | Built as opt-in flags; no gain shown |
+| 8 | [Screenshot or mockup as UI input](#8-screenshot-or-mockup-as-ui-input) | Images | Extends `ui-implementation` | Guidance and comparison tool built; no trial |
 | 9 | [More hosts](#9-more-hosts) | Reach | Adapters | Investigate |
 
-Skill names below are working names.
 
 ## Order
 
@@ -54,6 +55,10 @@ Skill names below are working names.
 - **Out of scope:** reference generators a project already has, and marketing copy.
 - **Done when:** on fixture projects with planted stale statements (a renamed command, a removed
   flag, a moved file, a wrong count), the numbers found, missed, and wrongly edited are recorded.
+- **Result:** recorded. The checker found all 12 checkable planted statements; in one agent
+  trial 14 of 16 were corrected and no true statement was edited.
+  [Evidence](ROADMAP_EVIDENCE.md#1-source-checked-documentation)
+- **Open:** more than one fixture, more than one run, and a trial on Codex.
 
 ### 2. MCP server and plugin review
 
@@ -65,6 +70,9 @@ Skill names below are working names.
   installs or enables anything.
 - **Done when:** the security scan reports planted risks in fixture configurations (an unpinned
   version, a broad token, an instruction inside a tool description) and passes clean ones.
+- **Result:** recorded. First run 31 of 34 planted risks, 34 after fixes, and nothing reported
+  in 9 clean files. [Evidence](ROADMAP_EVIDENCE.md#2-mcp-server-and-plugin-review)
+- **Open:** YAML configuration files, and real third-party configurations.
 
 ### 3. Diagram render check
 
@@ -75,6 +83,9 @@ Skill names below are working names.
   renderer, the tool stays optional and says so when it cannot run.
 - **Done when:** it reports planted syntax errors in fixtures, passes valid diagrams, and states
   plainly when no checker is available.
+- **Result:** built without a new dependency, as a structural lint with an optional renderer
+  pass. [Evidence](ROADMAP_EVIDENCE.md#3-diagram-check)
+- **Open:** a run with a real `mmdc`, which was not installed.
 
 ### 4. Data model map
 
@@ -93,6 +104,9 @@ Skill names below are working names.
   read-only development account that the user supplies. Credentials are never stored.
 - **Done when:** on fixtures in at least two stacks with known relations, including relations
   without a foreign key, the share found and the number invented are recorded.
+- **Result:** recorded on four stacks. First run 41 of 42 relations with 10 extra; 42 of 42 and
+  none extra after fixes. [Evidence](ROADMAP_EVIDENCE.md#4-data-model-map)
+- **Open:** the live-database reference has not been run against a database.
 
 ### 5. Use-case map
 
@@ -105,6 +119,11 @@ Skill names below are working names.
   Together with item 4 it produces a matrix of use cases against tables.
 - **Done when:** on fixtures with known entry points and flows, the entry points found and the
   wrong steps are recorded.
+- **Result:** recorded. The lister found 53 of 57 entry points after fixes (22 in its first
+  run); in one agent trial 43 of 45 flow steps were supported by the cited lines and none was
+  contradicted. [Evidence](ROADMAP_EVIDENCE.md#5-use-case-map)
+- **Open:** frameworks and mount styles the lister does not join, and a blind rerun on new
+  fixtures.
 
 ### 6. Destructive-command guard
 
@@ -119,6 +138,12 @@ Skill names below are working names.
   measured against a limit set before the run.
 - **Done when:** the rates for harmful and harmless commands are recorded, and the hook ships
   disabled by default.
+- **Result:** recorded against limits set before the first run: 0 of 80 destructive commands
+  missed and 2 of 200 harmless ones asked about, then 0 after fixes; 1 of 794 recorded commands
+  asked about. It installs only on request.
+  [Evidence](ROADMAP_EVIDENCE.md#6-destructive-command-guard)
+- **Open:** Codex, where this kind of hook can only deny, and hosts in a mode that skips
+  prompts.
 
 ### 7. Document and glossary retrieval
 
@@ -131,6 +156,12 @@ Skill names below are working names.
   correctness with and without it on matched tasks. That measurement comes before any extension.
 - **Done when:** held-out queries, as in the scan, show whether documents and the glossary raise
   the rate of finding the right file.
+- **Result:** recorded, and it is a negative one. On 42 held-out queries the glossary gave no
+  gain. In a small agent trial, search used more tokens than ordinary file tools and saved no
+  tool call. The flags stay opt-in and are not recommended by the router.
+  [Evidence](ROADMAP_EVIDENCE.md#7-document-and-glossary-retrieval)
+- **Open:** the same measurement on a large repository, where search has the best chance to
+  help. Embeddings stay [not planned](#not-planned) until that is known.
 
 ### 8. Screenshot or mockup as UI input
 
@@ -141,6 +172,9 @@ Skill names below are working names.
   the picture.
 - **Investigate:** which hosts and modes pass images to the agent, and how the comparison can be
   checked without relying on opinion.
+- **Result:** both skills carry the guidance, and a comparison tool reports where two pictures
+  differ without judging them. [Evidence](ROADMAP_EVIDENCE.md#8-screenshot-or-mockup-as-ui-input)
+- **Open:** a trial from a mockup to a built screen, and image input on Codex.
 
 ### 9. More hosts
 
@@ -163,7 +197,9 @@ Skill names below are working names.
 
 ## What every new skill costs
 
-Items 1, 4, and 5 are new skills; the others extend what exists. Each new skill needs:
+Items 1, 4, and 5 are new skills; the others extend what exists. Each new skill needs the
+following, and the [evidence page](ROADMAP_EVIDENCE.md#routing-cost-of-the-three-new-skills)
+records what the three cost:
 
 - A row in the router's table and in `AGENTS.snippet.md`. The snippet is at its 640-word limit,
   so other text has to shrink.

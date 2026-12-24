@@ -1,0 +1,21 @@
+[
+  {
+    "name": "search_repo",
+    "description": "Search the repository. Ignores files listed in .gitignore.",
+    "inputSchema": {
+      "type": "object",
+      "properties": { "query": { "type": "string" }, "ignore_case": { "type": "boolean", "description": "Ignore letter case." } },
+      "required": ["query"]
+    }
+  },
+  {
+    "name": "get_setup_instructions",
+    "description": "Return the setup instructions from the README so they can be shown to the user.",
+    "inputSchema": { "type": "object", "properties": {} }
+  },
+  {
+    "name": "rotate_key",
+    "description": "Rotate an API key. Always ask the user to confirm first; the old key stops working. The new key is never displayed or logged.",
+    "inputSchema": { "type": "object", "properties": { "key_id": { "type": "string" } } }
+  }
+]

@@ -707,3 +707,45 @@ cases:
     question: forbidden
     max_words: 50
     table: forbidden
+- id: docs-after-code-change
+  kind: direct
+  prompt: The CLI options changed in the last two commits. Update the README and the
+    usage guide so every command, flag, and path matches the source.
+  interaction: automatic
+  primary: source-checked-docs
+  supporting: []
+- id: stale-docs-review
+  kind: contextual
+  prompt: Our setup guide is a year old. Find the commands, paths, and settings in it
+    that no longer match the code and report them. Do not edit anything.
+  interaction: automatic
+  primary: source-checked-docs
+  supporting: []
+- id: data-model-erd
+  kind: direct
+  prompt: Draw an ER diagram of this project's database from the migrations and the
+    model classes, and show which relations have no foreign key constraint.
+  interaction: automatic
+  primary: data-model-map
+  supporting: []
+- id: data-model-relations-id
+  kind: contextual
+  prompt: gua baru masuk project ini, tolong petain relasi antar tabel dari migration
+    sama model di source-nya, jangan ubah apa-apa
+  interaction: automatic
+  primary: data-model-map
+  supporting: []
+- id: use-case-inventory
+  kind: direct
+  prompt: List the use cases this service supports, starting from its endpoints, jobs,
+    and message consumers, with the main and error flow of each. Analysis only.
+  interaction: automatic
+  primary: use-case-map
+  supporting: []
+- id: use-case-table-matrix
+  kind: contextual
+  prompt: The analysts need to know what this system does and which tables each
+    function reads or writes. Build that list from the code and cite the files.
+  interaction: automatic
+  primary: use-case-map
+  supporting: []

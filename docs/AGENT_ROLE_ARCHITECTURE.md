@@ -3,7 +3,7 @@
 ## Separation
 
 - **Intent** is owned by `adaptive-workflow`.
-- **Method** is owned by the existing 17 skills.
+- **Method** is owned by the existing 20 skills.
 - **Tool capability** is selected by `tool-selection.md`.
 - **Role** is a provider-neutral advisory contract for bounded independent evidence.
 - **Evidence** is verified by existing verification and test infrastructure.

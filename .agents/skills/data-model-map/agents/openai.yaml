@@ -1,0 +1,6 @@
+interface:
+  display_name: "Data Model Map"
+  short_description: "Draw an ERD from schema, models, and SQL joins"
+  default_prompt: "Map this project's data model as an ER diagram with evidence for each relation, and list where the code and the schema differ."
+policy:
+  allow_implicit_invocation: true

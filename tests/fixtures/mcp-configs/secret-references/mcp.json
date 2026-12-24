@@ -1,0 +1,19 @@
+{
+  "mcpServers": {
+    "crm": {
+      "command": "npx",
+      "args": ["-y", "@example/crm-mcp@1.0.5", "--dsn", "postgres://app:${DB_PASSWORD}@db.internal.example/app"],
+      "env": {
+        "CRM_TOKEN": "${CRM_TOKEN}",
+        "CRM_SECRET": "$CRM_SECRET",
+        "CRM_API_KEY": "YOUR_API_KEY",
+        "CRM_PASSWORD": ""
+      }
+    },
+    "search": {
+      "type": "http",
+      "url": "https://search.example.com/mcp?api_key=${SEARCH_API_KEY}",
+      "headers": { "Authorization": "Bearer ${env:SEARCH_TOKEN}", "X-Api-Key": "<your-token>" }
+    }
+  }
+}

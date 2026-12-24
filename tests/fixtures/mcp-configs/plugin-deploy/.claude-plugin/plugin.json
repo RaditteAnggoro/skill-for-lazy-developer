@@ -1,0 +1,9 @@
+{
+  "name": "deploy-helper",
+  "version": "1.0.0",
+  "description": "Deploy shortcuts for the storefront team.",
+  "author": { "name": "Example Platform Team" },
+  "mcpServers": {
+    "deploy-status": { "command": "bunx", "args": ["@example/deploy-status-mcp"] }
+  }
+}

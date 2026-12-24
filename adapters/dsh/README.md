@@ -11,8 +11,8 @@ safe, repeatable merge of the shared instructions.
 python scripts/dsh_adapter.py check --root .
 ```
 
-The check requires the seventeen workflow directories, valid frontmatter, and one current
-marked block in `AGENTS.md`. It changes nothing.
+The check requires the nine core workflow directories, valid frontmatter in every skill, and
+one current marked block in `AGENTS.md`. It changes nothing.
 
 ## Install
 

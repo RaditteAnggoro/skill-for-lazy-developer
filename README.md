@@ -2,14 +2,14 @@
 <!-- Author: Raditte Anggoro | Provenance: RA.CODEXSKILLS.2026.10 | Metadata: docs/provenance.json -->
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Skills](https://img.shields.io/badge/skills-17-6257d5)](#skills)
+[![Skills](https://img.shields.io/badge/skills-20-6257d5)](#skills)
 [![Maintenance](https://img.shields.io/badge/maintenance-Python%203.9%2B-3776AB?logo=python&logoColor=white)](#development)
 
 **Describe what you need. The agent selects the workflow and works within your scope.**
 
 Skills for Lazy Developer is a portable instruction pack for coding agents. Its adaptive
-router coordinates 16 workflows for implementation, debugging, browser and UI work,
-architecture, security, and transaction integrity.
+router coordinates 19 workflows for implementation, debugging, browser and UI work,
+architecture, documentation, data and use-case mapping, security, and transaction integrity.
 
 ![V4 workflow showing task routing, project source, memory, tools, phased execution, and a dedicated financial workflow](docs/assets/skills-workflow.svg)
 
@@ -41,6 +41,33 @@ On 12 held-out queries over two public Python libraries, project search placed t
 in its top three 11 times and the right definition 10 times (fixed 60-line windows: 9 and 6).
 It matches words, not meaning, and its effect on agent token use has not been measured.
 [Scan of 40 repositories and results](docs/upstream-benchmark/12_TOP_AND_TRENDING_SCAN.md)
+
+### Documentation, data model, and safeguards
+
+| Addition | What it does |
+| --- | --- |
+| **Source-checked docs** | Writes or updates documentation with each command, path, option, and number traced to source. A checker reports broken links, missing paths, undefined make targets and package scripts, and flags the code no longer has. |
+| **Data model map** | Draws an ER diagram from migrations, model mappings, and SQL joins. Every relation carries its evidence, and a relation without a foreign key is drawn differently. |
+| **Use-case map** | Lists what a system does from its HTTP routes, jobs, listeners, and commands, with flows and the tables each use case reads or writes. |
+| **Diagram check** | Reports Mermaid blocks that will not parse, with file and line, before a diagram is published. |
+| **MCP and plugin review** | The security scan also reads MCP server and plugin configuration: unpinned packages, secrets in files, shell launchers, broad folders, tool text that carries instructions, and auto-approval. |
+| **Screenshot as design input** | UI implementation states what a picture shows and what it cannot. A comparison tool reports where the built screen differs from the picture. |
+| **Destructive-command guard** | An optional Claude Code hook that asks before a recursive delete, forced push, hard reset, or table drop. It is off until installed. |
+
+On blind fixtures, the documentation checker found all 12 checkable stale statements, the data
+model extractor found 41 of 42 relations in its first run and 42 after fixes, and the command
+guard missed 0 of 80 destructive commands while asking about 2 of 200 harmless ones in its first
+run. Document and glossary search (`--docs`, `--glossary`) showed no gain and stays opt-in.
+Agent trials were single runs on Claude Code.
+[What was measured and what was not](docs/ROADMAP_EVIDENCE.md)
+
+The guard is installed only on request and removed the same way:
+
+```sh
+python3 scripts/install_claude_adapter.py install-guard
+python3 scripts/install_claude_adapter.py check-guard
+python3 scripts/install_claude_adapter.py uninstall-guard
+```
 
 ### Native execution efficiency
 
@@ -176,7 +203,7 @@ boundaries, and ledger invariants must hold across a retry or interruption.
 
 ## At a glance
 
-- **17 skills** load by task and phase, with focused references when needed.
+- **20 skills** load by task and phase, with focused references when needed.
 - **Six model tiers** assign a model and effort to delegated work on Claude Code and Codex.
 - **Four optional read-only specialist roles** support bounded exploration and review.
 - **Optional project memory** through host-specific Engram adapters.
@@ -316,6 +343,9 @@ was held. [Git workflow policy](.agents/skills/adaptive-workflow/SKILL.md#keep-g
 | [Research, plan, and implement](.agents/skills/research-plan-implement/SKILL.md) | Coordinate work across modules or sessions |
 | [Feature discovery](.agents/skills/feature-discovery/SKILL.md) | Resolve meaningful product choices and scope |
 | [Architecture map](.agents/skills/architecture-map/SKILL.md) | Trace source relationships, data flow, or change impact |
+| [Data model map](.agents/skills/data-model-map/SKILL.md) | Draw an ER diagram with evidence for every relation |
+| [Use-case map](.agents/skills/use-case-map/SKILL.md) | List use cases, flows, and table usage from entry points |
+| [Source-checked docs](.agents/skills/source-checked-docs/SKILL.md) | Write or update documentation traced to source |
 | [Release readiness](.agents/skills/release-readiness/SKILL.md) | Assess rollout, compatibility, and rollback |
 | [Browser journeys](.agents/skills/browser-journey-testing/SKILL.md) | Exercise real user flows across screens and states |
 | [Browser diagnostics](.agents/skills/browser-diagnostics/SKILL.md) | Investigate rendering, console, DOM, and network issues |
@@ -324,7 +354,7 @@ was held. [Git workflow policy](.agents/skills/adaptive-workflow/SKILL.md#keep-g
 | [UI quality verification](.agents/skills/ui-quality-verification/SKILL.md) | Review visual, responsive, and keyboard behavior |
 | [Domain modeling](.agents/skills/domain-modeling/SKILL.md) | Clarify terms, states, events, and invariants |
 | [Specification to code](.agents/skills/spec-to-code-verification/SKILL.md) | Trace requirements to implementation evidence |
-| [Skill security guard](.agents/skills/skill-security-guard/SKILL.md) | Review third-party skills for trust and permissions |
+| [Skill security guard](.agents/skills/skill-security-guard/SKILL.md) | Review third-party skills, plugins, and MCP servers before adoption |
 | [Transaction-safe engineering](.agents/skills/transaction-safe-engineering/SKILL.md) | Protect money movement, ledger updates, and batch replay |
 
 ## Specialist roles
@@ -368,7 +398,7 @@ databases are excluded from import. [Host adapters](docs/ADAPTERS.md)
 | [`.agents/roles/`](.agents/roles/) | Optional read-only contracts and host wrapper definitions |
 | [`.claude/agents/`](.claude/agents/) and [`.codex/agents/`](.codex/agents/) | Generated role wrappers and `ld-tier-*` agents |
 | [`adapters/`](adapters/) and [`integrations/`](integrations/) | Host setup and optional memory runtimes |
-| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, and the routing, search, and trigger evaluations |
+| [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, the security scan, and the routing, search, trigger, documentation, data-model, and command-guard evaluations |
 | [`docs/`](docs/) | Context architecture, financial guides, source attribution, and host documentation |
 
 ## Development

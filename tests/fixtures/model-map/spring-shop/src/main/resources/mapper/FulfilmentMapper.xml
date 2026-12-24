@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.shop.repository.FulfilmentMapper">
+
+  <select id="findOpenOrders" resultType="map">
+    SELECT o.id, o.status, o.placed_at, c.email
+      FROM orders o, customers c
+     WHERE o.customer_id = c.id
+       AND o.status = #{status}
+     ORDER BY o.placed_at
+  </select>
+
+  <select id="findShipmentLines" resultType="map">
+    SELECT sl.id, sl.carrier, sl.tracking_no, i.quantity, p.sku, p.name
+      FROM shipment_lines sl
+      JOIN order_items i
+        ON i.order_id = sl.order_id
+       AND i.line_no = sl.line_no
+      JOIN products p ON p.id = i.product_id
+     WHERE sl.order_id = #{orderId}
+  </select>
+
+  <select id="findProductsByTag" resultType="map">
+    SELECT p.id, p.sku, p.name, p.price
+      FROM products p
+      JOIN product_tags pt ON pt.product_id = p.id
+      JOIN tags t ON t.id = pt.tag_id
+     WHERE t.label = #{label}
+  </select>
+
+  <insert id="insertShipmentLine">
+    INSERT INTO shipment_lines (order_id, line_no, carrier)
+    VALUES (#{orderId}, #{lineNo}, #{carrier})
+  </insert>
+
+  <update id="markShipped">
+    UPDATE shipment_lines
+       SET tracking_no = #{trackingNo}, shipped_at = now()
+     WHERE order_id = #{orderId}
+       AND shipped_at IS NULL
+  </update>
+
+  <delete id="deleteUnshipped">
+    DELETE FROM shipment_lines
+     WHERE order_id = #{orderId}
+       AND shipped_at IS NULL
+  </delete>
+</mapper>

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Source-Checked Docs"
+  short_description: "Write and update docs traced to the source"
+  default_prompt: "Update this documentation so every command, path, flag, and number matches the current source, and list what could not be verified."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,9 @@
+{
+  "name": "feedsync-docs",
+  "private": true,
+  "scripts": {
+    "docs:dev": "node site/build.js --watch",
+    "docs:build": "node site/build.js",
+    "docs:preview": "node site/build.js --serve"
+  }
+}
