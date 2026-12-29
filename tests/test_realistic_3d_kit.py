@@ -271,7 +271,7 @@ class GuideTests(unittest.TestCase):
 
     def test_scripts_are_named_and_parse(self):
         named = "".join(self.guides.values())
-        for path in sorted(SCRIPTS.iterdir()):
+        for path in sorted(p for p in SCRIPTS.iterdir() if p.is_file()):  # tests that import a script leave a __pycache__ folder
             with self.subTest(script=path.name):
                 self.assertIn(path.name, named)
                 if path.suffix == ".py":
