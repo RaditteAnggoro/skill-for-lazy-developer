@@ -1,0 +1,11 @@
+{
+  "name": "realistic-3d",
+  "description": "Three skills for lifelike 3D pictures, videos, buildings, and web scenes: direction, build, and verification. Adds three pinned MCP servers: Context7, Playwright, and Chrome DevTools.",
+  "author": {
+    "name": "Raditte Anggoro"
+  },
+  "repository": "https://github.com/RaditteAnggoro/skill-for-lazy-developer",
+  "license": "MIT",
+  "keywords": ["3d", "blender", "three-js", "rendering", "gltf"],
+  "skills": "./.agents/skills/"
+}

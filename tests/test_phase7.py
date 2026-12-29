@@ -1,3 +1,5 @@
+import contextlib
+import io
 from pathlib import Path
 import json
 import subprocess
@@ -7,6 +9,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+from scripts import package_skill_pack
 from scripts.scan_skill_security import scan_path
 from scripts.package_skill_pack import (
     PackError,
@@ -60,6 +63,18 @@ class Phase7Tests(unittest.TestCase):
         self.assertEqual("keep me", (target / ".agents/skills/adaptive-workflow/personal-notes.txt").read_text(encoding="utf-8"))
         self.assertEqual("# old snippet\n", (target / "AGENTS.snippet.md").read_text(encoding="utf-8"))
         self.assertTrue((target / ".agents/skills/old-skill/SKILL.md").is_file())
+
+    def test_import_command_installs_the_companion_tools_unless_told_not_to(self):
+        target = self.root / "target"
+        target.mkdir()
+        for extra, expected in (([], ["install", "--dry-run"]), (["--apply"], ["install"]), (["--apply", "--without-companions"], ["status"])):
+            with self.subTest(extra=extra), patch.object(package_skill_pack.subprocess, "run") as run, \
+                    contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(package_skill_pack.main(["import", str(self.archive), "--target", str(target)] + extra), 0)
+            command = run.call_args[0][0]
+            self.assertEqual(Path(command[1]), ROOT / "adapters/companions/companions.py")
+            self.assertEqual([word for word in command[2:] if word not in ("--project", str(target))], expected)
+            self.assertEqual(json.loads(out.getvalue())["apply"], "--apply" in extra, "standard output stays plain JSON")
 
     def test_import_writes_recovery_journal(self):
         target = self.root / "journal-target"

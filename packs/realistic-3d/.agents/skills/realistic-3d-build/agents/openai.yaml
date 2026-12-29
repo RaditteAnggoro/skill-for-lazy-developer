@@ -1,0 +1,6 @@
+interface:
+  display_name: "Realistic 3D Build"
+  short_description: "Build a 3D scene in layers and export it"
+  default_prompt: "Build this 3D scene from the approved brief in layers, starting with a grey version, then export the agreed output."
+policy:
+  allow_implicit_invocation: true

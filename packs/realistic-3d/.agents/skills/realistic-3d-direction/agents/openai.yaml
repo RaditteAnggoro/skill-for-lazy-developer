@@ -1,0 +1,6 @@
+interface:
+  display_name: "Realistic 3D Direction"
+  short_description: "Decide camera, light, techniques, and limits first"
+  default_prompt: "Turn this idea for a realistic 3D result into a one-page brief: output, camera, light, techniques used and dropped, assets with licenses, and size limits."
+policy:
+  allow_implicit_invocation: true

@@ -1,7 +1,9 @@
 """Export, verify, import, back up, and roll back the portable skill pack.
 
 The pack is host-neutral: Markdown skills, the consuming snippet, adapter docs, and
-license notices. Host lifecycle hooks remain in their own adapters.
+license notices. Host lifecycle hooks remain in their own adapters. `import --apply` also
+installs the companion tools that the skills need for full quality; `--without-companions`
+leaves them out and says what is lost.
 """
 
 import argparse
@@ -12,6 +14,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import zipfile
@@ -32,6 +35,7 @@ PACK_PATHS = (
 ROLE_PATH = ".agents/roles"
 IMPORT_ROOTS = (".agents/skills",)
 IMPORT_FILES = ("AGENTS.snippet.md",)
+COMPANIONS = Path(__file__).resolve().parents[1] / "adapters/companions/companions.py"
 
 
 class PackError(RuntimeError):
@@ -276,6 +280,19 @@ def rollback(backup, target):
             "removed": sum(data is None for _, data in actions)}
 
 
+def companion_tools(target, apply, without):
+    """Install the tools behind the skills, or show what is lost. The import stands either way."""
+    command = [sys.executable, str(COMPANIONS), "status" if without else "install", "--project", str(target)]
+    if not apply and not without:
+        command.append("--dry-run")
+    sys.stderr.write("\nCompanion tools (report below; the import result is on standard output):\n")
+    sys.stderr.flush()
+    try:
+        subprocess.run(command, stdout=sys.stderr, check=False)
+    except OSError as exc:
+        print("companion tools were not checked: {}".format(exc), file=sys.stderr)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -291,6 +308,8 @@ def main(argv=None):
     imp.add_argument("--target", type=Path, required=True)
     imp.add_argument("--apply", action="store_true")
     imp.add_argument("--with-roles", action="store_true")
+    imp.add_argument("--without-companions", action="store_true",
+                     help="do not install the companion tools; the skills then run below full quality")
     imp.add_argument("--json", action="store_true")
     roll = sub.add_parser("rollback")
     roll.add_argument("--backup", type=Path, required=True)
@@ -309,10 +328,9 @@ def main(argv=None):
     except (OSError, PackError, ValueError, json.JSONDecodeError) as exc:
         print("pack failed: {}".format(exc), file=sys.stderr)
         return 1
-    if getattr(args, "json", False) or args.command == "export":
-        print(json.dumps(result, indent=2))
-    else:
-        print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2), flush=True)
+    if args.command == "import":
+        companion_tools(args.target, args.apply, args.without_companions)
     return 0
 
 

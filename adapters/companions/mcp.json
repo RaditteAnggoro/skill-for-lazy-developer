@@ -1,0 +1,24 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@4.9.9"],
+      "startup_timeout_sec": 90
+    },
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.87", "--isolated"],
+      "startup_timeout_sec": 90
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@1.16.0", "--isolated", "--no-usage-statistics", "--no-performance-crux"],
+      "startup_timeout_sec": 90
+    },
+    "serena": {
+      "command": "uvx",
+      "args": ["--from", "serena-agent==2.1.0", "serena", "start-mcp-server", "--context", "ide", "--agent-interface", "tools", "--enable-web-dashboard", "false"],
+      "startup_timeout_sec": 90
+    }
+  }
+}

@@ -13,7 +13,7 @@ architecture, documentation, data and use-case mapping, security, and transactio
 
 ![V4 workflow showing task routing, project source, memory, tools, phased execution, and a dedicated financial workflow](docs/assets/skills-workflow.svg)
 
-[What's new in V4](#whats-new-in-v4) · [Quick start](#quick-start) · [How routing works](#how-routing-works) · [Skills](#skills) · [Specialist roles](#specialist-roles) · [Repository layout](#repository-layout)
+[What's new in V4](#whats-new-in-v4) · [Quick start](#quick-start) · [Full quality](#2-finish-the-setup-for-full-quality) · [How routing works](#how-routing-works) · [Skills](#skills) · [Specialist roles](#specialist-roles) · [Repository layout](#repository-layout)
 
 ## What's new in V4
 
@@ -208,20 +208,23 @@ boundaries, and ledger invariants must hold across a retry or interruption.
 - **Four optional read-only specialist roles** support bounded exploration and review.
 - **Optional project memory** through host-specific Engram adapters.
 - **Claude Code and Codex plugins** for use in every project.
+- **Companion tools installed by default:** four pinned MCP servers, three programs, and built-in
+  search. Without them the skills run below their full quality.
+- **One separate pack** for [realistic 3D](packs/realistic-3d/README.md).
 - **Portable installation** with a read-only preview, verified manifest, backup, and rollback.
 
 ## Quick start
 
-### Install for every project
+### 1. Install the plugin for every project
 
-**Claude Code** (skills and agents):
+**Claude Code** (skills, agents, and MCP servers):
 
 ```sh
 claude plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
 claude plugin install lazy-developer@lazy-developer
 ```
 
-**Codex** (skills):
+**Codex** (skills and MCP servers):
 
 ```sh
 codex plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
@@ -231,7 +234,45 @@ codex plugin add skill-for-lazy-developer@skills-lazy-local
 Codex plugins do not include the tier agents; [copy them separately](#adaptive-model-routing). Use either
 the plugin or copied skills on a host, not both, or every skill loads twice. No hook is installed.
 
-**Update** the plugin to the current revision:
+### 2. Finish the setup for full quality
+
+The skills are instructions; these tools give the agent its evidence. The plugin starts the four
+MCP servers by itself. A plugin cannot install programs, so run the setup once:
+
+- **Claude Code:** `/lazy-developer:setup`
+- **Codex:** start the plugin's setup after the installation
+- **From a clone**, for either host:
+
+  ```sh
+  python3 adapters/companions/companions.py install
+  ```
+
+The setup shows its plan, installs what is missing, and starts each tool once to prove that it
+works. It then prints your quality level: FULL when everything below is ready, otherwise REDUCED.
+
+> **Without these tools you do not get the full quality of the skills.** They still run, but they
+> use a weaker method and report what they could not check.
+
+| Companion | Type | You lose without it |
+| --- | --- | --- |
+| **Context7** | MCP server | Answers about library versions and options rely on what the model remembers, so a renamed or removed option is easier to miss. |
+| **Playwright** | MCP server | Pages are not opened or clicked through, so responsive, keyboard, and state checks stay unverified unless the project has its own browser tests. |
+| **Chrome DevTools** | MCP server | Console errors, failed requests, and performance traces must be collected by hand, so the cause of a browser fault is more often a guess. |
+| **Serena** | MCP server | Callers and implementations come from text search, which misses some of them in large or strongly typed projects. |
+| **ast-grep** | Program | Repeated code patterns are searched as text, so a large rename or rewrite needs more checking by hand. |
+| **Mermaid CLI** | Program | Diagrams are checked for common mistakes only; one that passes can still fail to draw. |
+| **pdftotext (Poppler)** | Program | PDF files are skipped by the documentation search, so requirements that exist only in a PDF are not found. |
+| **Project search** | Built in | Agents fall back to plain text search, which returns more files to read and no ranking. |
+
+The level counts available tools; the gain per tool has not been measured. GitHub access, a
+development database, and session memory also add evidence, but need your own account or decision.
+Versions are pinned, tools still ask for permission, and every server can be switched off on its
+own. Context7 sends library names and the question text to its service.
+[What gets installed, what leaves your machine, and how to undo it](adapters/companions/README.md)
+
+### 3. Update and check
+
+Update the plugin to the current revision:
 
 ```sh
 # Claude Code
@@ -242,9 +283,11 @@ claude plugin update lazy-developer@lazy-developer
 codex plugin marketplace upgrade skills-lazy-local
 ```
 
-Then open a new session. From a clone, check what each host loads, or search any project:
+Then open a new session. From a clone, check your quality level and what each host loads, or search
+any project:
 
 ```sh
+python3 adapters/companions/companions.py
 python3 .agents/skills/adaptive-workflow/scripts/doctor.py --project /path/to/your-project
 python3 .agents/skills/adaptive-workflow/scripts/project_search.py "retry after timeout" --root /path/to/your-project
 ```
@@ -262,16 +305,15 @@ You can also use the source ZIP.
 
 ### Install preview
 
-Preview what would be imported, conflicts, and missing host dependencies. Add the
-optional flags for specialist roles, project memory, or browser capabilities.
+Preview what would be imported, conflicts, your quality level, and what each missing companion
+tool costs you. Add the flags for specialist roles, project memory, or browser fixtures.
 
 ```sh
 python scripts/agent_setup_preview.py --target /path/to/your-project
 python scripts/agent_setup_preview.py --target /path/to/your-project --with-roles --with-memory --with-ui
 ```
 
-Engram, browser tools, and MCP connections are separate host capabilities. The preview
-identifies which dependencies the target already exposes. [Setup preview guide](docs/SETUP_PREVIEW.md)
+The preview changes nothing. [Setup preview guide](docs/SETUP_PREVIEW.md)
 
 ### Import the skills
 
@@ -281,7 +323,9 @@ python scripts/package_skill_pack.py verify dist/skill-pack.zip
 python scripts/package_skill_pack.py import dist/skill-pack.zip --target /path/to/your-project
 ```
 
-After reviewing the file plan, apply the import. The importer backs up files it replaces.
+After reviewing the plan, apply the import. The importer backs up files it replaces, then installs
+the [companion tools](#2-finish-the-setup-for-full-quality). Add `--without-companions` to leave
+them out; the importer then lists what you lose.
 
 ```sh
 python scripts/package_skill_pack.py import dist/skill-pack.zip --target /path/to/your-project --apply
@@ -357,6 +401,11 @@ was held. [Git workflow policy](.agents/skills/adaptive-workflow/SKILL.md#keep-g
 | [Skill security guard](.agents/skills/skill-security-guard/SKILL.md) | Review third-party skills, plugins, and MCP servers before adoption |
 | [Transaction-safe engineering](.agents/skills/transaction-safe-engineering/SKILL.md) | Protect money movement, ledger updates, and batch replay |
 
+**Realistic 3D** is a separate pack with three more skills for lifelike pictures, videos, maquettes,
+web scenes, and small games. Its guides name the technique, the values, and the check for each result,
+and its scripts build an example house with them. It is not part of the router.
+[Install and use it](packs/realistic-3d/README.md)
+
 ## Specialist roles
 
 One agent owns the task by default. When the host supports bounded, read-only delegation,
@@ -398,6 +447,8 @@ databases are excluded from import. [Host adapters](docs/ADAPTERS.md)
 | [`.agents/roles/`](.agents/roles/) | Optional read-only contracts and host wrapper definitions |
 | [`.claude/agents/`](.claude/agents/) and [`.codex/agents/`](.codex/agents/) | Generated role wrappers and `ld-tier-*` agents |
 | [`adapters/`](adapters/) and [`integrations/`](integrations/) | Host setup and optional memory runtimes |
+| [`adapters/companions/`](adapters/companions/) | Pinned MCP servers, their catalogue, and the installer for full quality |
+| [`packs/`](packs/) | Separate skill packs, installed on their own |
 | [`scripts/`](scripts/) | Setup preview, packager, scoped source index, financial source analysis, agent usage measurement, the security scan, and the routing, search, trigger, documentation, data-model, and command-guard evaluations |
 | [`docs/`](docs/) | Context architecture, financial guides, source attribution, and host documentation |
 

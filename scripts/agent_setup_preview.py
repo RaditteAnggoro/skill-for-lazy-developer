@@ -5,6 +5,7 @@ installer. Use package_skill_pack.py for the actual reviewed import.
 """
 
 import argparse
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -22,8 +23,20 @@ CHROME_PATHS = (
 )
 
 
+COMPANIONS = ROOT / "adapters/companions/companions.py"
+
+
 def which(name):
     return shutil.which(name)
+
+
+def companion_tools(target):
+    """Read-only survey of the tools that `import --apply` installs by default."""
+    spec = importlib.util.spec_from_file_location("companions", COMPANIONS)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    machine = module.Machine(project=target)
+    return module.survey(module.catalogue(), machine, machine.hosts())
 
 
 def target_state(target):
@@ -127,6 +140,7 @@ def preview(target, with_roles, with_memory, with_ui):
         "conflicts": conflicts,
         "skipped": skipped,
         "requirements": reqs,
+        "companions": companion_tools(target),
         "secrets": "never imported — credentials, .env, API keys, and Authorization headers are excluded",
         "missing_required": missing_required,
         "summary": {
@@ -158,6 +172,12 @@ def render(report):
         lines.append("  {} {} — {}".format(mark, item["name"], item["detail"]))
         if item["status"] == "missing":
             lines.append("      install/action: {}".format(item["install"]))
+    tools = report["companions"]
+    lines += ["", "Companion tools, installed by the import unless you pass --without-companions:",
+              "  Quality level now: {} ({} of {} ready)".format(tools["quality"].upper(), tools["ready"], tools["automatic"])]
+    for item in tools["companions"]:
+        if item["setup"] == "automatic" and item["status"] != "READY":
+            lines += ["  x {} — {}".format(item["title"], item["gives"]), "      without it: {}".format(item["loss"])]
     lines += ["", "Secrets: {}".format(report["secrets"]), "",
               "Summary: {} would import, {} conflict(s), {} skipped, {} required missing".format(
                   report["summary"]["would_import"], report["summary"]["conflicts"],

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts.agent_setup_preview import main, preview
+from scripts.agent_setup_preview import main, preview, render
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +30,16 @@ class SetupPreviewTests(unittest.TestCase):
         self.assertIn("adaptive-workflow", report["conflicts"])
         self.assertIn("never imported", report["secrets"])
         self.assertEqual(before, sorted(str(path) for path in self.target.rglob("*")))
+
+    def test_preview_names_what_is_lost_without_the_companion_tools(self):
+        with tempfile.TemporaryDirectory() as empty, patch.dict("os.environ", {"PATH": empty, "HOME": empty, "USERPROFILE": empty}):
+            report = preview(self.target, with_roles=False, with_memory=False, with_ui=False)
+        text = render(report)
+        self.assertIn("Quality level now: REDUCED", text)
+        lost = [item for item in report["companions"]["companions"] if item["setup"] == "automatic" and item["status"] != "READY"]
+        self.assertGreaterEqual(len(lost), 6)
+        for item in lost:
+            self.assertIn("without it: " + item["loss"], text)
 
     def test_cli_json_and_human_output(self):
         self.assertEqual(main(["--target", str(self.target), "--json"]), 0)

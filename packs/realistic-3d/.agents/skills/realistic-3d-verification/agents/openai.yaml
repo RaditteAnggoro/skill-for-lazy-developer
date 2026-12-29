@@ -1,0 +1,6 @@
+interface:
+  display_name: "Realistic 3D Verification"
+  short_description: "Find why 3D looks fake and measure its limits"
+  default_prompt: "Check this 3D result: name at most five findings with cause and fix, measure it against its limits, and give each publishing gate a status."
+policy:
+  allow_implicit_invocation: true

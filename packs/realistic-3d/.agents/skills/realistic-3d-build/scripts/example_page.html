@@ -1,0 +1,315 @@
+<!doctype html>
+<!-- The web scene and the small game of example_house.py. Put this file, web_kit.js, walk_kit.js, and
+the data folder in one place, run `npm install three@0.187.0` there, and serve it with frames.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Example house</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #54708f; color: #fff; font: 16px/1.4 system-ui, sans-serif; }
+  #stage, #stage > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #stage img { object-fit: cover; }
+  canvas { transition: opacity 0.5s; }
+  canvas.away { opacity: 0; transition-duration: 0.2s; }
+  @media (prefers-reduced-motion: reduce) { canvas, canvas.away { transition: none; } }
+  footer { position: absolute; inset: auto 0 0; padding: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: linear-gradient(transparent, rgb(0 0 0 / 0.65)); }
+  button { min-height: 44px; padding: 0 16px; border: 1px solid #fff; border-radius: 22px; background: rgb(0 0 0 / 0.55); color: #fff; font: inherit; }
+  button[aria-pressed="true"] { background: #fff; color: #111; }
+  button:focus-visible { outline: 3px solid #ffd166; outline-offset: 2px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage"><img src="data/poster.jpg" alt="A white two-storey house with a timber front, a terrace, and a garden in evening light"></div>
+<footer hidden>
+  <button data-view="front">Front</button>
+  <button data-view="pool">Pool</button>
+  <button data-view="terrace">Terrace</button>
+  <button data-view="room">Room</button>
+  <button data-view="walk">Walk</button>
+  <button id="speed" hidden>Measure speed</button>
+  <progress max="1" value="0" aria-label="Loading the house"></progress>
+  <span id="status" role="status">Loading</span>
+</footer>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import * as kit from './web_kit.js';
+import { Walker, controls, playthrough, solid } from './walk_kit.js';
+
+const [stage, status, bar] = ['#stage', '#status', 'progress'].map((name) => document.querySelector(name)), wish = new URLSearchParams(location.search);
+const say = (text) => { status.textContent = text; };
+const still = (text) => { document.querySelectorAll('button, progress').forEach((part) => { part.hidden = true; }); say(text); };
+document.querySelector('footer').hidden = false;
+
+async function start() {
+  const facts = await (await fetch('data/scene.json')).json(), { scale, bright, area } = facts;
+  const low = wish.get('quality') === 'low' || (wish.get('quality') !== 'high' && kit.isPhone());
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 1.5 : 2));
+  renderer.info.autoReset = false;
+  const names = ['house.glb', 'building.webp', 'inside.webp', 'ground.webp', 'building_colour.webp', 'inside_colour.webp', 'ground_colour.webp', 'around.webp', 'sky.webp', 'room.webp', 'colours.png', 'colours_room.png'];
+  const files = await kit.download(names.map((name) => `data/${name}`), (share) => { bar.value = share; });
+  const [model, building, inside, ground, walls, floor, turf, around, sky, hall] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(files[0]),
+    ...files.slice(1, 4).map((file) => kit.lightMap(file, scale)), ...files.slice(4, 7).map(kit.colourMap),
+    kit.panorama(files[7], bright), kit.panorama(files[8], bright, true), kit.panorama(files[9], bright),
+  ]);
+
+  // Every group of the model gets its light in its own way
+  let sheet;
+  const unseen = []; // too small, or behind something, for the picture in the water
+  const outside = { sun: facts.sun, shade: sky.userData.shade }; // where the sun stands, and the light of the sky alone
+  const fine = ({ name }) => ({ ...facts.grain[name.split('.')[0]], ...outside, gaps: name.startsWith('lawn') ? 0.85 : 0 });
+  const scene = new THREE.Scene(), maps = { building: [building, walls], inside: [inside, floor], ground: [ground, turf] };
+  Object.assign(scene, { environment: around, background: sky });
+  model.scene.traverse((part) => {
+    if (!part.isMesh) return;
+    const { material } = part, group = part.parent === model.scene ? part.name : part.parent.name;
+    const small = group === 'furniture' || group.startsWith('indoor');
+    if (maps[group]) part.material = kit.grain(kit.bake(material, ...maps[group]), fine(material));
+    else if (group === 'glass') part.material = kit.glass(around, facts.probe, facts.room);
+    else if (group === 'lamps') part.material = kit.glow(material, facts.exposure);
+    else if (group === 'water') sheet = part;
+    else {
+      part.material = material.map ? kit.leaves(material, scale) : kit.grain(kit.cornerLit(material, scale, outside), fine(material));
+      if (small || (low && group === 'plants')) unseen.push(part);
+    }
+    if (small || group === 'inside') kit.mirrors(part.material, hall);
+  });
+  scene.add(model.scene);
+  const { views } = facts, lawn = kit.grass({ dense: low ? 105 : 210, area, avoid: facts.avoid, map: ground, ...outside });
+  lawn.visible = wish.get('grass') !== '0';
+  const pool = kit.water(sheet, { size: low ? 512 : 1024, hide: [...unseen, lawn] });
+  sheet.visible = false;
+  scene.add(lawn, pool);
+  kit.haze(scene, sky.userData.horizon);
+  const air = scene.fog.density;
+
+  // Fixed views, drawn only when something changes. From each one the visitor may turn, within limits:
+  // nearest, farthest, degrees to each side, and a box that keeps the camera out of walls and hedges
+  const garden = [[-13, 0.4, -9.5], [10.2, 14, 14.5]], indoors = [[-4.2, 0.5, -6.2], [4.2, 2.6, -0.6]];
+  const limits = { front: [8, 20, 55, garden], pool: [6, 20, 60, garden], terrace: [2.5, 12, 50, garden], room: [0.6, 6, 180, indoors] };
+  const canvas = renderer.domElement, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let now = views.front, box = garden, camera = kit.photoCamera({ ...now, size: facts.size });
+  const composer = await kit.finish(renderer, scene, camera, files.slice(10), facts.table);
+  files.forEach((file) => URL.revokeObjectURL(file));
+  const hand = new THREE.PerspectiveCamera(), turning = new OrbitControls(hand, canvas), corner = new THREE.Vector3();
+  Object.assign(turning, { enabled: false, enableDamping: true, dampingFactor: 0.08, enablePan: false, rotateSpeed: 0.5, minPolarAngle: 0.5, maxPolarAngle: 1.75 });
+  const draw = () => {
+    if (turning.enabled) { // the hand turns a camera that nobody sees; ours follows, stays in its box, and keeps its verticals
+      turning.update();
+      now = { ...now, eye: corner.copy(hand.position).clamp(new THREE.Vector3(...box[0]), new THREE.Vector3(...box[1])).toArray() };
+      kit.aim(camera, now.eye, now.target);
+    }
+    renderer.info.reset();
+    composer.render();
+  };
+  const use = (next) => { camera = composer.passes[0].camera = next; };
+  const redraw = kit.onDemand(draw, 40);
+  turning.addEventListener('change', redraw);
+  const place = (size = [innerWidth, innerHeight]) => {
+    use(kit.photoCamera({ ...now, size }));
+    composer.look(now);
+    scene.fog.density = now.table ? 0 : air; // the haze has the light of the garden, far too much for a room
+  };
+  const fit = () => {
+    const size = [innerWidth, innerHeight];
+    renderer.setSize(...size);
+    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setSize(...size);
+    if (camera === player) Object.assign(player, { aspect: size[0] / size[1], fov: size[0] < size[1] ? 75 : 60 }).updateProjectionMatrix();
+    else place(size);
+    redraw();
+  };
+  const mix = (a, b, share) => (Array.isArray(a) ? a.map((value, axis) => value + (b[axis] - value) * share) : a + (b - a) * share);
+  let trip = 0;
+  const arrive = (name) => {
+    const [near, far, sideways, space] = limits[name], from = Math.atan2(now.eye[0] - now.target[0], now.eye[2] - now.target[2]), side = THREE.MathUtils.degToRad(sideways);
+    box = space;
+    hand.position.set(...now.eye);
+    turning.target.set(...now.target);
+    Object.assign(turning, { minDistance: near, maxDistance: far, minAzimuthAngle: sideways < 180 ? from - side : -Infinity, maxAzimuthAngle: sideways < 180 ? from + side : Infinity, enabled: true });
+    redraw();
+  };
+  const travel = (name) => {
+    const from = now, goal = views[name], mine = trip += 1, begin = performance.now();
+    turning.enabled = false;
+    if (from.table !== goal.table) { // between garden and room: a cut, not a flight through the wall
+      canvas.classList.add('away');
+      setTimeout(() => {
+        canvas.classList.remove('away');
+        if (mine !== trip) return;
+        now = goal;
+        place();
+        arrive(name);
+      }, calm() ? 0 : 200);
+      return;
+    }
+    const step = () => {
+      if (mine !== trip) return; // another button was pressed
+      const share = calm() ? 1 : Math.min(1, (performance.now() - begin) / 1100), done = 1 - (1 - share) ** 3;
+      now = Object.fromEntries(Object.keys(goal).map((key) => [key, mix(from[key], goal[key], done)]));
+      place();
+      draw();
+      if (share < 1) requestAnimationFrame(step);
+      else arrive(name);
+    };
+    step();
+  };
+
+  // Time for one picture, whether or not anybody can see the page
+  const measure = (count = 40) => {
+    const gl = renderer.getContext(), pixel = new Uint8Array(4), from = performance.now();
+    for (let frame = 0; frame < count; frame += 1) { draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); }
+    const { triangles, calls } = renderer.info.render;
+    return { milliseconds: (performance.now() - from) / count, triangles, calls, textures: renderer.info.memory.textures };
+  };
+
+  // Speed on this device: three seconds of turning. The button shows with ?speed in the address
+  const speed = async (seconds = 3) => {
+    const gaps = [], [x, y, z] = now.eye.map((value, axis) => value - now.target[axis]);
+    turning.enabled = false;
+    await new Promise((done) => {
+      const begin = performance.now();
+      let before = begin;
+      const step = () => {
+        const time = performance.now(), share = (time - begin) / seconds / 1000, angle = 0.3 * Math.sin(share * 2 * Math.PI);
+        gaps.push(time - before);
+        before = time;
+        kit.aim(camera, [now.target[0] + x * Math.cos(angle) + z * Math.sin(angle), now.eye[1], now.target[2] + z * Math.cos(angle) - x * Math.sin(angle)], now.target);
+        draw();
+        if (share < 1) requestAnimationFrame(step);
+        else done();
+      };
+      requestAnimationFrame(step);
+    });
+    const one = measure(5), perSecond = Math.round(gaps.length / seconds);
+    turning.enabled = true;
+    redraw();
+    gaps.sort((a, b) => a - b);
+    return { ...one, perSecond, slow: Math.round(gaps[Math.floor(0.95 * gaps.length)]), held: perSecond < 10 && one.milliseconds < 50, width: canvas.width, height: canvas.height };
+  };
+  const button = document.querySelector('#speed');
+  button.hidden = !wish.has('speed');
+  button.addEventListener('click', async () => {
+    if (!turning.enabled) return;
+    const { perSecond, slow, held, milliseconds, triangles, calls, width, height } = await speed();
+    say(`${held ? 'The browser holds back a window that is covered or hidden. Bring it to the front' : `${perSecond} pictures per second, 95% within ${slow} ms`}. One takes ${milliseconds.toFixed(1)} ms, ${triangles.toLocaleString()} triangles, ${calls} draws, ${width} × ${height}`);
+  });
+
+  // The game: walk to five lights. Simple boxes in Blender's axes stand for walls, terrace, and a tree
+  const blocks = new THREE.Group();
+  for (const [[x1, y1, z1], [x2, y2, z2]] of [
+    [[-60, -60, -1], [60, 60, 0]], [[-5, -2.7, 0], [5, 0, 0.12]], [[-3.2, -3.1, 0], [-0.8, -2.7, 0.06]], [[-5.03, -0.02, 0], [5, 7, 2.88]],
+    [[-9.35, -7.75, 0], [-3.35, -4.45, 0.035]], [[-9, -7.4, 0], [-3.7, -4.8, 1.2]],
+    [[-14, 10, 0], [14, 10.3, 2.1]], [[10.5, -15, 0], [10.8, 10, 2.1]], [[-13.6, -15, 0], [-13.3, 10, 2.1]], [[-14, -15.3, 0], [14, -15, 2.1]], [[6.85, -2.75, 0], [7.15, -2.45, 3]],
+  ]) {
+    const block = new THREE.Mesh(new THREE.BoxGeometry(x2 - x1, z2 - z1, y2 - y1));
+    block.position.set((x1 + x2) / 2, (z1 + z2) / 2, -(y1 + y2) / 2);
+    blocks.add(block);
+  }
+  const world = solid(blocks), begin = [-2, 0, 13], places = [[-2, 0.12, 1.4], [4.6, 0.12, 2.1], [6, 0, -8.6], [-6.6, 0, -8.6], [-10.4, 0, 6.1]];
+  const route = [places[0], places[1], [6, 0, -2], places[2], places[3], [-10.9, 0, -3.5], places[4], [-10.4, 0, 9.5], begin];
+  const player = new THREE.PerspectiveCamera(60, 1, 0.05, 2000), walker = new Walker(world, begin), keys = controls(canvas, walker);
+  const marks = places.map(([x, y, z]) => {
+    const mark = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.9, 1) }));
+    mark.position.set(x, y + 1.1, z);
+    mark.visible = false;
+    scene.add(mark);
+    return mark;
+  });
+  let last = 0, found = new Set();
+  const play = (time) => {
+    walker.move((time - last) / 1000, keys());
+    last = time;
+    walker.see(player);
+    pool.material.uniforms.time.value = time / 1000;
+    marks.forEach((mark, index) => {
+      if (found.has(index) || Math.hypot(mark.position.x - walker.feet.x, mark.position.z - walker.feet.z) > 0.9) return;
+      found.add(index);
+      mark.visible = false;
+      say(found.size === marks.length ? 'All five lights found' : `${found.size} of ${marks.length} lights found`);
+    });
+    draw();
+  };
+
+  const show = (name) => {
+    for (const other of document.querySelectorAll('[data-view]')) other.setAttribute('aria-pressed', other.dataset.view === name);
+    const walks = keys.on = name === 'walk';
+    trip += 1;
+    renderer.setAnimationLoop(null);
+    if (!walks) {
+      document.exitPointerLock?.();
+      marks.forEach((mark) => { mark.visible = false; });
+      say('');
+      return travel(name);
+    }
+    turning.enabled = false;
+    composer.look(views.front);
+    scene.fog.density = air;
+    found = new Set();
+    walker.reset();
+    marks.forEach((mark) => { mark.visible = true; });
+    say('Find five lights. Keys WASD or arrows, click to look around; on a phone the left half walks, the right half looks');
+    use(player);
+    fit();
+    last = performance.now();
+    renderer.setAnimationLoop(play);
+  };
+  document.querySelectorAll('[data-view]').forEach((other) => other.addEventListener('click', () => { show(other.dataset.view); other.blur(); }));
+  canvas.addEventListener('webglcontextlost', () => {
+    renderer.setAnimationLoop(null);
+    trip += 1;
+    canvas.remove(); // the photo is still behind it
+    still('3D stopped. This is a rendered picture.');
+  });
+  addEventListener('resize', fit);
+  canvas.className = 'away';
+  stage.append(canvas);
+  bar.hidden = true;
+  fit();
+  show('front');
+  draw();
+  requestAnimationFrame(() => canvas.classList.remove('away')); // the photo turns into the scene
+
+  // For tests and for video, from the console or a script
+  return {
+    ready: true, low, scene,
+    bot: () => playthrough(new Walker(world, begin), route),
+    size(width, height, ratio = 1) { // from now on the page follows neither the window nor its own animations
+      removeEventListener('resize', fit);
+      renderer.setAnimationLoop(null);
+      trip += 1;
+      turning.enabled = false;
+      renderer.setPixelRatio(ratio);
+      renderer.setSize(width, height, false);
+      composer.setPixelRatio(ratio);
+      composer.setSize(width, height);
+      place([width, height]);
+      draw();
+      return canvas;
+    },
+    view(name) { now = views[name]; return this; },
+    speed, measure,
+    clip(options) {
+      const from = [[-8.4, 1.6, 13.4], [0.2, 2.7, 0]], to = [[-6, 1.6, 11.6], [0.6, 2.7, 0]], ease = (share) => share * share * (3 - 2 * share);
+      this.size(...(options.size ?? [1080, 1920]));
+      const film = kit.photoCamera({ eye: from[0], target: from[1], lens: 24, size: options.size ?? [1080, 1920] });
+      use(film);
+      return kit.record(canvas, (seconds, share) => { pool.material.uniforms.time.value = seconds; kit.aim(film, mix(from[0], to[0], ease(share)), mix(from[1], to[1], ease(share))); draw(); }, options);
+    },
+  };
+}
+
+start().then((example) => { window.example = example; }, (error) => {
+  console.error(error);
+  still('3D is not available here. This is a rendered picture.');
+  window.example = { ready: false, error: String(error) };
+});
+</script>
+</body>
+</html>

@@ -8,7 +8,13 @@
     {
       "name": "lazy-developer",
       "source": "./",
-      "description": "Twenty development workflows with adaptive routing, six model tiers, and local project search.",
+      "description": "Twenty development workflows with adaptive routing, six model tiers, and local project search. Starts four pinned MCP servers; run /lazy-developer:setup once to reach the full quality level.",
+      "category": "development"
+    },
+    {
+      "name": "realistic-3d",
+      "source": "./packs/realistic-3d",
+      "description": "Three skills for lifelike 3D pictures, videos, buildings, and web scenes: direction, build, and verification. Adds three pinned MCP servers: Context7, Playwright, and Chrome DevTools.",
       "category": "development"
     }
   ]

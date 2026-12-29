@@ -13,7 +13,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 PATHS = (
     ".agents/skills", ".agents/roles", ".github", "docs", "scripts", "tests",
-    "adapters", "integrations", ".codex", ".claude", ".codex-plugin/plugin.json",
+    "adapters", "integrations", "packs", ".codex", ".claude", ".codex-plugin/plugin.json",
     ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json", ".agents/plugins/marketplace.json",
     "AGENTS.md", "AGENTS.snippet.md", "README.md", "LICENSE", "NOTICE.md",
     "THIRD_PARTY_NOTICES.md", "CITATION.cff", "VERSION",

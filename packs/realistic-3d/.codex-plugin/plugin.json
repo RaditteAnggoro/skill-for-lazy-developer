@@ -1,0 +1,21 @@
+{
+  "name": "realistic-3d",
+  "version": "0.1.0",
+  "description": "Three skills for lifelike 3D pictures, videos, buildings, and web scenes: direction, build, and verification.",
+  "author": {
+    "name": "Raditte Anggoro"
+  },
+  "repository": "https://github.com/RaditteAnggoro/skill-for-lazy-developer",
+  "license": "MIT",
+  "skills": "./.agents/skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Realistic 3D",
+    "shortDescription": "Direction, build, and checks for lifelike 3D",
+    "longDescription": "Settles what a realistic 3D result needs, builds it in the right order, and checks why it looks fake and whether it may be published. Adds three pinned MCP servers.",
+    "developerName": "Raditte Anggoro",
+    "category": "Developer Tools",
+    "capabilities": ["Read", "Write"],
+    "defaultPrompt": ["Settle the look of a realistic 3D scene before we build", "Our render looks fake, find out why"]
+  }
+}

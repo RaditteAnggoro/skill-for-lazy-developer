@@ -1,6 +1,6 @@
 {
   "name": "lazy-developer",
-  "description": "Twenty development workflows with adaptive routing, six model tiers, and local project search.",
+  "description": "Twenty development workflows with adaptive routing, six model tiers, and local project search. Starts four pinned MCP servers; run /lazy-developer:setup once to reach the full quality level.",
   "author": {
     "name": "Raditte Anggoro"
   },
@@ -15,7 +15,8 @@
     "code-review",
     "search"
   ],
-  "skills": "./.agents/skills/",
+  "skills": ["./.agents/skills/", "./adapters/companions/setup"],
+  "mcpServers": "./adapters/companions/mcp.json",
   "agents": [
     "./.claude/agents/ld-codebase-explorer.md",
     "./.claude/agents/ld-financial-integrity-reviewer.md",

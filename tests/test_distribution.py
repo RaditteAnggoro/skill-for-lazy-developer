@@ -24,20 +24,30 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(codex["version"], version)
         # Claude Code compares versions on update. A fixed number hides new commits, so it uses the commit instead.
         self.assertNotIn("version", claude)
-        self.assertNotIn("version", read(".claude-plugin/marketplace.json")["plugins"][0])
-        self.assertEqual([p["name"] for p in read(".claude-plugin/marketplace.json")["plugins"]], [claude["name"]])
+        store = read(".claude-plugin/marketplace.json")
+        self.assertEqual([p["name"] for p in store["plugins"]], [claude["name"], "realistic-3d"])
+        for entry in store["plugins"]:
+            self.assertNotIn("version", entry)
+            manifest = read(Path(entry["source"], ".claude-plugin/plugin.json"))
+            self.assertEqual((manifest["name"], "version" in manifest), (entry["name"], False))
         market = read(".agents/plugins/marketplace.json")
-        self.assertEqual([p["name"] for p in market["plugins"]], [codex["name"]])
+        self.assertEqual([p["name"] for p in market["plugins"]], [codex["name"], "realistic-3d"])
+        for entry in market["plugins"]:
+            manifest = read(Path(entry["source"]["path"], ".codex-plugin/plugin.json"))
+            self.assertEqual((manifest["name"], manifest["version"]), (entry["name"], version))
         # Existing Codex installs refer to this marketplace by name, and the README quotes it.
         self.assertEqual(market["name"], "skills-lazy-local")
         self.assertIn("{}@{}".format(codex["name"], market["name"]), (ROOT / "README.md").read_text(encoding="utf-8"))
 
     def test_claude_plugin_ships_every_skill_and_generated_agent(self):
         manifest = read(".claude-plugin/plugin.json")
-        self.assertEqual((ROOT / manifest["skills"]).resolve(), SKILLS.resolve())
+        core, *more = manifest["skills"]
+        self.assertEqual((ROOT / core).resolve(), SKILLS.resolve())
+        self.assertEqual(more, ["./adapters/companions/setup"])  # /lazy-developer:setup, started by the user only
         expected = sorted("./" + p.relative_to(ROOT).as_posix() for p in (ROOT / ".claude/agents").glob("ld-*.md"))
         self.assertEqual(manifest["agents"], expected)
-        self.assertNotIn("hooks", manifest)  # hooks stay opt-in
+        for path in (".claude-plugin", ".codex-plugin", "packs/realistic-3d/.claude-plugin", "packs/realistic-3d/.codex-plugin"):
+            self.assertNotIn("hooks", read(Path(path, "plugin.json")), "hooks stay opt-in")
 
 
 class DoctorTests(unittest.TestCase):

@@ -21,6 +21,8 @@ STANDALONE = (
     "tests/ui/",
     # Developer evidence is intentionally not linked from the public README.
     "docs/VALIDATION.md",
+    # Sample tasks for a paid evaluation, read by `claude plugin eval` and by test_realistic_3d_pack.
+    "packs/realistic-3d/evals/",
 )
 
 

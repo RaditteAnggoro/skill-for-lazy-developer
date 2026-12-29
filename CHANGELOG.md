@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Companion tools are installed by default.** Both plugins start four pinned MCP servers (Context7,
+  Playwright, Chrome DevTools, and Serena). `/lazy-developer:setup`, the Codex setup, or
+  [`companions.py install`](adapters/companions/README.md) adds ast-grep, the Mermaid CLI, and
+  `pdftotext`, starts each tool once, and prints the quality level: FULL or REDUCED. The README, the
+  setup preview, and the installer say what is lost without each tool.
+  `package_skill_pack.py import --apply` installs them, too; `--without-companions` leaves them out.
+  Servers that you configured stay as they are, and `companions.py remove` undoes the rest.
+- **New separate pack: [realistic 3D](packs/realistic-3d/README.md).** Three skills for direction, build,
+  and verification, with eleven technique guides: photo, video, maquette, web scene, light baking,
+  small game, assets, detailing, glass and water, other subjects, and the recipe behind all of them. The
+  techniques are also code: kits for Blender and three.js, one example house that uses them, and
+  checks for model size, asset rights, and clips. The core skills and the router are unchanged.
 - Add three skills, each with a script and a blind fixture: `source-checked-docs` (documentation
   traced to source, with a checker for links, paths, make targets, package scripts, and flags),
   `data-model-map` (an ER diagram from migrations, model mappings, and SQL joins, with evidence per

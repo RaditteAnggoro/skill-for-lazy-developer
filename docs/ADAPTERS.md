@@ -11,7 +11,8 @@ without an adapter and what each host needs.
 | Workflow content (`SKILL.md`) | Yes | Yes, when loaded | Yes |
 | Project instructions | `AGENTS.md` | `CLAUDE.md` and host configuration | `AGENTS.md` or `CLAUDE.md` |
 | Project skill discovery | `.agents/skills` | Requires a Claude skill/plugin path | `.agents/skills` is a default root |
-| Install for every project | Plugin marketplace (skills); copy `ld-tier-*` agents once | Plugin marketplace (skills and agents) | Not verified |
+| Install for every project | Plugin marketplace (skills and four MCP servers); copy `ld-tier-*` agents once | Plugin marketplace (skills, agents, and four MCP servers) | Not verified |
+| [Companion tools](../adapters/companions/README.md) | Servers start with the plugin; the plugin's setup adds the programs | Servers start with the plugin; `/lazy-developer:setup` adds the programs | Not installed by this repository |
 | UI metadata | `agents/openai.yaml` | Not used | Ignored |
 | Adaptive routing corpus | Shared | Shared, but re-evaluate | Shared plus DSH overlay |
 | Persistent memory | Phase 3 Codex adapter | Phase 3 Claude adapter | Engram MCP + DSH lifecycle plugin |
@@ -50,9 +51,10 @@ A check mark for "workflow content" means the instructions are portable. It does
 mean a host automatically discovers every file or provides the same tools.
 
 The shared [tool-selection policy](../.agents/skills/adaptive-workflow/references/tool-selection.md)
-uses capabilities rather than host-specific MCP names. Each host must expose and
-authenticate its own tools; the portable pack neither installs nor configures them.
-Fallback and security instructions are portable guidance, not a runtime guarantee.
+uses capabilities rather than host-specific MCP names. For Codex and Claude Code, the plugin and
+the portable import install the [companion tools](../adapters/companions/README.md) by default and
+say what the skills lose without them. The host still asks for permission, and accounts and sign-in
+stay with the user. Fallback and security instructions are portable guidance, not a runtime guarantee.
 Live MCP invocation and cross-host model adherence require separate verification.
 
 ## Portable skill layer
@@ -66,7 +68,8 @@ python scripts/package_skill_pack.py import dist/skill-pack.zip --target /path/t
 
 The pack contains skills, UI metadata, the consuming snippet, adapter docs, and license
 notices. It verifies file hashes, rejects traversal/duplicate paths, backs up replaced
-files, and supports rollback. See [PORTABLE_PACK.md](PORTABLE_PACK.md). The portable layer
+files, and supports rollback. `import --apply` also installs the companion tools unless
+`--without-companions` is given. See [PORTABLE_PACK.md](PORTABLE_PACK.md). The portable layer
 does not install hooks, trust hooks, or copy credentials.
 
 ## Codex / OpenAI

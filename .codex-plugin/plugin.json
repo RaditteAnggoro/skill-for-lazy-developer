@@ -6,10 +6,12 @@
   "repository": "https://github.com/RaditteAnggoro/skill-for-lazy-developer",
   "license": "MIT",
   "skills": "./.agents/skills/",
+  "mcpServers": "./adapters/companions/mcp.json",
+  "onboardingSkill": "./adapters/companions/setup/SKILL.md",
   "interface": {
     "displayName": "Skills for Lazy Developer",
     "shortDescription": "Development skills selected for your task",
-    "longDescription": "A collection of development workflows for debugging, design, verification and planning.",
+    "longDescription": "A collection of development workflows for debugging, design, verification and planning. Starts four pinned MCP servers; run its setup once to reach the full quality level.",
     "developerName": "Raditte Anggoro",
     "category": "Developer Tools",
     "capabilities": ["Read", "Write"],
