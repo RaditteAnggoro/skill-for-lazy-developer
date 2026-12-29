@@ -24,8 +24,8 @@
   numbers, the limits of each tool, and what was not run.
 - Add a [roadmap](docs/ROADMAP.md) of proposed skills and tools for general use.
 - Add a `risk` suite to the routing evaluation: three harder financial, security, and migration tasks
-  and a decision rule for the Codex risk floor, set before any run. At `low`, 8 of the first 9 runs
-  were correct; the `high` runs are pending.
+  and a decision rule for the Codex risk floor, set before any run. `low` was correct
+  in 8 of 9 runs and `high` in 15 of 15, so the floor stays at `high`. `xhigh` was not run.
 - Lower the Codex risk floor and `architect` tier from `xhigh` to `high`, after an evaluation in which
   `xhigh` used 1.7 times the tokens without better results. `critical` and Claude Code keep `xhigh`.
 - Warn when a Codex session at `low` or `medium` effort handles financial, security, data-integrity, or

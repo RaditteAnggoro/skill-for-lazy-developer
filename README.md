@@ -142,7 +142,7 @@ evaluation. An overall token saving has not been shown, so none is claimed.
 | Does the router pick the expected tier? | One trial per case | In 8 of 10 cases. [Validation](docs/VALIDATION.md#model-routing-tiers-live-wp13) |
 | Do simple tasks need `high` effort? | Codex, 42 runs, on an older model | No. `low` was correct as often and used 15% fewer tokens. [Baseline](docs/adaptive-model-routing/BASELINE.md) |
 | Do the tiers save tokens on harder tasks? | Codex, 81 runs | Not clearly. Every run was correct at every effort. After the Codex risk floor was lowered to `high`, the same data shows 3% fewer tokens than always using `high`, which misses the adoption rule. [Evaluation](docs/adaptive-model-routing/EVALUATION.md#result) |
-| Is `high` enough for financial, security, and migration work on Codex? | Codex, 9 runs so far, all at `low` | In progress. `low` was correct in 8 of 9 runs, and the ninth left an access bug. The `high` runs come next. [Risk suite](docs/adaptive-model-routing/EVALUATION.md#risk-suite-for-the-codex-floor-wp34-in-progress) |
+| Is `high` enough for financial, security, and migration work on Codex? | Codex, 24 runs on three synthetic tasks | On these tasks, yes. `high` was correct in 15 of 15 runs, so the floor stays there. `low` was correct in 8 of 9, and the ninth left an access bug. `xhigh` was not run. [Risk suite](docs/adaptive-model-routing/EVALUATION.md#risk-suite-for-the-codex-floor-wp34) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
 The tier table follows published model guidance and the maintainer's choices, such as using no

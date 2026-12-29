@@ -92,9 +92,12 @@ setting the new tiers use on these tasks already had three runs, so the same dat
 - The `standard` posture uses 29% fewer total tokens than before the change and 3% fewer than
   fixed-high. Its median still ties with fixed-high, so it **still does not pass the rule**.
 - Repeating this suite would run the same settings again. Confirming the change needs new, harder
-  tasks that were not used to choose it. The next section prepares them.
+  tasks that were not used to choose it. The next section reports them.
 
-## Risk suite for the Codex floor (WP3.4, in progress)
+## Risk suite for the Codex floor (WP3.4)
+
+**Status 2026-12-27: settled, the Codex floor stays `high`.** `high` was correct in 15 of 15 runs, so
+`xhigh` cannot reach the margin that the rule asks for. `xhigh` was not run on this suite.
 
 Three tasks in `tests/fixtures/model-routing/risk/`, written after the floor was lowered:
 
@@ -126,7 +129,7 @@ python scripts/run_model_routing_eval.py summarize risk.jsonl --json
 
 ### Step 1 result (2026-12-24)
 
-`low` on GPT-6.3 Astra was correct in 8 of 9 runs, so the evaluation continues with step 2. No decision yet.
+`low` on GPT-6.3 Astra was correct in 8 of 9 runs, so the evaluation continued with step 2.
 
 | Task | Correct | Median total tokens | Median seconds |
 | --- | ---: | ---: | ---: |
@@ -142,6 +145,29 @@ other two runs handled it. All 16 planted payout defects were fixed in every run
 `medium` tried the access and migration tasks once each, an earlier build-it-yourself version of the
 payout task once, and the current audit twice. All five solutions passed every hidden test. This says
 nothing about Codex, but it is the reason for step 1.
+
+### Step 2 result (2026-12-27)
+
+`high` on GPT-6.3 Astra was correct in all 15 runs. The `low` columns repeat step 1.
+
+| Task | Correct, `low` | Correct, `high` | Median total tokens, `low` | Median total tokens, `high` | Median seconds, `low` | Median seconds, `high` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| risk-payouts | 3/3 | 5/5 | 212k | 851k | 115 | 387 |
+| risk-tenant-access | 2/3 | 5/5 | 152k | 512k | 106 | 260 |
+| risk-price-columns | 3/3 | 5/5 | 149k | 650k | 115 | 371 |
+| All | 8/9 | 15/15 | 153k | 650k | — | — |
+
+**Decision:** keep `high`. Even a perfect `xhigh` would be correct in no more runs than `high`, and the
+rule needs at least three more. The 15 `xhigh` runs were therefore not made.
+
+What this does not show:
+
+- That `xhigh` adds nothing on harder work. `high` reached the ceiling of this suite, so the suite
+  cannot measure any gain above it.
+- That `high` is reliably better than `low`. One failure in 9 runs against none in 15 can be chance.
+- That `high` never fails. With 15 of 15 correct, a true failure rate of up to about 18% is still
+  compatible with the result (95% bound, treating the runs as independent).
+- Anything beyond three synthetic tasks, one model, and one host. Claude Code was not tested.
 
 ## Limits
 
