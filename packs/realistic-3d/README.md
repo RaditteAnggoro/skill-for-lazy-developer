@@ -63,6 +63,12 @@ really run. The agent reads only those that fit the task; you can read them, too
 | Fine detail | How small is worth it, sizes for building, garden, pool, and room, differences between equal pieces, wood grain, dirt with a cause, rounds with a before-and-after comparison | [Detailing](.agents/skills/realistic-3d-build/references/detailing.md) |
 | Windows, a pool, polished floors | The share that is mirrored at each angle, water level and edge stones, slow ripples, one mirror per scene | [Glass and water](.agents/skills/realistic-3d-build/references/glass-and-water.md) |
 | Product, room, shop, vehicle, tower, street | What changes with the distance | [Other subjects](.agents/skills/realistic-3d-build/references/other-subjects.md) |
+| A street full of vehicles | The mix of classes and years, body shape from profiles, switches for age, dust, and rain, what a rider does when | [Vehicles and street](.agents/skills/realistic-3d-build/references/vehicles-and-street.md) |
+| People and far buildings | Five changes per person, layers of a close face, rooms computed in the material | [People and buildings](.agents/skills/realistic-3d-build/references/people-and-buildings.md) |
+| Another hour or weather | Ten conditions in real light units, wet surfaces, rain that can be seen | [Weather and time](.agents/skills/realistic-3d-build/references/weather-and-time.md) |
+| Models that stay detailed in a game | Baking checklist, near level from the dense model, one file for every colour and age, memory | [Game assets](.agents/skills/realistic-3d-build/references/game-assets.md) |
+| Work with a finished library | Data file, keys, choice by situation, loader; the library itself is not in this pack | [Asset library](.agents/skills/realistic-3d-build/references/asset-library.md) |
+| Explain a project before it is built | Six views: construction, layers, floors, services, sun, section | [Live property model](.agents/skills/realistic-3d-build/references/property-live-model.md) |
 
 ## Try it
 
@@ -138,8 +144,8 @@ The pack is not part of the core tier policy. When you delegate, name the agent 
 - **Run by hand on one Apple M1:** every job of the example, the web page on a computer, and the game
   with keyboard and bot. Not run: a real phone, Windows, Linux, a slicer, and a 3D printer. Each guide
   ends with its own list.
-- **Not measured:** whether the skills improve results. Five evaluation cases are ready in `evals/`:
-  one for direction, one for build, two for verification, and one ordinary task that must not start
+- **Not measured:** whether the skills improve results. Nine evaluation cases are ready in `evals/`:
+  two for direction, four for build, two for verification, and one ordinary task that must not start
   a 3D skill. They have not been run, because each run uses paid or limited model calls:
 
   ```sh
@@ -149,3 +155,6 @@ The pack is not part of the core tier policy. When you delegate, name the agent 
 - **Numbers of "the example"** can be repeated with `example_house.py`. **Numbers marked "trial"** come
   from another house and a tower that the maintainer built in December 2026. Those scenes are not in
   this repository.
+- **The street, vehicle, people, weather, and game guides** come from one project: a street in Jakarta
+  with 45 vehicles, built with Blender 5.3.1 on Linux and shown with three.js 0.188.0 in Chrome without a
+  graphics card. Its models and scripts are not in this repository. Speed on a real phone was not run.

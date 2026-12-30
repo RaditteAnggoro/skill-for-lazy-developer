@@ -1,6 +1,6 @@
 ---
 name: realistic-3d-build
-description: "Build a realistic 3D scene in layers from an agreed brief and export it as a photo, video, maquette, web scene, or small game. Use when output, camera, and light are settled and the work is modelling, lighting, baking, materials, or export with tools such as Blender or three.js. Not for deciding the look, and not for judging a finished result."
+description: "Build a realistic 3D scene in layers from an agreed brief and export it as a photo, video, maquette, web scene, or small game. Use when output, camera, and light are settled and the work is modelling, lighting, baking, materials, game assets, or export with tools such as Blender or three.js. Not for deciding the look, and not for judging a finished result."
 ---
 
 # Realistic 3D Build
@@ -24,6 +24,12 @@ guide has concrete settings, a check, common mistakes, and a line that says what
 | Fine detail: edges, joints, wood grain, dirt, what is too small to matter | [detailing.md](references/detailing.md) |
 | Windows, pool, polished floor | [glass-and-water.md](references/glass-and-water.md) |
 | Product, room, shop, vehicle, tower, street | [other-subjects.md](references/other-subjects.md) |
+| Many vehicles, riders, street parts, a whole street | [vehicles-and-street.md](references/vehicles-and-street.md) |
+| People, faces, far buildings, one named tower | [people-and-buildings.md](references/people-and-buildings.md) |
+| Rain, night, or another hour of the day | [weather-and-time.md](references/weather-and-time.md) |
+| A model that must keep its detail in a game | [game-assets.md](references/game-assets.md) |
+| A finished asset library with a data file | [asset-library.md](references/asset-library.md) |
+| A page where buyers open floors, pipes, and the sun | [property-live-model.md](references/property-live-model.md) |
 
 ## Start from the kit
 

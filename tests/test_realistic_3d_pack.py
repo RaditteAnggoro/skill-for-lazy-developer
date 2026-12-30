@@ -288,7 +288,7 @@ class PackTests(unittest.TestCase):
             self.assertGreaterEqual(len(graders), 2, prompt.parent.name)
         control = fired.pop("control-ordinary-table")
         self.assertEqual((control["min"], control["max"], control["arm"]), (0, 0, "both"))
-        self.assertEqual(len(fired), 4)
+        self.assertEqual(len(fired), 8)
         covered = {name for name in NAMES for grader in fired.values()
                    if re.search(grader["input_match"], '{"skill": "realistic-3d:' + name + '"}')}
         self.assertEqual(covered, set(NAMES))

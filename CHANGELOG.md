@@ -14,6 +14,9 @@
   small game, assets, detailing, glass and water, other subjects, and the recipe behind all of them. The
   techniques are also code: kits for Blender and three.js, one example house that uses them, and
   checks for model size, asset rights, and clips. The core skills and the router are unchanged.
+- The realistic 3D pack covers streets and riding games: guides for vehicles and riders, people and far
+  buildings, weather and hour, game assets that keep their detail, a finished asset library, and a live
+  property model, a table of 67 failures with causes and proofs, and four more evaluation cases.
 - Add three skills, each with a script and a blind fixture: `source-checked-docs` (documentation
   traced to source, with a checker for links, paths, make targets, package scripts, and flags),
   `data-model-map` (an ER diagram from migrations, model mappings, and SQL joins, with evidence per

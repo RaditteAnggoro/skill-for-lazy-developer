@@ -82,7 +82,8 @@ nothing, and note where they stop.
 | Triangles, draw calls | 600,000 and 200; the example needs 330,000 and 141 in its phone version |
 | Light | All baked; one soft spot under each moving figure |
 
-Figures that walk need a skeleton animation. Take a licensed character with a walk of its own, and
+Vehicles, riders, and props that keep their detail are described in [game-assets.md](game-assets.md), and
+a finished library in [asset-library.md](asset-library.md). Figures that walk need a skeleton animation. Take a licensed character with a walk of its own, and
 move it at the speed for which the walk was made, or its feet slide.
 
 ## When it grows

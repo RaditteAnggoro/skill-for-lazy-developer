@@ -39,6 +39,7 @@ first.
 - Lacquer has two layers: colour below, clear coat above (`Coat Weight` 1, `Coat Roughness` 0.03).
 - Tyres are flattened by 1 to 2 cm at the ground, lamps have depth, windows show seats.
 - Take a licensed model unless the vehicle itself is the product.
+- For many vehicles, riders, or a whole street, read [vehicles-and-street.md](vehicles-and-street.md).
 
 ## Tower and city
 
@@ -48,6 +49,7 @@ first.
 - Glass reflects neighbours and sky. Place simple boxes of the true neighbours, from map data.
 - Haze: at 1,100 m about a third of the contrast is left (`haze(scene, colour, 1100)` in the web).
 - One light map for the whole tower is too coarse; see [light-bake.md](light-bake.md).
+- Rooms behind the glass without extra triangles: [people-and-buildings.md](people-and-buildings.md).
 
 ## Anything else
 

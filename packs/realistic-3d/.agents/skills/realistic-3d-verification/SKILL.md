@@ -12,7 +12,13 @@ viewed in this session, report the visual checks as BLOCKED and continue with th
 
 Go through the layers in order: form, light, glass and water, surfaces, environment, camera. The
 first layer that fails usually explains later symptoms, so start the report there. Read
-[failure-catalogue.md](references/failure-catalogue.md) for symptoms, causes, and fixes.
+[failure-catalogue.md](references/failure-catalogue.md) for symptoms, causes, and fixes. Streets,
+vehicles, people, weather, and game assets have a table of their own:
+[failures-street-and-game.md](references/failures-street-and-game.md).
+
+Judge a model that players come close to in the engine that shows it, not in the tool that made it: from
+two metres, in white and in black paint, from the front and from behind, at every level of detail.
+Paint is a mirror and shows faults that a studio picture hides.
 
 Report at most five findings per round, most damaging first. Give each one a place in the
 picture, the symptom, the probable cause, the fix, and how to confirm it. To confirm a cause,
