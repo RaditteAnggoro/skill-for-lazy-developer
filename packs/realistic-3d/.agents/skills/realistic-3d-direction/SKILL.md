@@ -23,8 +23,10 @@ as an assumption in the brief.
 3. **Form.** List the parts that the chosen views show. Everything else stays unmodelled.
 4. **Techniques.** Read [technique-verdicts.md](references/technique-verdicts.md) and take the
    column of the main output. List what is used and what is dropped, with a reason for each drop.
-5. **Assets.** Read [asset-rights.md](references/asset-rights.md). List each asset as own, free,
-   bought, or generated, and start the register now, not at the end.
+5. **Assets.** Read [asset-rights.md](references/asset-rights.md), and
+   [outside-assets.md](references/outside-assets.md) when something has to be found: where to search, in
+   which order, and the entry check. List each asset as own, free, bought, or generated, and start the
+   register now, not at the end.
 6. **Limits.** Write numbers. For a web scene start with 5 MB download, 600,000 triangles, 200
    draw calls, 128 MB texture memory, and 30 frames per second on a named phone.
 

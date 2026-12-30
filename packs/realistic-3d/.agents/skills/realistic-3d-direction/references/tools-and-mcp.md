@@ -13,6 +13,7 @@ when it supplies something a script cannot.
 | Browser test, screenshots, frame capture | Project scripts | Playwright | **Installed with this pack.** |
 | Speed, memory, console, network | Browser developer tools | Chrome DevTools | **Installed with this pack.** Software rendering is not a speed measurement |
 | Generated pictures or clips | No equivalent | Paid services | **Needs approval of the cost.** Rejected results usually still cost credits, and your pictures leave the machine |
+| Finished models | A download and the entry check in [outside-assets.md](outside-assets.md) | Asset servers such as 3D Valley | **Postponed.** Useful to find one model; its terms forbid filling a library with it |
 | Model from a photo | CC0 and CC BY libraries | Image-to-model services | Only for objects without a free model; rights depend on the plan |
 | Existing building | Photogrammetry or Gaussian splats from your own photos | Not needed | Separate trial; remove faces, plates, and private rooms |
 | Unreal Engine or Unity | The engine's own scripts | Engine MCP servers | **Postponed** until such a project exists |

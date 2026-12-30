@@ -16,7 +16,8 @@ file arrives; nobody can reconstruct it a month later.
 | ODbL (OpenStreetMap) | Yes | Yes | Same license for the data | Show "© OpenStreetMap contributors" near the picture |
 | A shop's or service's own terms | Read them | Read them | Read them | Keep a dated copy of the terms |
 
-This table is a summary for choosing assets, not legal advice.
+This table is a summary for choosing assets, not legal advice. Where to look for them, and which sites add
+terms of their own, is in [outside-assets.md](outside-assets.md).
 
 ## Register
 

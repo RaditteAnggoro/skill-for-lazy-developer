@@ -92,6 +92,10 @@ Move a row to the main catalogue when it happens in a second one. The fixes are 
 | Leaves the size of plates | Leaf cards are larger than the photographed cluster and shade each other | At most 1.25 times the photographed size, more cards, no shadow received | One tree from 5 m |
 | Coloured specks along strands or leaves | WebP replaced the colour under transparent pixels | Spread the colour past the edge and save with `exact` | Open the picture without alpha |
 | The phone reloads the page | Texture memory | KTX2, smaller pictures, fewer different models near the camera | `glb_budget.py`, then the real phone |
+| Colour or light jumps when something comes closer | A level of detail lost a coloured part or a lamp | Compare neighbouring levels at the distance where they change; repair the farther one | Flat light, four directions, day and night |
+| Headlamps grow brighter with distance | Near, only the small bulb glows; far, the whole lens | Let the lens glow at every level while its lamp is on | Sum of the lamp light per level, before tone mapping |
+| Trucks and old motorcycles have no light beam at night | The code looks for one lamp name, older lamps have another | List every lamp material as a fallback | Lamp positions of each vehicle |
+| Shop window or car glass turns white | The full reflection is added after tone mapping, on a bright interior | Ordinary blending for shop glass; or tone-map once, at the end | The same view without the glass |
 | Memory grows with every asset library | Each brings its own copy of the same materials | Merge copies by name and content after loading | Count materials before and after |
 
 ## Rendering

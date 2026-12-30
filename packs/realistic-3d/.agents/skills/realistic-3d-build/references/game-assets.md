@@ -69,6 +69,33 @@ worst faults showed only in the middle level and only from the back, and a ridin
 of vehicles most of the time. Then put the near level beside its dense source, about 450 pixels each:
 black specks, dead lamps, and lost lettering do not show on a sheet of small pictures.
 
+## Compare the levels before a player does
+
+A level of detail may lose shape, never colour or light. At the distance where two levels change places,
+render both from the same camera and compare them. A person looking at a sheet of models misses this: in the
+library this guide comes from, orange headlamps and a dark tail lamp had passed the eye.
+
+1. **Flat light.** An even dome without a sun. Highlights move with every triangle and drown the real faults.
+2. **Four directions, by day and with the lamps on.** The camera stands at the switching distance.
+3. **Average first**, over about 5 x 5 pixels, so jagged edges do not count as colour.
+4. **Three numbers.** The largest difference in hue (a and b of OKLab), limit 0.075. The share of the object
+   whose lightness changed by more than 0.12, limit 16 percent. The total light of the lamps from the front
+   and from behind, summed before tone mapping, limit a factor of 2.5.
+5. **Look at everything above a limit**, both levels side by side. Some of it is harmless, such as another
+   crown of a tree.
+
+The project's `alat/banding-lod.mjs` does this in a browser without a screen. For a single asset, two
+screenshots and `frames.py compare` are enough.
+
+| What it found | Cause | Repair |
+| --- | --- | --- |
+| Headlamps orange, tail lamps dark in the middle level | All lenses merged under the first one's colour | Keep each lens colour in the vertices |
+| Headlamps grow brighter with distance, up to 30 times | Near, only the bulb glowed; far, the whole lens | Let the lens glow at every level while its lamp is on |
+| A striped awning turns red, a striped tarpaulin blue, slats become plaster | The maker's far level drops parts of another colour | Use the finest level that still fits the budget, then add the lost parts from the nearer one |
+| Yellow stripe of a fire engine, reflectors of a truck gone | Plates as thin as paper sank behind the panel | Copy those triangles as plain colour, 5 to 10 mm outside the panel |
+| Shop window glows white in the middle level | Glass renamed while merging, so it got the car-glass rule | Same material name and rule at every level |
+| Tree crown changes its outline | Other leaf cards per level | Same cards at every level; only the trunk loses triangles |
+
 ## Painted bodies up close
 
 Paint is a mirror, so a car shows faults that a wall hides. Look at every body in the target engine
@@ -183,10 +210,13 @@ points for every type of motorcycle. One pose for all types leaves hands in the 
 | One error limit for paint, grille, and tyres | One limit per material |
 | New colours for the same helmet and face | Another mould, another skull |
 | Loading the near level for everything | Middle and far first, near only for what stands close |
+| Trusting the levels a maker supplies | Compare them like your own |
 | Counting the download only | Texture memory, by number of models |
 
 **Evidence.** Run for this guide with Blender 5.3.1 and three.js 0.188.0: 43 motorcycles, cars, buses, and
 trucks and 21 helmets, all baked from dense models, each opened in a browser at three levels; 25 riders
-with separate helmets on 7 types of motorcycle; three scanned trees. Every bake reported the share of
+with separate helmets on 7 types of motorcycle; three scanned trees. The level comparison ran on 45 vehicles
+and 30 street assets, 240 changes: 62 were over a limit at first and 10 after the repairs, none of those
+striking to the eye. Every bake reported the share of
 rays that found no surface. KTX2 was run for a few assets, not for the whole library. NOT RUN: frame rate
 on a real phone, WebGPU, Unity, Unreal, Godot, and the paid picture-to-3D service.

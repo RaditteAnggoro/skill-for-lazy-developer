@@ -67,6 +67,7 @@ really run. The agent reads only those that fit the task; you can read them, too
 | People and far buildings | Five changes per person, layers of a close face, rooms computed in the material | [People and buildings](.agents/skills/realistic-3d-build/references/people-and-buildings.md) |
 | Another hour or weather | Ten conditions in real light units, wet surfaces, rain that can be seen | [Weather and time](.agents/skills/realistic-3d-build/references/weather-and-time.md) |
 | Models that stay detailed in a game | Baking checklist, near level from the dense model, one file for every colour and age, memory | [Game assets](.agents/skills/realistic-3d-build/references/game-assets.md) |
+| Find assets elsewhere | Order of search, checked sources with their limits, entry check for one asset | [Outside assets](.agents/skills/realistic-3d-direction/references/outside-assets.md) |
 | Work with a finished library | Data file, keys, choice by situation, loader; the library itself is not in this pack | [Asset library](.agents/skills/realistic-3d-build/references/asset-library.md) |
 | Explain a project before it is built | Six views: construction, layers, floors, services, sun, section | [Live property model](.agents/skills/realistic-3d-build/references/property-live-model.md) |
 
@@ -113,9 +114,9 @@ affected check as NOT RUN or BLOCKED.
 Context7 receives library names and the question text. The other tools run on your machine.
 [Tools and servers that were considered](.agents/skills/realistic-3d-direction/references/tools-and-mcp.md)
 
-## Two file checks
+## Three file checks
 
-Both need Python 3.9 or newer, read files only, and use no network.
+All need Python 3.9 or newer, read files only, and use no network.
 
 ```sh
 # Download, triangles, draw calls, and texture memory against limits
@@ -124,6 +125,9 @@ python3 .agents/skills/realistic-3d-verification/scripts/glb_budget.py house.glb
 # Media files without a recorded origin or license, and the credit lines
 python3 .agents/skills/realistic-3d-direction/scripts/asset_register.py check register.json --assets assets/
 python3 .agents/skills/realistic-3d-direction/scripts/asset_register.py credits register.json
+
+# A library of models against the data file that lists it
+python3 .agents/skills/realistic-3d-verification/scripts/library_check.py check data-aset.json --assets aset-glb/
 ```
 
 Draw calls and texture memory are estimates from the files; the running scene can need more. The
@@ -136,7 +140,7 @@ The pack is not part of the core tier policy. When you delegate, name the agent 
 
 ## Evidence
 
-- **Tested automatically:** structure, both file checks, server pins, the frame server and the clip
+- **Tested automatically:** structure, the three file checks, server pins, the frame server and the clip
   check, and that every function named in a guide exists.
 - **Tested with Blender and three.js installed:** 27 checks of the Blender kit with a known answer, such
   as a white floor that must receive exactly the light of an even sky, and 30 of the browser kits.

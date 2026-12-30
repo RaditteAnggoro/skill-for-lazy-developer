@@ -1,8 +1,8 @@
 # Use a finished asset library
 
 Some projects already have a library: a folder of GLB files with one data file that lists them. Then the
-work is choosing, not modelling. This guide describes the library **Kota Indonesia** (196 assets, 199 MB):
-vehicles, riders, helmets, people, street parts, trees, and buildings of an Indonesian city. The files are
+work is choosing, not modelling. This guide describes the library **Kota Indonesia** (226 assets, 222 MB):
+vehicles, riders, helmets, people, street parts, shops, stalls, plants, and buildings of an Indonesian city. The files are
 not part of this pack. They come with the project as `aset-glb/` and `data-aset.json`.
 
 If the folder is missing, say so and name the step it blocks. Never guess a key: look it up in
@@ -22,6 +22,8 @@ The field names are Indonesian, because the project is.
 | `bagian`, `bahan` | Names of moving parts and of materials that code may change |
 | `cat_contoh` | A paint colour that suits the vehicle. In the files all paint is white, also on the fire engine |
 | `kelas_sikap`, `klip` | Riding class of a motorcycle, and the clips of a rider |
+| `lisensi`, `sumber`, `sha256` | License, origin, and a hash per file. `library_check.py` of the verification skill compares them |
+| `pakai` | Only for surroundings: `dekat` holds up from the pavement, `latar` belongs 15 metres away or more |
 | `orang`, `helm_bawaan` | Man (`pria`) or woman (`wanita`), and the helmet these clothes get by default |
 
 Units are metres, Y is up, and a vehicle faces +Z. Its origin is on the road, half way between the front
@@ -40,6 +42,8 @@ and rear wheels. A seated person has the origin at the seat, a helmet at the hea
 | People (`orang`) | Walking, waiting, working, `sopir_*` (drivers), `duduk_*` (passengers) |
 | Street (`jalan`) | `pju_*` lamps, `lalin_*` signals, `rambu_*` signs, `zebra`, `jpo` footbridge, `halte`, barriers, `pohon_*` trees |
 | Buildings (`gedung`) | `gedung_00` to `gedung_13`, `gedung_scbd` |
+| Shops and houses (`lingkungan`) | `ruko`, `warung`, `minimarket`, `kedai_kopi`, `kios_kopi`, `kios_tutup`, `gerai_teh`, `lapak_pasar`, `tenda_pecel_lele`, `musala`, `spbu`, `pos_ronda`, `rumah_kampung`, `rumah_klaster`, `gerbang_klaster` |
+| Carts, props, plants (`lingkungan`) | `gerobak_bakso`, `gerobak_bakso_aluminium`, `gerobak_bakso_cetak`, `tiang_listrik`, `spanduk_pecel_lele`, `gas_3kg`, `galon`, `kursi_plastik`, `bangku_plastik`, `pot_tanaman`, `pisang`, `kelapa`, `mangga`, `trembesi`, `bambu` |
 
 ## Choose by situation
 
@@ -49,6 +53,9 @@ and rear wheels. A seated person has the origin at the seat, a helmet at the hea
 | Rain | `jas_*` and `jas_ojol`, wipers on, headlamps on, wet materials |
 | Morning rush | Mostly scooters and family vans, one bus, one truck at most in view |
 | Two riders side by side | Different clothes, different helmet mould, different motorcycle |
+| Kampung road | `warung`, `kios_tutup`, `rumah_kampung`, `pos_ronda`, `pisang`; a `tiang_listrik` every 30 metres |
+| Evening pavement | `tenda_pecel_lele` with its banner, stools, `gerobak_bakso_*`; lamps on |
+| Main road | `minimarket` and `spbu` 15 metres back, `ruko` in a row with other signs, `gedung_*` behind |
 | Parked | The switch `parkir`: stand down, bar turned, nobody on it |
 | Red light | Clip `henti` or `henti2`, brake lamp on, never the stand |
 
@@ -63,18 +70,32 @@ const rider = await library.pengendara('jaket_denim');
 await library.helm(rider, 'full_hitam');
 bike.naiki(rider, 'skutik', 'henti');                   // riding class from the data file, then the state
 scene.add(bike.objek);
+const stall = await library.buat('lingkungan', 'warung');   // everything that is not a vehicle or a rider
+stall.nyala('warung', night ? 1 : 0);                     // bulbs, neon, and light panels of shops
+scene.add(stall.objek);
 // every frame: rider.perbarui(seconds, distanceToCamera)
 ```
 
 The class given to `naiki` must be the `kelas_sikap` of that motorcycle. With another one the hands miss
 the grips; an unknown one leaves the rider in the starting pose and prints a warning.
 
+The cables of `tiang_listrik` span 30 metres from left to right, so turn it by 90 degrees beside a road that
+runs away from the camera. Things that never move still cost one draw call per material: a row of shops,
+stalls, and poles took the example street from 488 to 976 calls. Merge them per material before a phone
+sees them.
+
 ## Add an asset
 
 1. Same units, axes, origin, and part names as the others. Three levels, each with its own pictures.
 2. Look at it in the browser from the front and from behind, at each level, in white and in black.
-3. Record origin and license in the asset register before the file enters the folder.
-4. Rebuild the data file with its script. A size typed by hand is wrong after the next export.
+3. Compare neighbouring levels at the distance where they change, by day and with lamps on: the tool
+   `alat/banding-lod.mjs` of the project, or the method in [game-assets.md](game-assets.md).
+4. Record origin and license in the asset register before the file enters the folder.
+5. Rebuild the data file with its script. A size typed by hand is wrong after the next export.
+6. Run `library_check.py check data-aset.json --assets aset-glb/`.
+
+Where to find assets, and which sites forbid filling a library, is in `outside-assets.md` of
+`realistic-3d-direction`.
 
 ## Common mistakes
 
@@ -85,6 +106,8 @@ the grips; an unknown one leaves the rider in the starting pose and prints a war
 | Rider placed at a guessed height | Seat him with `naiki`; the clip carries the offset |
 | Library copied into this skill pack | It stays with the project |
 | Published without credits | Rocketbox license text and the CC BY credits ship with the game |
+| Background models next to the player | Follow the column `pakai` |
 
-**Evidence.** Run for this guide: the code above in Chrome with the real files, and 30 tests of the loader.
-All 196 entries were read from the files by a script. NOT RUN: Unity, Unreal, Godot, and a real phone.
+**Evidence.** Run for this guide: the code above in Chrome with the real files, and 34 tests of the loader.
+All 226 entries were read from the files by a script and pass `library_check.py`. NOT RUN: Unity, Unreal,
+Godot, and a real phone.

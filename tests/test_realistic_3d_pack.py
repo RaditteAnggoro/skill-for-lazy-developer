@@ -1,4 +1,4 @@
-"""The separate realistic-3d pack: structure, both file checkers, and its evaluation cases."""
+"""The separate realistic-3d pack: structure, the three file checkers, and its evaluation cases."""
 
 import base64
 import contextlib
@@ -20,6 +20,7 @@ SKILLS = PACK / ".agents/skills"
 NAMES = ["realistic-3d-build", "realistic-3d-direction", "realistic-3d-verification"]
 budget = load("glb_budget", SKILLS / "realistic-3d-verification/scripts/glb_budget.py")
 register = load("asset_register", SKILLS / "realistic-3d-direction/scripts/asset_register.py")
+library = load("library_check", SKILLS / "realistic-3d-verification/scripts/library_check.py")
 
 
 def png(width, height):
@@ -247,6 +248,105 @@ class AssetRegisterTests(Folder):
         self.assertEqual([register.check_entry(entry)[0] for entry in example["assets"]], [[]])
 
 
+class LibraryTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+        self.assets = self.root / "aset-glb"
+        (self.assets / "kendaraan").mkdir(parents=True)
+        self.entry = {"jenis": "kendaraan", "kunci": "motor", "segitiga": [], "berkas": [], "lisensi": "LicenseRef-Own"}
+        for level, triangles in enumerate((40, 12, 4)):
+            self.level(level, triangles, ["badan", "nyala_utama" if level < 2 else "nyala_depan_jauh", "pelat"])
+
+    def level(self, level, triangles, materials, side=256):
+        """Write one level and keep its record in step with it."""
+        parts = [{"attributes": {"POSITION": 0}, "indices": 1, "material": 0}] + \
+                [{"attributes": {"POSITION": 0}, "indices": 2, "material": index} for index in range(1, len(materials))]
+        picture = png(side, side)
+        document = {"scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}], "meshes": [{"primitives": parts}],
+                    "accessors": [{"count": 3}, {"count": triangles * 3}, {"count": 0}], "textures": [{"source": 0}],
+                    "materials": [dict({"name": name}, **({"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}} if not index else {}))
+                                  for index, name in enumerate(materials)],
+                    "images": [{"bufferView": 0, "mimeType": "image/png"}], "buffers": [{"byteLength": len(picture)}],
+                    "bufferViews": [{"buffer": 0, "byteOffset": 0, "byteLength": len(picture)}]}
+        name = "kendaraan/motor_lod{}.glb".format(level)
+        (self.assets / name).write_bytes(glb(document, picture))
+        if level < len(self.entry["berkas"]):
+            self.entry["segitiga"][level] = triangles
+        else:
+            self.entry["berkas"].append(name)
+            self.entry["segitiga"].append(triangles)
+
+    def run_check(self, *extra, command="check"):
+        data = self.root / "data-aset.json"
+        data.write_text(json.dumps({"aset": [self.entry]}), encoding="utf-8")
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), contextlib.redirect_stderr(output):
+            code = library.main([command, str(data), "--assets", str(self.assets), *extra])
+        return code, output.getvalue()
+
+    def assert_problem(self, words):
+        code, output = self.run_check()
+        self.assertEqual(code, 1, output)
+        self.assertIn(words, output)
+
+    def test_sound_asset_passes_and_colour_stays_open(self):
+        code, output = self.run_check()
+        self.assertEqual(code, 0, output)
+        self.assertIn("NOT RUN: colour", output)
+
+    def test_lamp_or_plate_lost_in_a_farther_level(self):
+        self.level(1, 12, ["badan", "kaca_lensa", "pelat"])
+        self.assert_problem("motor_lod1.glb: the front lamp of the near level is gone")
+        self.level(1, 12, ["badan", "nyala_utama"])
+        self.assert_problem("motor_lod1.glb: the number plate of the near level is gone")
+
+    def test_triangles_must_match_the_record_and_fall(self):
+        self.level(2, 20, ["badan", "nyala_depan_jauh", "pelat"])
+        self.assert_problem("more triangles than the nearer level")
+        self.level(2, 4, ["badan", "nyala_depan_jauh", "pelat"])
+        self.entry["segitiga"][2] = 5
+        self.assert_problem("4 triangles, recorded 5")
+
+    def test_picture_of_a_far_level_has_a_limit(self):
+        self.level(2, 4, ["badan", "nyala_depan_jauh", "pelat"], side=1024)
+        self.assert_problem("picture of 1024 pixels, this level needs 512")
+
+    def test_stamp_notices_a_later_change(self):
+        data = self.root / "data-aset.json"
+        code, output = self.run_check("--out", str(data), command="stamp")
+        self.assertEqual((code, output), (0, "stamped 1 asset(s)\n"))
+        self.entry = json.loads(data.read_text(encoding="utf-8"))["aset"][0]
+        self.assertEqual(self.run_check()[0], 0)
+        self.level(1, 12, ["badan", "nyala_utama", "pelat", "krom"])
+        self.assert_problem("motor_lod1.glb: changed since it was recorded")
+
+    def test_missing_damaged_and_foreign_files(self):
+        target = self.assets / self.entry["berkas"][1]
+        target.write_bytes(b"glTF broken")
+        self.assert_problem("motor_lod1.glb: ")
+        target.unlink()
+        self.assert_problem("motor_lod1.glb: missing")
+        (self.root / "secret.glb").write_bytes(b"x")
+        self.entry["berkas"][1] = "../secret.glb"
+        self.assert_problem("outside the folder")
+
+    def test_license_and_source_are_needed(self):
+        for license_name, words in (("", "no license recorded"), ("CC-BY-NC-4.0", "forbids"), ("CC-BY-4.0", "no source recorded")):
+            self.entry["lisensi"] = license_name
+            self.assert_problem(words)
+        self.entry["sumber"] = "https://example.com/motor"
+        self.assertEqual(self.run_check()[0], 0)
+
+    def test_unreadable_data_file_and_unknown_kind_are_blocked(self):
+        self.assertEqual(self.run_check("--kind", "kapal")[0], 2)
+        broken = self.root / "broken.json"
+        broken.write_text("{", encoding="utf-8")
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(library.main(["check", str(broken), "--assets", str(self.assets)]), 2)
+
+
 class PackTests(unittest.TestCase):
     def test_pack_is_separate_from_the_core(self):
         self.assertEqual(sorted(p.name for p in SKILLS.iterdir()), NAMES)
@@ -288,7 +388,7 @@ class PackTests(unittest.TestCase):
             self.assertGreaterEqual(len(graders), 2, prompt.parent.name)
         control = fired.pop("control-ordinary-table")
         self.assertEqual((control["min"], control["max"], control["arm"]), (0, 0, "both"))
-        self.assertEqual(len(fired), 8)
+        self.assertEqual(len(fired), 9)
         covered = {name for name in NAMES for grader in fired.values()
                    if re.search(grader["input_match"], '{"skill": "realistic-3d:' + name + '"}')}
         self.assertEqual(covered, set(NAMES))

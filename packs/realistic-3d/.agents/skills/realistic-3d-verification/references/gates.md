@@ -12,7 +12,7 @@ Give each gate one status. The status describes the evidence, not the effort.
 | 1. Brief | Output, views, and limits match the approved brief | The brief and the list of differences |
 | 2. Form and light | The grey render convinces from every agreed view | Grey pictures |
 | 3. Look | No open finding from the first three layers | Findings of the last round |
-| 4. Size | Every limit passes | Output of `glb_budget.py` |
+| 4. Size | Every limit passes; a library agrees with its data file | Output of `glb_budget.py`, and of `library_check.py` for a library |
 | 5. Speed | The agreed frame rate on the named device, after one minute of use | Measurement from the real device |
 | 6. Works | Loads, moves, and recovers in the agreed browsers, including one inside an app | Test record; no console errors |
 | 7. Rights | Every media file has an origin and a license that allows this use; credits are visible | Output of `asset_register.py check` and the credit text |

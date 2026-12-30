@@ -39,6 +39,16 @@ transmission passes.
 Measure speed on a named real device. An emulated phone or a machine without a graphics card
 shows whether the scene works, never how fast it is; report speed as NOT RUN in that case.
 
+## Check a library
+
+A game or a site that draws from a folder of models has a data file. Compare the two before every release:
+
+`python3 <this skill>/scripts/library_check.py check data-aset.json --assets aset-glb/`
+
+It reports missing and changed files, levels that lost a lamp or a number plate, oversized pictures, and
+missing licenses. It reads names and numbers only. Whether the colour survives from level to level needs
+pictures: use the comparison in `game-assets.md` of `realistic-3d-build`, and report it as NOT RUN otherwise.
+
 ## Check rights
 
 `python3 <realistic-3d-direction skill>/scripts/asset_register.py check register.json --assets assets/`
