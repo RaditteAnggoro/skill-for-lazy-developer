@@ -148,8 +148,8 @@ The pack is not part of the core tier policy. When you delegate, name the agent 
 - **Run by hand on one Apple M1:** every job of the example, the web page on a computer, and the game
   with keyboard and bot. Not run: a real phone, Windows, Linux, a slicer, and a 3D printer. Each guide
   ends with its own list.
-- **Not measured:** whether the skills improve results. Nine evaluation cases are ready in `evals/`:
-  two for direction, four for build, two for verification, and one ordinary task that must not start
+- **Not measured:** whether the skills improve results. Ten evaluation cases are ready in `evals/`:
+  three for direction, four for build, two for verification, and one ordinary task that must not start
   a 3D skill. They have not been run, because each run uses paid or limited model calls:
 
   ```sh
