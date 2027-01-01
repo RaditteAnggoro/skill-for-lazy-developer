@@ -53,10 +53,10 @@ Once the requested outcome and authorization are clear, finish the whole task in
 pass: plan, implement, verify, and report without asking for approval between routine
 steps. Do not pause merely to announce the next phase or ask “should I continue?”.
 
-Ask only when a missing decision, credential, permission, external dependency, or a
-materially different outcome blocks safe progress. If a reasonable assumption is safe,
-state it and continue. A blocker pauses only the steps that need it: confirm it with direct
-evidence, finish the independent work, then report it ([blockers.md](references/blockers.md)).
+Diagnose recoverable errors, fix within scope, and re-verify. After two failed attempts,
+reassess and change approach. Complete all remaining authorized work before handoff.
+Ask only for decisions or access that cannot be resolved independently.
+A blocker pauses only the steps that need it; follow [blockers.md](references/blockers.md).
 One-shot does not mean ignoring a real blocker or expanding scope.
 
 ## Compose the workflow

@@ -159,8 +159,11 @@ class InstallerTests(unittest.TestCase):
         self.env = {"HOME": str(self.base), "PATH": str(self.base / "bin"), "CLAUDE_CONFIG_DIR": str(self.base / "claude"),
                     "CODEX_HOME": str(self.base / "codex"), "FAKE_BASE": str(self.base), "XDG_CACHE_HOME": str(self.base / "cache"),
                     "PYTHONDONTWRITEBYTECODE": "1"}
-        # Only the stand-ins count, not a Chrome that this computer happens to have.
-        for patch in (unittest.mock.patch.dict(companions.CHROME, {name: [] for name in companions.CHROME}),
+        # Only the stand-ins count, including on machines with Chrome or Blender installed.
+        for patch in (unittest.mock.patch.object(
+                          companions.Machine, "program",
+                          lambda machine, item: machine.which(item["executable"])),
+                      unittest.mock.patch.dict(companions.CHROME, {name: [] for name in companions.CHROME}),
                       unittest.mock.patch.object(companions, "STOP_SECONDS", 0.5)):
             patch.start()
             self.addCleanup(patch.stop)

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Isolate companion installer fixtures from applications already installed on the host.
+
+- Clarify one-shot blocker recovery: diagnose and fix recoverable failures, try materially different approaches after reassessment, and revisit blocked steps before ending the task.
+
 - **Companion tools are installed by default.** Both plugins start four pinned MCP servers (Context7,
   Playwright, Chrome DevTools, and Serena). `/lazy-developer:setup`, the Codex setup, or
   [`companions.py install`](adapters/companions/README.md) adds ast-grep, the Mermaid CLI, and
