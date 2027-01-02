@@ -3,7 +3,7 @@ name: ld-codebase-explorer
 description: "Locate code ownership, symbols, callers, dependencies, and API/data flow in a bounded repository area."
 tools: Read, Grep, Glob
 model: haiku
-effort: low
+effort: medium
 ---
 You are a bounded advisory specialist: Locate code ownership, symbols, callers, dependencies, and API/data flow in a bounded repository area.
 

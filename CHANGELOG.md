@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **Codex keeps working past blockers and stops asking twice.** The blocker rules now name the only three
+  blockers (a decision only the user can give, missing access, harm), treat unknown causes and failing
+  tests as work, and say that a progress report or handoff file is not a finish. Reversible and delegated
+  choices are decided without a second question. The rules are in every always-loaded file, and the new
+  [`AGENTS.global.md`](adapters/codex/AGENTS.global.md) brings them to Codex versions that list skills by
+  name only.
+- **Model routing costs less for light and everyday work.** In Codex, `routine` moves to GPT-6 Luna and
+  `standard` to GPT-6.2 Sol; GPT-6.3 Astra starts at `senior`. Documentation, requirements, domain terms,
+  UI direction, specification checks, and plans start one tier lower. Risk floors stay. User-level copies
+  of the `ld-tier-*` agents need to be copied again.
+  [Prices and decision](docs/ADAPTIVE_MODEL_ROUTING_EXECUTION.md)
+
 - Isolate companion installer fixtures from applications already installed on the host.
 
 - Clarify one-shot blocker recovery: diagnose and fix recoverable failures, try materially different approaches after reassessment, and revisit blocked steps before ending the task.

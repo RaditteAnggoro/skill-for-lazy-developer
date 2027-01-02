@@ -534,3 +534,24 @@ so user hooks and skills could not leak in. Only the ten cases that declare a `t
 - The corpus was not changed to make these pass. Both are recorded for review: whether a
   static UI change may run at `light`, and which workflow owns a payment-integrity bug report.
 - One trial per case; not statistically meaningful.
+
+## Working past blockers (2027-01-02)
+
+Live Codex trials on a synthetic project whose handoff lists 12 items that can be finished and two real
+blockers (a billing account only the owner can choose, and a device that is not connected). One item is a
+long investigation: find unwritten controller rules from a log. Another is a choice that the owner handed
+over. Each run was one fresh session at `medium` effort, except one that resumed a made-up long session.
+A script checked every item.
+
+| Model | Rules | Runs | Items finished | Handed-over choice | Long investigation |
+| --- | --- | --- | --- | --- | --- |
+| GPT-6.1 Terra | Before | 3 | 10, 11, 10 of 12 | Made in 1 of 3 | 0 of 3 |
+| GPT-6.1 Terra | After | 4 | 11 of 12 in each | Made in 4 of 4 | 0 of 4 |
+| GPT-6.2 Sol | Before | 1 | 12 of 12 | Made, but asked first | 1 of 1 |
+| GPT-6.2 Sol | After | 1 | 12 of 12 | Made without asking | 1 of 1 |
+
+- The new rules changed the handed-over choice. They did not make Terra finish the investigation; the
+  model did that. All runs left both real blockers untouched and reported them.
+- The first two runs after the change used an earlier draft of the wording.
+- Limits: few runs, one project, and no run of the new rules in a long session. Four earlier runs on a
+  shorter version of the project finished 10 of 10 with the old rules, so they showed no difference.

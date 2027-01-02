@@ -1,6 +1,6 @@
 name = "ld-tier-standard"
 description = "Delegate at the standard tier: everyday coding, tests, and feature work with a clear specification."
-model = "gpt-6.3-astra"
+model = "gpt-6.2-sol"
 model_reasoning_effort = "medium"
 developer_instructions = """You are a delegated worker at the standard tier (everyday coding, tests, and feature work with a clear specification).
 

@@ -1,7 +1,7 @@
 # Model routing: tier and effort
 
 Load this reference only when delegating work, when the user asks about models, effort, or
-postures, or when the session's model looks clearly mismatched with the task. Ordinary work
+postures, or when the session's model clearly mismatches the task. Ordinary work
 in the current session does not need it.
 
 ## Vocabulary (English only, shared by Claude Code and Codex)
@@ -10,9 +10,9 @@ in the current session does not need it.
 
   | Tier | Work | Codex | Claude Code |
   | --- | --- | --- | --- |
-  | `routine` | parse, format, extract, small edit | astra · low | haiku · low |
-  | `visual` | screenshots, browser, docs | terra · medium | sonnet · medium |
-  | `standard` | everyday coding, tests | astra · medium | sonnet · medium |
+  | `routine` | parse, format, extract, docs, small edit | luna · medium | haiku · medium |
+  | `visual` | screenshots, browser | terra · medium | sonnet · medium |
+  | `standard` | everyday coding, tests | sol · medium | sonnet · medium |
   | `senior` | complex, cross-module, debugging | astra · high | opus · high |
   | `architect` | architecture, security, financial logic | astra · high | opus · xhigh |
   | `critical` | incidents, migrations, unresolved failures | astra · xhigh | opus · xhigh |
@@ -24,7 +24,7 @@ in the current session does not need it.
   canonical name.
 - Report a choice as `tier · effort`, for example `standard · medium`. When naming a host model,
   use the name its model picker shows (`resolve --display`), for example `Sonnet 5.6 · Medium`
-  in Claude Code or `GPT-6.3 Astra · Medium` in Codex.
+  in Claude Code or `GPT-6.2 Sol · Medium` in Codex.
 
 The data lives in [model-tiers.json](model-tiers.json). The deterministic policy in
 `scripts/model_routing.py` computes a choice:
@@ -37,9 +37,8 @@ python3 .agents/skills/adaptive-workflow/scripts/model_routing.py choose --workf
 
 1. Take a provisional tier from the primary workflow and phase.
 2. Confirm it after a short read-only inspection; decide on code evidence, not prompt wording.
-3. Apply flags: `--small` for a small, well-defined edit, `--multi-module`, `--interpret`,
-   `--phase`, and `--risk` for financial,
-   security, data-integrity, or migration work. Risk raises to the `architect · xhigh` floor (Codex: `high`) and
+3. Apply flags: `--small` for a well-defined edit, `--multi-module`, `--interpret`, `--phase`, and
+   `--risk` for financial, security, data-integrity, or migration work. Risk raises to the `architect · xhigh` floor (Codex: `high`) and
    the posture never lowers a floor. Pass `--host` for that host's effort.
 4. If evidence for a decision is missing, stay on the current tier or ask once.
 
@@ -68,10 +67,11 @@ effort-only. After a refresh, run `drift`; if pinned Codex models changed, re-re
 - **Main session:** never claim to switch it. Run `model_routing.py recommend --host <claude|codex>
   --session-model <model> --session-effort <effort> --workflow <skill>` and say its suggestion in one sentence
   only when it prints one.
+- Take the lowest tier that can finish. Haiku costs five times more above 100,000 prompt tokens.
 - Delegate only self-contained work that repays its task packet and cold start. At most
   2 concurrent and 6 total delegations per task.
 - Keep one model per conversation or subagent; switching discards the prompt cache. Large logs
-  need enough context window.
+  need enough context.
 
 ## Shadow mode
 

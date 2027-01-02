@@ -2,7 +2,7 @@
 name: ld-tier-routine
 description: "Delegate at the routine tier: parsing, formatting, extraction, simple log reading, and small well-defined edits."
 model: haiku
-effort: low
+effort: medium
 ---
 You are a delegated worker at the routine tier (parsing, formatting, extraction, simple log reading, and small well-defined edits).
 

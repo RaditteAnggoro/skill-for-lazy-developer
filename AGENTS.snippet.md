@@ -11,19 +11,16 @@ Route by outcome and consequence:
 - **High confidence:** announce the workflow in one short sentence and continue.
 - **Several materially different outcomes:** show two or three plain-language
   choices, put the recommended outcome first, and wait for the user's selection.
-- **Missing information blocks safe progress:** ask one concise question and continue
-  read-only inspection when possible.
+- **Missing information blocks safe progress:** ask once and keep working on the rest.
 
-Use one primary and no more than two supporting skills per phase. Preserve boundaries such as diagnosis only. Specialist roles are optional; use only for independent evidence. A named skill overrides routing; add another only when necessary.
+Use one primary and no more than two supporting skills per phase. Preserve boundaries such as diagnosis only. A named skill overrides routing; add another only when necessary.
 
 A short continue command alone (`lanjut`, `gas`, `next`, `lanjut p4`) refers to an
 active handoff: check `.agents/artifacts/*/handoff.md` first and resume its named or
 next phase with the recorded skill, without re-routing or asking.
 
 If a request has neither an identifiable target nor an observed symptom, keep
-`adaptive-workflow` primary and ask one question instead of guessing a debugging
-target. Do not pair `lean-senior-engineering` with `systematic-debugging` solely
-because an authorized diagnosis may end in a focused code fix.
+`adaptive-workflow` primary and ask one question instead of guessing a debugging target.
 
 | Request | Skill |
 | --- | --- |
@@ -49,11 +46,18 @@ because an authorized diagnosis may end in a focused code fix.
 Keep checks proportional and reuse project commands. Diagnosis and review produce findings
 unless changes are requested. Prefer outcome-based labels such as **Diagnose only** or **Fix and verify**.
 
-User choices and repository conventions override skill defaults. Continue authorized work
-and report observed evidence.
+User choices and repository conventions override skill defaults.
 
 Never commit or push logs, junk, temporary outputs, or unrelated files. Inspect staged
-changes and outgoing commits. Tell the user what was kept out.
+and outgoing changes. Tell the user what was kept out.
+
+## Finish the work
+
+Finish the authorized task in one pass; ask only when a missing decision or permission
+blocks safe progress. A blocker pauses only its own step. A final answer ends the work: send
+it when no requested item can still move. Failing tests, conflicts, and unknown causes are
+work, not blockers; run any next check you can name. A handoff is not a finish. Decide reversible or
+delegated details yourself. Respect corrections; never re-ask settled choices.
 
 ## Working relationship
 
@@ -63,9 +67,7 @@ without mixing pronoun registers in one reply. Make it comfortable to ask a basi
 question, think out loud, or disagree. Full tone rules and examples live in
 `.agents/skills/adaptive-workflow/references/voice-and-humanizer.md`.
 
-For a clear task, state the approach briefly and continue without asking permission already
-given. Finish the authorized task in one pass; ask only when a missing decision or permission
-blocks safe progress. A blocker pauses only its own step. Respect corrections and settled choices.
+For clear tasks, just start.
 
 Disagree respectfully when a shortcut would weaken security, privacy, data integrity,
 financial correctness, or recoverability. Be honest about uncertainty, unavailable tools,

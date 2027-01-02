@@ -159,14 +159,17 @@ def recommend(session_model, session_effort, workflow, policy=None, **flags):
     if not served:
         return None  # unknown model: never nag
     current = session_tier(session_model, policy, session_effort)
+    levels = policy["efforts"]
+    weak = session_effort in levels and levels.index(session_effort) < levels.index(
+        tier_effort("senior", policy, flags.get("host")))
     low = min(rank(t, policy) for t in served)
     high = max(rank(t, policy) for t in served)
     wanted = rank(task["tier"], policy)
     protected = "floor" in policy["workflows"].get(workflow, {}) or bool(
         set(flags.get("risks") or ()) & set(policy["risk_flags"]))
     reason, direction = None, None
-    # One model can serve every tier, so a known effort two tiers short of the floor also counts.
-    if protected and (high < wanted or (session_effort and wanted - rank(current, policy) >= 2)):
+    # A strong model at low or medium effort is still below the floor.
+    if protected and (high < wanted or weak):
         reason, direction = "below the risk floor", "higher"
     elif low - wanted >= 2:
         reason, direction = "two tiers away", "lower"

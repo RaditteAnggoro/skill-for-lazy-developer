@@ -107,7 +107,10 @@ Preserve user changes. Keep independent tasks separate if using agents; delegate
 
 ## Keep a useful handoff
 
-When saved records are in scope, update the plan and handoff at meaningful milestones or before stopping, using [handoff-template.md](references/handoff-template.md) as a compact shape. For a task with two or more phases, also update the handoff at every phase boundary with the phase ID, status, and closing evidence, so a compacted or resumed session can continue from the file. Otherwise include the relevant record in chat. Include exact checks and remaining work, not a transcript of the conversation. Keep credentials and private payloads out of artifacts.
+When saved records are in scope, update the plan and handoff at meaningful milestones, using [handoff-template.md](references/handoff-template.md) as a compact shape. For a task with two or more phases, also update the handoff at every phase boundary with the phase ID, status, and closing evidence, so a compacted or resumed session can continue from the file. Otherwise include the relevant record in chat. Include exact checks and remaining work, not a transcript of the conversation. Keep credentials and private payloads out of artifacts.
+
+A handoff protects the work against an interruption; it is not a place to stop. After writing it, continue
+with its next action, and end only as [blockers.md](../adaptive-workflow/references/blockers.md) describes.
 
 On resumption, verify the recorded environment and code state, complete remaining authorized work, and check the original acceptance criteria. A plan file is not completion evidence.
 

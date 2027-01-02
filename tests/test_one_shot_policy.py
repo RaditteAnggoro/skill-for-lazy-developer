@@ -28,6 +28,23 @@ class OneShotPolicyTests(unittest.TestCase):
                        "recheck whatever relied on it", "a decision or permission that only the user can give"):
             self.assertIn(phrase, text)
 
+    def test_every_always_loaded_file_says_what_ends_the_work_and_what_to_ask(self):
+        for path in ("AGENTS.snippet.md", "adapters/claude/CLAUDE.snippet.md", "adapters/codex/AGENTS.global.md",
+                     ".agents/skills/adaptive-workflow/SKILL.md", ".agents/skills/adaptive-workflow/references/blockers.md"):
+            text = " ".join((ROOT / path).read_text(encoding="utf-8").lower().split())
+            with self.subTest(path=path):
+                self.assertIn("a final answer ends", text)
+                self.assertIn("next check", text)
+                self.assertRegex(text, r"still\s+move")
+                self.assertRegex(text, r"decide reversible|decide yourself")
+                self.assertRegex(text, r"\bonce\b")
+
+    def test_handoffs_are_not_a_place_to_stop(self):
+        for path in ("research-plan-implement/SKILL.md", "adaptive-workflow/references/blockers.md"):
+            text = " ".join((ROOT / ".agents/skills" / path).read_text(encoding="utf-8").split())
+            self.assertRegex(text, "it is not a place to stop|handoff file that lists steps you could do now")
+            self.assertNotIn("before stopping", text)
+
     def test_readme_has_one_shot_info(self):
         text = " ".join((ROOT / "README.md").read_text(encoding="utf-8").lower().split())
         self.assertIn("one-shot coding", text)

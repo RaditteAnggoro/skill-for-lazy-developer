@@ -117,3 +117,18 @@ of normal installation. Real users must review hooks with `/hooks`.
 
 Results and limits are in
 [`docs/CODEX_ADAPTER_EVIDENCE.md`](../../docs/CODEX_ADAPTER_EVIDENCE.md).
+
+## Global working rules
+
+Codex reads `~/.codex/AGENTS.md` in every session. Skill files are read only when Codex opens them, and
+some versions list skills by name only. [`AGENTS.global.md`](AGENTS.global.md) holds the short rules that
+must always apply: finish every item that can still move, ask once, and decide reversible details without
+asking. Back up your file, append the block once, and start a new Codex session:
+
+```sh
+cp ~/.codex/AGENTS.md ~/.codex/AGENTS.md.bak
+cat adapters/codex/AGENTS.global.md >> ~/.codex/AGENTS.md
+```
+
+Skip the first command when you do not have the file yet. To undo it, restore the backup or delete the
+`## Finish the work` section.

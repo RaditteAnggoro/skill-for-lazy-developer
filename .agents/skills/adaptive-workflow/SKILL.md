@@ -41,8 +41,8 @@ Use confidence and consequence, not a keyword count:
   put the recommended option first, explain each in one sentence, and wait for the
   user's choice. Prefer labels such as **Diagnose only** or **Fix and verify**, not
   internal skill names.
-- **Missing information blocks safe progress:** ask one concise question. Continue
-  read-only inspection when it remains useful.
+- **Missing information blocks safe progress:** ask once and keep working on the rest.
+  Decide reversible or delegated details yourself.
 
 The user may replace the route at any time. A named skill is an explicit override;
 combine it with another skill only when needed to complete the requested outcome.
@@ -53,9 +53,9 @@ Once the requested outcome and authorization are clear, finish the whole task in
 pass: plan, implement, verify, and report without asking for approval between routine
 steps. Do not pause merely to announce the next phase or ask “should I continue?”.
 
-Diagnose recoverable errors, fix within scope, and re-verify. After two failed attempts,
-reassess and change approach. Complete all remaining authorized work before handoff.
-Ask only for decisions or access that cannot be resolved independently.
+A final answer ends the work: send it when no requested item can still move. Failing tests,
+conflicts, and unknown causes are work, not blockers; run any next check you can name. A
+handoff is not a finish.
 A blocker pauses only the steps that need it; follow [blockers.md](references/blockers.md).
 One-shot does not mean ignoring a real blocker or expanding scope.
 
@@ -201,7 +201,7 @@ Shape the final answer in this order, so nothing the user must act on is buried:
 
 1. **Result:** what changed or what was found.
 2. **Evidence:** the checks or observations that support it.
-3. **Excluded:** what was kept out, skipped, blocked, or not verified.
+3. **Excluded:** what was kept out, blocked, or impossible to verify here.
 4. **Waiting on the user:** the decision or step only the user can take, as the last line.
    Omit it when nothing is pending.
 

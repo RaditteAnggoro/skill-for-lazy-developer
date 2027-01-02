@@ -82,13 +82,14 @@ class PolicyDataTests(unittest.TestCase):
         self.assertEqual(self.policy["hosts"]["codex"]["families"]["visual"], ["terra"])
         for tier, families in self.policy["hosts"]["claude"]["families"].items():
             self.assertNotIn("fable", families, tier)
-        self.assertEqual(self.policy["hosts"]["claude"]["ask_first"]["families"], {"critical": ["fable"]})
+        self.assertEqual(self.policy["hosts"]["claude"]["ask_first"]["families"],
+                         {"architect": ["fable"], "critical": ["fable"]})
 
     def test_tier_models_and_efforts_follow_the_agreed_references(self):
         codex, claude = self.policy["hosts"]["codex"], self.policy["hosts"]["claude"]
-        agreed = {"routine": ("gpt-6.3-astra", "low", "haiku", "low"),
+        agreed = {"routine": ("gpt-6-luna", "medium", "haiku", "medium"),
                   "visual": ("gpt-6.1-terra", "medium", "sonnet", "medium"),
-                  "standard": ("gpt-6.3-astra", "medium", "sonnet", "medium"),
+                  "standard": ("gpt-6.2-sol", "medium", "sonnet", "medium"),
                   "senior": ("gpt-6.3-astra", "high", "opus", "high"),
                   "architect": ("gpt-6.3-astra", "high", "opus", "xhigh"),
                   "critical": ("gpt-6.3-astra", "xhigh", "opus", "xhigh")}
@@ -98,14 +99,20 @@ class PolicyDataTests(unittest.TestCase):
         self.assertEqual(self.policy["limits"]["automatic_escalation_steps"], 3)
 
 
+    def test_the_expensive_families_never_serve_light_or_everyday_work(self):
+        for host, cheap in (("codex", {"luna", "terra", "sol"}), ("claude", {"haiku", "sonnet"})):
+            for tier in ("routine", "visual", "standard"):
+                self.assertLessEqual(set(self.policy["hosts"][host]["families"][tier]), cheap, (host, tier))
+
+
 class ChooseTests(unittest.TestCase):
     def label(self, *args, **kwargs):
         return choose(*args, **kwargs)["label"]
 
     def test_routine_work_stays_routine(self):
-        self.assertEqual(self.label("adaptive-workflow"), "routine · low")
-        self.assertEqual(self.label("verification-before-completion"), "routine · low")
-        self.assertEqual(self.label("architecture-map"), "routine · low")
+        self.assertEqual(self.label("adaptive-workflow"), "routine · medium")
+        self.assertEqual(self.label("verification-before-completion"), "routine · medium")
+        self.assertEqual(self.label("architecture-map"), "routine · medium")
 
     def test_everyday_work_is_standard_medium_on_both_hosts(self):
         for name in ("lean-senior-engineering", "ui-implementation", "systematic-debugging"):
@@ -119,14 +126,14 @@ class ChooseTests(unittest.TestCase):
     def test_host_effort_differs_where_the_references_differ(self):
         self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="codex"), "senior · high")
         self.assertEqual(self.label("lean-senior-engineering", multi_module=True, host="claude"), "senior · high")
-        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "architect · high")
-        self.assertEqual(self.label("research-plan-implement", phase="plan", host="claude"), "architect · xhigh")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="codex"), "senior · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan", host="claude"), "senior · high")
 
     def test_flags_raise_only_where_defined(self):
         self.assertEqual(self.label("architecture-map", multi_module=True), "senior · high")
         self.assertEqual(self.label("verification-before-completion", interpret=True), "standard · medium")
         self.assertEqual(self.label("systematic-debugging", interpret=True), "senior · high")
-        self.assertEqual(self.label("research-plan-implement", phase="plan"), "architect · high")
+        self.assertEqual(self.label("research-plan-implement", phase="plan"), "senior · high")
         self.assertEqual(self.label("research-plan-implement", phase="implement"), "standard · medium")
         self.assertEqual(self.label("ui-implementation", multi_module=True), "standard · medium")
 
@@ -147,14 +154,14 @@ class ChooseTests(unittest.TestCase):
         self.assertEqual(self.label("ui-implementation", risks=["unrelated-flag"]), "standard · medium")
 
     def test_economy_lowers_unprotected_work_but_not_below_routine(self):
-        self.assertEqual(self.label("lean-senior-engineering", posture="economy"), "routine · low")
-        self.assertEqual(self.label("adaptive-workflow", posture="economy"), "routine · low")
-        self.assertEqual(self.label("ui-quality-verification", posture="economy"), "routine · low")
+        self.assertEqual(self.label("lean-senior-engineering", posture="economy"), "routine · medium")
+        self.assertEqual(self.label("adaptive-workflow", posture="economy"), "routine · medium")
+        self.assertEqual(self.label("ui-quality-verification", posture="economy"), "routine · medium")
 
     def test_quality_raises_only_implementation_and_review(self):
         self.assertEqual(self.label("lean-senior-engineering", posture="quality"), "senior · high")
         self.assertEqual(self.label("release-readiness", posture="quality"), "senior · high")
-        self.assertEqual(self.label("adaptive-workflow", posture="quality"), "routine · low")
+        self.assertEqual(self.label("adaptive-workflow", posture="quality"), "routine · medium")
         self.assertEqual(self.label("systematic-debugging", posture="quality"), "standard · medium")
 
     def test_escalation_climbs_up_to_three_steps_and_stops_at_critical(self):
@@ -184,8 +191,8 @@ class ChooseTests(unittest.TestCase):
                                 self.assertIn(result["tier"], policy["tiers"])
 
     def test_small_changes_drop_to_routine_except_protected_or_diagnostic_work(self):
-        self.assertEqual(self.label("lean-senior-engineering", small=True), "routine · low")
-        self.assertEqual(self.label("ui-implementation", small=True), "routine · low")
+        self.assertEqual(self.label("lean-senior-engineering", small=True), "routine · medium")
+        self.assertEqual(self.label("ui-implementation", small=True), "routine · medium")
         self.assertEqual(self.label("transaction-safe-engineering", small=True), "architect · xhigh")
         self.assertEqual(self.label("lean-senior-engineering", small=True, risks=["migration"]), "architect · xhigh")
         self.assertEqual(self.label("systematic-debugging", small=True), "standard · medium")
@@ -220,37 +227,41 @@ class RecommendTests(unittest.TestCase):
     def test_session_models_map_to_tiers_for_both_hosts(self):
         policy = model_routing.load_policy()
         cases = {"claude-opus-5-5": "senior", "claude-opus-5-6": "senior", "claude-sonnet-5-6": "standard", "claude-haiku-5-5": "routine",
-                 "claude-fable-5-2": "critical", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "standard",
+                 "claude-fable-5-2": "architect", "gpt-6.2-sol": "standard", "gpt-6.3-astra": "senior",
                  "gpt-6-luna": "routine", "gpt-6.1-terra": "visual", "some-other-model": None, None: None}
         for model, tier in cases.items():
             self.assertEqual(model_routing.session_tier(model, policy), tier, model)
         self.assertEqual(model_routing.session_tiers("claude-opus-5-5", policy), ["senior", "architect", "critical"])
-        # Astra serves every ladder tier on Codex, so the effort decides.
+        # Astra starts at the senior tier on Codex; above it, the effort decides.
         self.assertEqual([model_routing.session_tier("gpt-6.3-astra", policy, e) for e in ("low", "medium", "high", "xhigh", "max", None)],
-                         ["routine", "standard", "senior", "critical", "critical", "standard"])
+                         ["senior", "senior", "senior", "critical", "critical", "senior"])
         self.assertEqual(model_routing.session_tier("claude-haiku-5-5", policy, "high"), "routine")
 
     def test_old_astra_and_sol_are_barred_by_policy(self):
         codex = model_routing.load_policy()["hosts"]["codex"]
-        self.assertEqual(codex["minimum_generation"], {"astra": "6.3", "sol": "6.3"})
+        self.assertEqual(codex["minimum_generation"], {"astra": "6.3", "sol": "6.2"})
         for slug in codex["pinned_models"].values():
-            self.assertIn(slug, ("gpt-6.3-astra", "gpt-6.1-terra"))
+            self.assertIn(slug, ("gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6-luna"))
 
     def test_recommends_only_on_large_mismatch_or_floor(self):
         self.assertEqual(self.recommend("claude-opus-5-5", "high", "lean-senior-engineering", small=True)["suggest"],
-                         "routine · low")
+                         "routine · medium")
         self.assertEqual(self.recommend("gpt-6.2-sol", "ultra", "adaptive-workflow")["reason"], "ultra effort for light work")
         floor = self.recommend("claude-sonnet-5-5", "medium", "transaction-safe-engineering")
         self.assertEqual((floor["suggest"], floor["direction"], floor["reason"]),
                          ("architect · xhigh", "higher", "below the risk floor"))
         risky = self.recommend("gpt-6-luna", "low", "lean-senior-engineering", risks=["security"])
         self.assertEqual(risky["reason"], "below the risk floor")
-        # Astra serves every Codex tier, so only its effort shows that a session is below the floor.
+        # The model is strong enough, so only its effort shows that a session is below the floor.
         for effort in ("low", "medium"):
             astra = self.recommend("gpt-6.3-astra", effort, "transaction-safe-engineering", host="codex")
             self.assertEqual((astra["suggest"], astra["reason"]), ("architect · high", "below the risk floor"), effort)
         self.assertIsNone(self.recommend("gpt-6.3-astra", None, "transaction-safe-engineering", host="codex"))
-        weak = self.recommend("claude-haiku-5-5", "low", "domain-modeling")
+        opus = self.recommend("claude-opus-5-6", "medium", "transaction-safe-engineering", host="claude")
+        self.assertEqual((opus["suggest"], opus["reason"]), ("architect · xhigh", "below the risk floor"))
+        light = self.recommend("gpt-6.3-astra", "medium", "source-checked-docs", host="codex")
+        self.assertEqual((light["suggest"], light["direction"]), ("routine · medium", "lower"))
+        weak = self.recommend("claude-haiku-5-5", "low", "systematic-debugging", interpret=True)
         self.assertEqual((weak["reason"], weak["direction"]), ("two tiers away", "higher"))
         for args in (("claude-sonnet-5-5", "medium", "lean-senior-engineering"),
                      ("claude-opus-5-5", "high", "systematic-debugging"),
@@ -268,12 +279,12 @@ class RecommendTests(unittest.TestCase):
             codex.mkdir()
             levels = [{"effort": e} for e in ("low", "medium", "high")]
             models = [{"slug": s, "display_name": d, "visibility": "list", "supported_reasoning_levels": levels}
-                      for s, d in (("gpt-6.3-astra", "GPT-6.3-Astra"), ("gpt-6.2-sol", "GPT-6.2-Sol"))]
+                      for s, d in (("gpt-6.3-astra", "GPT-6.3-Astra"), ("gpt-6.2-sol", "GPT-6.2-Sol"), ("gpt-6-luna", "GPT-6-Luna"))]
             (codex / "models_cache.json").write_text(json.dumps({"models": models}), encoding="utf-8")
             env = {"LAZY_DEV_CACHE_DIR": str(Path(tmp) / "cache"), "CODEX_HOME": str(codex)}
             with mock.patch.dict(os.environ, env):
-                for host, expected in (("codex", "suggest GPT-6.3 Astra · Low [routine · low]"),
-                                       ("claude", "suggest Haiku 5.5 · Low [routine · low]")):
+                for host, expected in (("codex", "suggest GPT-6 Luna · Medium [routine · medium]"),
+                                       ("claude", "suggest Haiku 5.5 · Medium [routine · medium]")):
                     stream = io.StringIO()
                     with redirect_stdout(stream):
                         model_routing.main(["recommend", "--session-model", "gpt-6.3-astra", "--session-effort", "high",
@@ -296,7 +307,7 @@ class RecommendTests(unittest.TestCase):
         with redirect_stdout(stream):
             model_routing.main(["recommend", "--session-model", "claude-opus-5-5", "--session-effort", "high",
                                 "--workflow", "ui-implementation", "--small"])
-        self.assertEqual(stream.getvalue().strip(), "suggest routine · low (session senior · high; two tiers away)")
+        self.assertEqual(stream.getvalue().strip(), "suggest routine · medium (session senior · high; two tiers away)")
         stream = io.StringIO()
         with redirect_stdout(stream):
             model_routing.main(["recommend", "--session-model", "claude-sonnet-5-5", "--workflow", "ui-implementation"])

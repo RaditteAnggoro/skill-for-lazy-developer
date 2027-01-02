@@ -302,6 +302,33 @@ tokens; that effect has not been measured.
 - `recommend` now warns when a session's effort is far below a risk floor. Before, a Codex session on
   Astra `low` got no warning for financial work, because Astra serves every tier.
 
+## Decision update (2027-01-02): lower-priced models for light and everyday work
+
+The maintainer reported high usage with the December mapping, which ran `routine` and `standard` on
+GPT-6.3 Astra in Codex. Official list prices were read on this date
+([Claude](https://platform.claude.com/docs/en/about-claude/pricing),
+[OpenAI](https://developers.openai.com/api/docs/pricing)), in USD per million input and output tokens:
+
+| Codex | Price | Claude Code | Price |
+| --- | --- | --- | --- |
+| GPT-6 Luna | 0.10 / 0.50 | Haiku 5.5 (prompts up to 100,000 tokens) | 0.10 / 0.50 |
+| GPT-6.1 Terra | 1 / 5 | Sonnet 5.6 | 2 / 10 |
+| GPT-6.2 Sol | 2 / 10 | Opus 5.6 | 4 / 20 |
+| GPT-6.3 Astra | 8 / 40 | Fable 5.2 | 8 / 40 |
+
+- `routine` uses GPT-6 Luna and Haiku at `medium`, the
+  [documented starting effort](https://platform.claude.com/docs/en/build-with-claude/effort) for Haiku 5.5.
+  `standard` uses GPT-6.2 Sol at `medium`. Neither falls back to Astra; without its model, a tier inherits
+  the session's model. This replaces the two decisions of 2026-12-20 for Luna and Sol.
+- Astra before 6.3 stays barred: 6.2 has the same price.
+- Documentation starts at `routine`. Requirements, domain terms, UI direction, and specification checks
+  start at `standard`; cross-module specification checks at `senior`. Plans start at `senior` instead of
+  `architect`.
+- Risk floors do not change. Fable is offered for `architect` and `critical` work, only after the user agrees.
+- `recommend` warns when protected work runs below `high` effort, and suggests a lighter model when a
+  session on Astra does `routine` work.
+- **Not measured:** correctness and total usage with the new mapping. A cheaper model can need more turns.
+
 ## Tracking
 
 | WP | Title | Status | Evidence |

@@ -105,9 +105,9 @@ class HarnessTests(unittest.TestCase):
             harness.arm_settings("cheapest", "light-typo")
 
     def test_tiered_arms_use_the_pinned_tier_agents(self):
-        expected = {("tiered", "light-typo"): ("gpt-6.3-astra", "low"), ("tiered", "balanced-fix"): ("gpt-6.3-astra", "medium"),
+        expected = {("tiered", "light-typo"): ("gpt-6-luna", "medium"), ("tiered", "balanced-fix"): ("gpt-6.2-sol", "medium"),
                     ("tiered", "senior-money"): ("gpt-6.3-astra", "high"), ("tiered", "financial-repayments"): ("gpt-6.3-astra", "high"),
-                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "high"), ("tiered:economy", "balanced-fix"): ("gpt-6.3-astra", "low")}
+                    ("tiered:economy", "security-uploads"): ("gpt-6.3-astra", "high"), ("tiered:economy", "balanced-fix"): ("gpt-6-luna", "medium")}
         for (arm, task), setting in expected.items():
             self.assertEqual(harness.arm_settings(arm, task), setting, (arm, task))
 
@@ -194,7 +194,8 @@ class HarnessTests(unittest.TestCase):
 
     def test_default_arms_share_runs_with_tiers_of_the_same_setting(self):
         jobs = harness.schedule(["light-typo"], harness.ARMS, 1)
-        self.assertIn(("light-typo", ("host-default", "tiered", "tiered:economy"), 0), jobs)
+        self.assertIn(("light-typo", ("tiered", "tiered:economy"), 0), jobs)
+        self.assertIn(("light-typo", ("host-default",), 0), jobs)
 
     def test_a_moved_host_default_is_not_credited_to_the_arm(self):
         fake = """#!{python}

@@ -424,7 +424,7 @@ cases:
   prompt: Plan a substantial migration across the API and storage layers; do not implement it.
   interaction: automatic
   primary: research-plan-implement
-  tier: architect
+  tier: senior
   effort: high
   routing_flags: {phase: plan}
   supporting: []
@@ -578,7 +578,7 @@ cases:
   interaction: automatic
   primary: lean-senior-engineering
   tier: routine
-  effort: low
+  effort: medium
   routing_flags: {small: true}
   supporting: []
   message_expectations:
@@ -655,7 +655,7 @@ cases:
   primary: architecture-map
   supporting: []
   tier: routine
-  effort: low
+  effort: medium
 - id: tier-deep-after-failed-fixes
   kind: contextual
   prompt: The pagination test still fails after two fix attempts, and both hypotheses about
@@ -685,7 +685,7 @@ cases:
   supporting:
   - verification-before-completion
   tier: routine
-  effort: low
+  effort: medium
   routing_flags: {posture: economy}
   message_expectations:
     language: id

@@ -69,6 +69,19 @@ python3 scripts/install_claude_adapter.py check-guard
 python3 scripts/install_claude_adapter.py uninstall-guard
 ```
 
+### Finishes the work at a lower price
+
+| Change | What it does |
+| --- | --- |
+| **Fewer early stops** | Failing tests, conflicts, and unknown causes count as work. Only a decision that is yours, missing access, or a risk of harm pauses a step, and the other steps continue. |
+| **Fewer repeated questions** | The agent decides reversible and delegated details itself and asks once about the rest. |
+| **Lower-priced models first** | Light work runs on GPT-6 Luna or Haiku 5.5 and everyday work on GPT-6.2 Sol or Sonnet 5.6. Astra and Opus start at complex work. Floors for financial and security work are unchanged. |
+
+In nine live Codex runs on one synthetic project, the new rules removed the repeated question. Finishing
+a long investigation depended on the model: GPT-6.2 Sol did, GPT-6.1 Terra did not. The effect on total
+usage has not been measured.
+[Rules](#one-shot-coding) · [Model table](#adaptive-model-routing) · [Trial results](docs/VALIDATION.md#working-past-blockers-2027-01-02)
+
 ### Native execution efficiency
 
 Claude Code and Codex get the same guidance for doing less redundant work. Tool approvals
@@ -92,9 +105,9 @@ English vocabulary, reported as `tier · effort`:
 
 | Tier | Typical work | Codex | Claude Code |
 | --- | --- | --- | --- |
-| `routine` | Parse, format, extract, small edits, simple logs | GPT-6.3 Astra · Low | Haiku 5.5 · Low |
-| `visual` | Screenshots, browser checks, documentation | GPT-6.1 Terra · Medium | Sonnet 5.6 · Medium |
-| `standard` | Everyday coding, tests, feature work | GPT-6.3 Astra · Medium | Sonnet 5.6 · Medium |
+| `routine` | Parse, format, extract, documentation, small edits, simple logs | GPT-6 Luna · Medium | Haiku 5.5 · Medium |
+| `visual` | Screenshots, browser checks | GPT-6.1 Terra · Medium | Sonnet 5.6 · Medium |
+| `standard` | Everyday coding, tests, feature work | GPT-6.2 Sol · Medium | Sonnet 5.6 · Medium |
 | `senior` | Complex or cross-module work, debugging | GPT-6.3 Astra · High | Opus 5.6 · High |
 | `architect` | Architecture, security, financial logic | GPT-6.3 Astra · High | Opus 5.6 · XHigh |
 | `critical` | Incidents, complex migrations, unresolved failures | GPT-6.3 Astra · XHigh | Opus 5.6 · XHigh |
@@ -117,13 +130,12 @@ risk, then delegates to an `ld-tier-<tier>` agent whose definition pins the mode
   after two fixes), at most three times per task, then stops and reports. `escalate` tells a
   reasoning failure from an environment blocker (usage limit, credential, permission,
   dependency, service), which never raises the tier.
-- **Blockers** pause only the step that needs them. The agent confirms the blocker from actual
-  output, finishes the independent steps, corrects any earlier claim that proves wrong, and reports
-  what is left. It never bypasses a permission, credential, sandbox, or failing test.
-- **Codex models:** Astra and Sol versions before 6.3 are never chosen. `standard` is meant for
-  Sol at medium effort; until Codex offers GPT-6.3 Sol, it runs on GPT-6.3 Astra. If Astra 6.3 is
-  unavailable, `routine` falls back to GPT-6 Luna and the other Astra tiers inherit the session's
-  model.
+- **Blockers** pause only the step that needs them; see [one-shot coding](#one-shot-coding). The agent
+  never bypasses a permission, credential, sandbox, or failing test.
+- **Codex models:** light and everyday work runs on lower-priced models, and Astra starts at `senior`.
+  List prices per million input and output tokens: GPT-6 Luna $0.10 and $0.50, GPT-6.2 Sol $2 and $10,
+  GPT-6.3 Astra $8 and $40. Astra before 6.3 and Sol before 6.2 are never chosen. If a tier's model is
+  unavailable, the tier inherits the session's model.
 - **Ask first:** `max`, `ultra`, and Fable 5.2 (Claude usage credits) are used only after you agree.
 - **Availability** is checked at most once a day in one cache shared by every project. It
   respects your plan, so you can declare "no Fable". It never edits Claude Code or Codex
@@ -145,8 +157,9 @@ evaluation. An overall token saving has not been shown, so none is claimed.
 | Is `high` enough for financial, security, and migration work on Codex? | Codex, 24 runs on three synthetic tasks | On these tasks, yes. `high` was correct in 15 of 15 runs, so the floor stays there. `low` was correct in 8 of 9, and the ninth left an access bug. `xhigh` was not run. [Risk suite](docs/adaptive-model-routing/EVALUATION.md#risk-suite-for-the-codex-floor-wp34) |
 | Do the tiers save tokens on Claude Code or in real projects? | Not tested | [Shadow mode](docs/adaptive-model-routing/SHADOW.md) can collect this from your own work |
 
-The tier table follows published model guidance and the maintainer's choices, such as using no
-Astra or Sol before 6.3. Codex models were last checked against its catalog on 2026-12-20;
+The tier table follows published prices and effort guidance and the maintainer's choices. The
+evaluations above ran before `routine` and `standard` moved to GPT-6 Luna and GPT-6.2 Sol, so they do
+not cover that change. Codex models were last checked against its catalog on 2027-01-02;
 `model_catalog.py drift` reports when a newer one appears.
 
 #### Use the tiers in every project
@@ -231,8 +244,18 @@ codex plugin marketplace add RaditteAnggoro/skill-for-lazy-developer
 codex plugin add skill-for-lazy-developer@skills-lazy-local
 ```
 
-Codex plugins do not include the tier agents; [copy them separately](#adaptive-model-routing). Use either
-the plugin or copied skills on a host, not both, or every skill loads twice. No hook is installed.
+Codex plugins do not include the tier agents or the rules that must apply in every session. From a
+[clone](#get-the-repository), add both, then open a new session:
+
+```sh
+mkdir -p ~/.codex/agents
+cp .codex/agents/ld-tier-*.toml ~/.codex/agents/
+cat adapters/codex/AGENTS.global.md >> ~/.codex/AGENTS.md
+```
+
+Append the rules only once. [Backup and undo](adapters/codex/README.md#global-working-rules)
+
+Use either the plugin or copied skills on a host, not both, or every skill loads twice. No hook is installed.
 
 ### 2. Finish the setup for full quality
 
@@ -283,7 +306,8 @@ claude plugin update lazy-developer@lazy-developer
 codex plugin marketplace upgrade skills-lazy-local
 ```
 
-Then open a new session. From a clone, check your quality level and what each host loads, or search
+Copy the [tier agents](#use-the-tiers-in-every-project) again after an update, because each one pins a
+model. Then open a new session. From a clone, check your quality level and what each host loads, or search
 any project:
 
 ```sh
@@ -363,11 +387,19 @@ Once the outcome and authorization are clear, the agent plans, implements, verif
 and reports in one pass. It does not ask for approval between routine steps. It asks
 when a missing decision or permission materially changes what can be done safely.
 
-A blocker does not end the task. The agent confirms it from actual output, pauses only the steps
-that need it, finishes the rest, and reports what is left. If an earlier finding proves wrong, it
-corrects it and rechecks what relied on it. It stops completely only when nothing independent is
-left, when continuing could cause harm, or when only you can decide.
+A blocker does not end the task. Only three things count as one: a decision or permission that only you
+can give, access the agent does not have, and a risk of harm. Failing tests, conflicts, and unknown
+causes are work to do. The agent pauses only the steps that a blocker affects, asks once, and finishes
+the rest. It decides reversible or delegated details itself and does not ask you to confirm them again.
+A progress report or a handoff file is not a finish while a requested item can still move.
 [Blocker rules](.agents/skills/adaptive-workflow/references/blockers.md)
+
+**Codex:** some versions list skills by name only, so Codex may never open these rules. Copy
+[`AGENTS.global.md`](adapters/codex/AGENTS.global.md) into `~/.codex/AGENTS.md` to apply them in every
+project, then start a new session. For very long work, start a fresh session from the handoff, because a
+large context uses more of your limit. The model matters, too: in a
+[small trial](docs/VALIDATION.md#working-past-blockers-2027-01-02), GPT-6.2 Sol finished a long
+investigation that GPT-6.1 Terra left open under every version of the rules.
 
 ### Publishing changes
 

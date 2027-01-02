@@ -45,7 +45,7 @@ verification without a compulsory broad audit.
 
 Phase IDs such as `p4` must not live only in chat history, because a long session may be
 summarized and lose them. For a task with two or more phases, keep the handoff record
-from `research-plan-implement` current at every phase boundary, not only before stopping:
+from `research-plan-implement` current at every phase boundary, then continue with the next phase:
 
 - Path: the project's durable planning location, otherwise
   `.agents/artifacts/<task-slug>/handoff.md`.
